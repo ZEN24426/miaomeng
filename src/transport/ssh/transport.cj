@@ -1,0 +1,888 @@
+package mihomo.transport.ssh
+
+// SSH-2.0 客户端传输（对照 x/crypto/ssh 的客户端子集）：
+//   kex curve25519-sha256 / curve25519-sha256@libssh.org
+//   cipher aes128-gcm@openssh.com / aes256-gcm@openssh.com
+//   auth password；channel direct-tcpip。
+// 主机密钥默认不校验（与 mihomo 默认 InsecureIgnoreHostKey 一致）。
+
+import std.collection.{ArrayList, HashMap}
+import std.sync.{ConditionID, MultiConditionMonitor, Mutex}
+import std.time.DateTime
+
+import mihomo.common.crypto.{AES, GCM, cryptoRand, x25519Keypair, x25519Shared}
+import mihomo.common.io
+import mihomo.common.net
+
+func writeAll(conn: net.Conn, b: Array<Byte>, off: Int64, len: Int64): (Int64, Option<Exception>) {
+    var o = off
+    let end = off + len
+    while (o < end) {
+        let (n, e) = conn.Write(b, o, end - o)
+        if (e.isSome()) { return (0, e) }
+        if (n <= 0) { return (0, Some(Exception("ssh: short write"))) }
+        o += n
+    }
+    return (len, None)
+}
+
+func bytesEqual(a: Array<Byte>, b: Array<Byte>): Bool {
+    if (a.size != b.size) { return false }
+    for (i in 0..a.size) { if (a[i] != b[i]) { return false } }
+    return true
+}
+
+func listContains(list: String, item: String): Bool {
+    for (x in list.split(",")) {
+        if (x == item) { return true }
+    }
+    return false
+}
+
+let sshMaxPacket: Int64 = 35000
+let sshLocalWindow: Int64 = 1024 * 1024
+let sshLocalMaxPacket: Int64 = 32768
+let sshReaderTimeoutMs: Int64 = 30000
+
+let msgDisconnect: UInt8 = 1
+let msgIgnore: UInt8 = 2
+let msgUnimplemented: UInt8 = 3
+let msgDebug: UInt8 = 4
+let msgServiceRequest: UInt8 = 5
+let msgServiceAccept: UInt8 = 6
+let msgKexInit: UInt8 = 20
+let msgNewKeys: UInt8 = 21
+let msgKexEcdhInit: UInt8 = 30
+let msgKexEcdhReply: UInt8 = 31
+let msgUserAuthRequest: UInt8 = 50
+let msgUserAuthFailure: UInt8 = 51
+let msgUserAuthSuccess: UInt8 = 52
+let msgUserAuthBanner: UInt8 = 53
+let msgGlobalRequest: UInt8 = 80
+let msgRequestFailure: UInt8 = 82
+let msgChannelOpen: UInt8 = 90
+let msgChannelOpenConfirmation: UInt8 = 91
+let msgChannelOpenFailure: UInt8 = 92
+let msgChannelWindowAdjust: UInt8 = 93
+let msgChannelData: UInt8 = 94
+let msgChannelExtendedData: UInt8 = 95
+let msgChannelEof: UInt8 = 96
+let msgChannelClose: UInt8 = 97
+let msgChannelRequest: UInt8 = 98
+let msgChannelSuccess: UInt8 = 99
+let msgChannelFailure: UInt8 = 100
+
+func putU32(out: ArrayList<Byte>, v: Int64): Unit {
+    out.add(UInt8((v >> 24) & 0xff))
+    out.add(UInt8((v >> 16) & 0xff))
+    out.add(UInt8((v >> 8) & 0xff))
+    out.add(UInt8(v & 0xff))
+}
+
+func getU32(b: Array<Byte>, off: Int64): Int64 {
+    return (Int64(b[off]) << 24) | (Int64(b[off + 1]) << 16) |
+        (Int64(b[off + 2]) << 8) | Int64(b[off + 3])
+}
+
+class Cursor {
+    let data: Array<Byte>
+    var off: Int64 = 0
+
+    init(data: Array<Byte>) {
+        this.data = data
+    }
+
+    func u8(): UInt8 {
+        let v = data[off]
+        off += 1
+        return v
+    }
+
+    func u32(): Int64 {
+        let v = getU32(data, off)
+        off += 4
+        return v
+    }
+
+    func str(): Array<Byte> {
+        let n = u32()
+        let out = Array<Byte>(n, repeat: 0)
+        for (i in 0..n) { out[i] = data[off + i] }
+        off += n
+        return out
+    }
+
+    func strText(): String {
+        return String.fromUtf8(str())
+    }
+
+    func rest(): Array<Byte> {
+        let out = Array<Byte>(data.size - off, repeat: 0)
+        for (i in 0..out.size) { out[i] = data[off + i] }
+        off = data.size
+        return out
+    }
+}
+
+func nameList(items: Array<String>): Array<Byte> {
+    return sshString(String.join(items, delimiter: ","))
+}
+
+public class SshChannel <: net.Conn {
+    let sess: SshClient
+    let sid: Int64
+    var remoteId: Int64 = -1
+    var remoteWindow: Int64 = 0
+    var remoteMax: Int64 = 32768
+    var localWindow: Int64 = sshLocalWindow
+    var consumed: Int64 = 0
+    let mon: MultiConditionMonitor = MultiConditionMonitor()
+    let cid: ConditionID
+    var pending: ArrayList<Byte> = ArrayList<Byte>()
+    var pendingOff: Int64 = 0
+    var confirmed: Bool = false
+    var closed: Bool = false
+    var eof: Bool = false
+    var openErr: Option<Exception> = None
+
+    init(sess: SshClient, sid: Int64) {
+        this.sess = sess
+        this.sid = sid
+        this.mon.lock()
+        this.cid = this.mon.newCondition()
+        this.mon.unlock()
+    }
+
+    func notify(): Unit {
+        mon.notifyAll(cid)
+    }
+
+    func confirm(rid: Int64, win: Int64, maxpkt: Int64): Unit {
+        mon.lock()
+        remoteId = rid
+        remoteWindow = win
+        remoteMax = if (maxpkt > 0) { maxpkt } else { 32768 }
+        confirmed = true
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func fail(reason: String): Unit {
+        mon.lock()
+        openErr = Some(Exception("ssh channel open failed: ${reason}"))
+        closed = true
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func addWindow(n: Int64): Unit {
+        mon.lock()
+        remoteWindow += n
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func addData(data: Array<Byte>): Unit {
+        mon.lock()
+        for (b in data) { pending.add(b) }
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func markEof(): Unit {
+        mon.lock()
+        eof = true
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func markClosed(): Unit {
+        mon.lock()
+        closed = true
+        mon.notifyAll(cid)
+        mon.unlock()
+    }
+
+    func waitOpen(timeoutMs: Int64): Option<Exception> {
+        mon.lock()
+        let deadline = DateTime.now().toUnixTimeStamp().toMilliseconds() + timeoutMs
+        try {
+            while (!confirmed && openErr.isNone() && !closed) {
+                let remain = deadline - DateTime.now().toUnixTimeStamp().toMilliseconds()
+                if (remain <= 0) {
+                    return Some(Exception("ssh channel open timeout"))
+                }
+                mon.wait(cid, timeout: Duration.millisecond * remain)
+            }
+        } finally {
+            mon.unlock()
+        }
+        if (let Some(e) <- openErr) { return Some(e) }
+        if (!confirmed) { return Some(Exception("ssh channel closed before open")) }
+        return None
+    }
+
+    public func Read(b: Array<Byte>, offset: Int64, length: Int64): (Int64, Option<Exception>) {
+        var adjust: Int64 = 0
+        var result: Int64 = 0
+        var err: Option<Exception> = None
+        mon.lock()
+        let deadline = DateTime.now().toUnixTimeStamp().toMilliseconds() + sshReaderTimeoutMs
+        while (pendingOff >= pending.size && !closed && !eof) {
+            let remain = deadline - DateTime.now().toUnixTimeStamp().toMilliseconds()
+            if (remain <= 0) {
+                err = Some(net.NetTimeoutException("ssh channel read timeout"))
+                break
+            }
+            mon.wait(cid, timeout: Duration.millisecond * remain)
+        }
+        if (err.isNone()) {
+            if (pendingOff < pending.size) {
+                let avail = pending.size - pendingOff
+                let n = if (length < avail) { length } else { avail }
+                for (i in 0..n) { b[offset + i] = pending[pendingOff + i] }
+                pendingOff += n
+                consumed += n
+                result = n
+                if (consumed >= localWindow / 2) {
+                    adjust = consumed
+                    consumed = 0
+                }
+            } else {
+                result = 0
+            }
+        }
+        mon.unlock()
+        if (adjust > 0) {
+            sess.SendWindowAdjust(this, adjust)
+        }
+        return (result, err)
+    }
+
+    public func Write(b: Array<Byte>, offset: Int64, length: Int64): (Int64, Option<Exception>) {
+        var off: Int64 = 0
+        while (off < length) {
+            mon.lock()
+            let deadline = DateTime.now().toUnixTimeStamp().toMilliseconds() + sshReaderTimeoutMs
+            while (remoteWindow <= 0 && !closed) {
+                let remain = deadline - DateTime.now().toUnixTimeStamp().toMilliseconds()
+                if (remain <= 0) {
+                    mon.unlock()
+                    return (off, Some(net.NetTimeoutException("ssh channel write timeout")))
+                }
+                mon.wait(cid, timeout: Duration.millisecond * remain)
+            }
+            if (closed) {
+                mon.unlock()
+                return (off, Some(Exception("ssh channel closed")))
+            }
+            var take = length - off
+            if (take > remoteWindow) { take = remoteWindow }
+            if (take > remoteMax) { take = remoteMax }
+            if (take <= 0) {
+                mon.unlock()
+                continue
+            }
+            remoteWindow -= take
+            mon.unlock()
+            let e = sess.SendChannelData(this, b, offset + off, take)
+            if (e.isSome()) {
+                return (off, e)
+            }
+            off += take
+        }
+        return (length, None)
+    }
+
+    public func Close(): Unit {
+        mon.lock()
+        let already = closed
+        closed = true
+        mon.notifyAll(cid)
+        mon.unlock()
+        if (!already) {
+            sess.SendChannelClose(this)
+        }
+    }
+
+    public func LocalAddr(): net.Addr {
+        return sess.LocalAddr()
+    }
+
+    public func RemoteAddr(): net.Addr {
+        return sess.RemoteAddr()
+    }
+
+    public func SetDeadline(t: Int64): Unit {
+    }
+
+    public func SetReadDeadline(t: Int64): Unit {
+    }
+
+    public func SetWriteDeadline(t: Int64): Unit {
+    }
+}
+
+public class SshClient {
+    let conn: net.Conn
+    let user: String
+    let password: String
+    let keyPubBlob: Option<Array<Byte>>
+    let keySeed: Option<Array<Byte>>
+    let hostKeys: Array<Array<Byte>>
+    let hostKeyAlgs: Array<String>
+    var sessionId: Array<Byte> = Array<Byte>(0, repeat: 0)
+    let writeMux: Mutex = Mutex()
+    let sessionMon: MultiConditionMonitor = MultiConditionMonitor()
+    let sessionCid: ConditionID
+    let channels: HashMap<Int64, SshChannel> = HashMap<Int64, SshChannel>()
+    let channelLock: Mutex = Mutex()
+    var nextSid: Int64 = 0
+    var outCipher: Option<GCM> = None
+    var inCipher: Option<GCM> = None
+    var outIV: Array<Byte> = Array<Byte>(12, repeat: 0)
+    var inIV: Array<Byte> = Array<Byte>(12, repeat: 0)
+    var closed: Bool = false
+
+    init(conn: net.Conn, user: String, password: String,
+        keyPubBlob!: Option<Array<Byte>> = None<Array<Byte>>,
+        keySeed!: Option<Array<Byte>> = None<Array<Byte>>,
+        hostKeys!: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: Array<Byte>(0, repeat: 0)),
+        hostKeyAlgs!: Array<String> = Array<String>(0, repeat: "")) {
+        this.conn = conn
+        this.user = user
+        this.password = password
+        this.keyPubBlob = keyPubBlob
+        this.keySeed = keySeed
+        this.hostKeys = hostKeys
+        this.hostKeyAlgs = hostKeyAlgs
+        this.sessionMon.lock()
+        this.sessionCid = this.sessionMon.newCondition()
+        this.sessionMon.unlock()
+    }
+
+    public func LocalAddr(): net.Addr {
+        return conn.LocalAddr()
+    }
+
+    public func RemoteAddr(): net.Addr {
+        return conn.RemoteAddr()
+    }
+
+    // ==== 低层包 ====
+
+    func sendPacket(payload: Array<Byte>): Option<Exception> {
+        writeMux.lock()
+        try {
+            if (let Some(g) <- outCipher) {
+                var pad = 16 - ((1 + payload.size) % 16)
+                if (pad < 4) { pad += 16 }
+                let plain = Array<Byte>(1 + payload.size + pad, repeat: 0)
+                plain[0] = UInt8(pad)
+                for (i in 0..payload.size) { plain[1 + i] = payload[i] }
+                randomFill(plain, 1 + payload.size, pad)
+                let prefix = Array<Byte>(4, repeat: 0)
+                let len = plain.size
+                prefix[0] = UInt8((len >> 24) & 0xff)
+                prefix[1] = UInt8((len >> 16) & 0xff)
+                prefix[2] = UInt8((len >> 8) & 0xff)
+                prefix[3] = UInt8(len & 0xff)
+                let sealed = g.Seal(outIV, plain, prefix)
+                bumpIV(outIV)
+                let h1 = unsafe { acquireArrayRawData(prefix) }
+                let h2 = unsafe { acquireArrayRawData(sealed) }
+                let _ = conn.Write(prefix, 0, 4)
+                let (_, we) = writeAll(conn, sealed, 0, sealed.size)
+                unsafe {
+                    releaseArrayRawData(h2)
+                    releaseArrayRawData(h1)
+                }
+                return we
+            }
+            var pad = 8 - ((4 + 1 + payload.size) % 8)
+            if (pad < 4) { pad += 8 }
+            let out = Array<Byte>(4 + 1 + payload.size + pad, repeat: 0)
+            let blen = 1 + payload.size + pad
+            out[0] = UInt8((blen >> 24) & 0xff)
+            out[1] = UInt8((blen >> 16) & 0xff)
+            out[2] = UInt8((blen >> 8) & 0xff)
+            out[3] = UInt8(blen & 0xff)
+            out[4] = UInt8(pad)
+            for (i in 0..payload.size) { out[5 + i] = payload[i] }
+            randomFill(out, 5 + payload.size, pad)
+            let (_, we) = writeAll(conn, out, 0, out.size)
+            return we
+        } finally {
+            writeMux.unlock()
+        }
+    }
+
+    func recvPacket(): (Array<Byte>, Option<Exception>) {
+        let prefix = Array<Byte>(4, repeat: 0)
+        let (_, pe) = io.ReadFull(conn, prefix, 0, 4)
+        if (pe.isSome()) { return (Array<Byte>(0, repeat: 0), pe) }
+        let len = getU32(prefix, 0)
+        if (len <= 0 || len > sshMaxPacket) {
+            return (Array<Byte>(0, repeat: 0), Some(Exception("ssh packet length invalid: ${len}")))
+        }
+        if (let Some(g) <- inCipher) {
+            let ct = Array<Byte>(len + 16, repeat: 0)
+            let (_, ce) = io.ReadFull(conn, ct, 0, ct.size)
+            if (ce.isSome()) { return (Array<Byte>(0, repeat: 0), ce) }
+            let (plain, oe) = g.Open(inIV, ct, prefix)
+            bumpIV(inIV)
+            if (oe.isSome()) { return (Array<Byte>(0, repeat: 0), oe) }
+            if (plain.size < 1) {
+                return (Array<Byte>(0, repeat: 0), Some(Exception("ssh empty packet")))
+            }
+            let pad = Int64(plain[0])
+            if (pad < 4 || pad + 1 > plain.size) {
+                return (Array<Byte>(0, repeat: 0), Some(Exception("ssh bad padding")))
+            }
+            let plen = plain.size - 1 - pad
+            let out = Array<Byte>(plen, repeat: 0)
+            for (i in 0..plen) { out[i] = plain[1 + i] }
+            return (out, None)
+        }
+        let body = Array<Byte>(len, repeat: 0)
+        let (_, be) = io.ReadFull(conn, body, 0, len)
+        if (be.isSome()) { return (Array<Byte>(0, repeat: 0), be) }
+        let pad = Int64(body[0])
+        let plen = len - 1 - pad
+        if (plen < 0) {
+            return (Array<Byte>(0, repeat: 0), Some(Exception("ssh bad plain padding")))
+        }
+        let out = Array<Byte>(plen, repeat: 0)
+        for (i in 0..plen) { out[i] = body[1 + i] }
+        return (out, None)
+    }
+
+    func bumpIV(iv: Array<Byte>): Unit {
+        var i: Int64 = 11
+        while (i >= 4) {
+            iv[i] = UInt8((UInt32(iv[i]) + 1) & 0xff)
+            if (iv[i] != 0) { return }
+            i -= 1
+        }
+    }
+
+    // ==== 握手 ====
+
+    public static func Connect(conn: net.Conn, user: String, password: String,
+        keyPubBlob!: Option<Array<Byte>> = None<Array<Byte>>,
+        keySeed!: Option<Array<Byte>> = None<Array<Byte>>,
+        hostKeys!: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: Array<Byte>(0, repeat: 0)),
+        hostKeyAlgs!: Array<String> = Array<String>(0, repeat: "")): (Option<SshClient>, Option<Exception>) {
+        let c = SshClient(conn, user, password, keyPubBlob: keyPubBlob, keySeed: keySeed,
+            hostKeys: hostKeys, hostKeyAlgs: hostKeyAlgs)
+        let e = c.handshake()
+        if (e.isSome()) {
+            try { conn.Close() } catch (_: Exception) {}
+            return (None, e)
+        }
+        spawn { c.recvLoop() }
+        return (Some(c), None)
+    }
+
+    func handshake(): Option<Exception> {
+        let vc = "SSH-2.0-MiaoMeng_1.0"
+        let banner = (vc + "\r\n").toArray()
+        let (_, we) = writeAll(conn, banner, 0, banner.size)
+        if (we.isSome()) { return we }
+        var vs = ""
+        var lines = 0
+        while (lines < 50) {
+            let lineOpt = readLine()
+            if (lineOpt.isNone()) { return Some(Exception("ssh: banner read failed")) }
+            let line = lineOpt.getOrThrow()
+            if (line.startsWith("SSH-")) {
+                vs = line
+                break
+            }
+            lines += 1
+        }
+        if (vs == "") { return Some(Exception("ssh: no banner")) }
+
+        // KEXINIT
+        let cookie = Array<Byte>(16, repeat: 0)
+        randomFill(cookie, 0, 16)
+        let iC = ArrayList<Byte>()
+        iC.add(msgKexInit)
+        for (b in cookie) { iC.add(b) }
+        let kexAlgs = nameList(["curve25519-sha256", "curve25519-sha256@libssh.org"])
+        let hostAlgList = if (hostKeyAlgs.size > 0) {
+            hostKeyAlgs
+        } else {
+            ["ssh-ed25519", "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"]
+        }
+        let hostAlgs = nameList(hostAlgList)
+        let ciphers = nameList(["aes128-gcm@openssh.com", "aes256-gcm@openssh.com"])
+        let macs = nameList(["hmac-sha2-256"])
+        let comps = nameList(["none"])
+        let langs = nameList(Array<String>(0, repeat: ""))
+        for (part in [kexAlgs, hostAlgs, ciphers, ciphers, macs, macs, comps, comps, langs, langs]) {
+            for (b in part) { iC.add(b) }
+        }
+        iC.add(0) // first_kex_packet_follows = false
+        putU32(iC, 0)
+        let icBytes = iC.toArray()
+        let iCe = sendPacket(icBytes)
+        if (iCe.isSome()) { return iCe }
+
+        // 读对端 KEXINIT（可能先收到其它消息）
+        var iS: Array<Byte> = Array<Byte>(0, repeat: 0)
+        while (true) {
+            let (pkt, re) = recvPacket()
+            if (re.isSome()) { return re }
+            if (pkt.size > 0 && pkt[0] == msgKexInit) {
+                iS = pkt
+                break
+            }
+        }
+        let cur = Cursor(iS)
+        let _ = cur.u8()
+        for (i in 0..16) { let _ = cur.u8() }
+        let serverKex = cur.strText()
+        let serverHost = cur.strText()
+        let serverC2S = cur.strText()
+        let serverS2C = cur.strText()
+        if (!listContains(serverKex, "curve25519-sha256") &&
+            !listContains(serverKex, "curve25519-sha256@libssh.org")) {
+            return Some(Exception("ssh: server kex not supported: ${serverKex}"))
+        }
+        var cipherName = ""
+        if (listContains(serverC2S, "aes128-gcm@openssh.com") &&
+            listContains(serverS2C, "aes128-gcm@openssh.com")) {
+            cipherName = "aes128-gcm@openssh.com"
+        } else if (listContains(serverC2S, "aes256-gcm@openssh.com") &&
+            listContains(serverS2C, "aes256-gcm@openssh.com")) {
+            cipherName = "aes256-gcm@openssh.com"
+        } else {
+            return Some(Exception("ssh: server cipher not supported: ${serverC2S}"))
+        }
+        let _ = serverHost
+
+        // ECDH
+        let kpOpt = x25519Keypair()
+        if (kpOpt.isNone()) { return Some(Exception("ssh: x25519 keygen failed")) }
+        let (priv, pub) = kpOpt.getOrThrow()
+        let initMsg = ArrayList<Byte>()
+        initMsg.add(msgKexEcdhInit)
+        for (b in sshString(pub)) { initMsg.add(b) }
+        let ie = sendPacket(initMsg.toArray())
+        if (ie.isSome()) { return ie }
+        var reply: Array<Byte> = Array<Byte>(0, repeat: 0)
+        while (true) {
+            let (pkt, re) = recvPacket()
+            if (re.isSome()) { return re }
+            if (pkt.size > 0 && pkt[0] == msgKexEcdhReply) {
+                reply = pkt
+                break
+            }
+        }
+        let rc = Cursor(reply)
+        let _ = rc.u8()
+        let hostKey = rc.str()
+        let qs = rc.str()
+        let _sig = rc.str()
+        if (hostKeys.size > 0) {
+            var matched = false
+            for (hk in hostKeys) {
+                if (bytesEqual(hk, hostKey)) {
+                    matched = true
+                    break
+                }
+            }
+            if (!matched) {
+                return Some(Exception("ssh: host key mismatch"))
+            }
+        }
+        let sharedOpt = x25519Shared(priv, qs)
+        if (sharedOpt.isNone()) { return Some(Exception("ssh: x25519 derive failed")) }
+        let shared = sharedOpt.getOrThrow()
+        let kMp = sshMpint(shared)
+        let h = sha256Parts([
+            sshString(vc.toArray()), sshString(vs.toArray()), sshString(icBytes), sshString(iS),
+            sshString(hostKey), sshString(pub), sshString(qs), kMp
+        ])
+        let sessionId = h
+        this.sessionId = sessionId
+        let keyLen: Int64 = if (cipherName == "aes256-gcm@openssh.com") { 32 } else { 16 }
+        let ivC = deriveKey(kMp, h, UInt8(65), sessionId, 12)  // A
+        let ivS = deriveKey(kMp, h, UInt8(66), sessionId, 12)  // B
+        let keyC = deriveKey(kMp, h, UInt8(67), sessionId, keyLen) // C
+        let keyS = deriveKey(kMp, h, UInt8(68), sessionId, keyLen) // D
+        // NEWKEYS 本身用旧密钥；发出后再启用新发送密钥，收到后再启用新接收密钥。
+        let nk = Array<Byte>(1, { _ => msgNewKeys })
+        let nke = sendPacket(nk)
+        if (nke.isSome()) { return nke }
+        outCipher = Some(GCM(AES(keyC)))
+        outIV = ivC
+        while (true) {
+            let (pkt, re) = recvPacket()
+            if (re.isSome()) { return re }
+            if (pkt.size > 0 && pkt[0] == msgNewKeys) {
+                break
+            }
+        }
+        inCipher = Some(GCM(AES(keyS)))
+        inIV = ivS
+
+        // userauth
+        let sr = ArrayList<Byte>()
+        sr.add(msgServiceRequest)
+        for (b in sshString("ssh-userauth")) { sr.add(b) }
+        let sre = sendPacket(sr.toArray())
+        if (sre.isSome()) { return sre }
+        while (true) {
+            let (pkt, re) = recvPacket()
+            if (re.isSome()) { return re }
+            if (pkt.size > 0 && (pkt[0] == msgServiceAccept || pkt[0] == msgKexInit)) {
+                if (pkt[0] == msgServiceAccept) { break }
+                // ext-info 等：忽略并继续
+            }
+        }
+        let ar = ArrayList<Byte>()
+        ar.add(msgUserAuthRequest)
+        for (b in sshString(user)) { ar.add(b) }
+        for (b in sshString("ssh-connection")) { ar.add(b) }
+        var authMode = "password"
+        if (let Some(pubBlob) <- keyPubBlob) {
+            if (let Some(seed) <- keySeed) {
+                authMode = "publickey"
+                for (b in sshString("publickey")) { ar.add(b) }
+                ar.add(1)
+                for (b in sshString("ssh-ed25519")) { ar.add(b) }
+                for (b in sshString(pubBlob)) { ar.add(b) }
+                let signed = ArrayList<Byte>()
+                for (b in sshString(sessionId)) { signed.add(b) }
+                for (b in ar) { signed.add(b) }
+                let sigOpt = Ed25519Sign(seed, signed.toArray())
+                if (sigOpt.isNone()) {
+                    return Some(Exception("ssh: ed25519 signing failed"))
+                }
+                let sigBlob = ArrayList<Byte>()
+                for (b in sshString("ssh-ed25519")) { sigBlob.add(b) }
+                for (b in sshString(sigOpt.getOrThrow())) { sigBlob.add(b) }
+                for (b in sshString(sigBlob.toArray())) { ar.add(b) }
+            }
+        }
+        if (authMode == "password") {
+            for (b in sshString("password")) { ar.add(b) }
+            ar.add(0)
+            for (b in sshString(password)) { ar.add(b) }
+        }
+        let are = sendPacket(ar.toArray())
+        if (are.isSome()) { return are }
+        while (true) {
+            let (pkt, re) = recvPacket()
+            if (re.isSome()) { return re }
+            if (pkt.size == 0) { continue }
+            if (pkt[0] == msgUserAuthSuccess) {
+                return None
+            }
+            if (pkt[0] == msgUserAuthFailure) {
+                return Some(Exception("ssh: authentication failed (${authMode})"))
+            }
+            if (pkt[0] == msgUserAuthBanner) {
+                continue
+            }
+        }
+        return Some(Exception("ssh: authentication loop exited"))
+    }
+
+    func readLine(): Option<String> {
+        let buf = ArrayList<Byte>()
+        while (buf.size < 1024) {
+            let one = Array<Byte>(1, repeat: 0)
+            let (n, e) = conn.Read(one, 0, 1)
+            if (e.isSome() || n <= 0) { return None }
+            if (one[0] == 10) { break }
+            if (one[0] != 13) { buf.add(one[0]) }
+        }
+        return Some(String.fromUtf8(buf.toArray()))
+    }
+
+    // ==== 会话与通道 ====
+
+    public func OpenDirectTcpip(host: String, port: Int64): (Option<SshChannel>, Option<Exception>) {
+        channelLock.lock()
+        let sid = nextSid
+        nextSid += 2
+        channelLock.unlock()
+        let ch = SshChannel(this, sid)
+        channelLock.lock()
+        channels.add(sid, ch)
+        channelLock.unlock()
+        let req = ArrayList<Byte>()
+        req.add(msgChannelOpen)
+        for (b in sshString("direct-tcpip")) { req.add(b) }
+        putU32(req, sid)
+        putU32(req, sshLocalWindow)
+        putU32(req, sshLocalMaxPacket)
+        for (b in sshString(host)) { req.add(b) }
+        putU32(req, port)
+        for (b in sshString("127.0.0.1")) { req.add(b) }
+        putU32(req, 0)
+        let e = sendPacket(req.toArray())
+        if (e.isSome()) {
+            channelLock.lock()
+            let _ = channels.remove(sid)
+            channelLock.unlock()
+            return (None, e)
+        }
+        let we = ch.waitOpen(15000)
+        if (we.isSome()) {
+            channelLock.lock()
+            let _ = channels.remove(sid)
+            channelLock.unlock()
+            return (None, we)
+        }
+        return (Some(ch), None)
+    }
+
+    func SendChannelData(ch: SshChannel, b: Array<Byte>, off: Int64, len: Int64): Option<Exception> {
+        let out = ArrayList<Byte>()
+        out.add(msgChannelData)
+        putU32(out, ch.remoteId)
+        let n = UInt32(len)
+        out.add(UInt8((n >> 24) & 0xff))
+        out.add(UInt8((n >> 16) & 0xff))
+        out.add(UInt8((n >> 8) & 0xff))
+        out.add(UInt8(n & 0xff))
+        for (i in 0..len) { out.add(b[off + i]) }
+        return sendPacket(out.toArray())
+    }
+
+    func SendChannelClose(ch: SshChannel): Unit {
+        if (ch.remoteId < 0) { return }
+        let out = ArrayList<Byte>()
+        out.add(msgChannelClose)
+        putU32(out, ch.remoteId)
+        let _ = sendPacket(out.toArray())
+    }
+
+    func SendWindowAdjust(ch: SshChannel, bytes: Int64): Unit {
+        if (ch.remoteId < 0) { return }
+        let out = ArrayList<Byte>()
+        out.add(msgChannelWindowAdjust)
+        putU32(out, ch.remoteId)
+        putU32(out, bytes)
+        let _ = sendPacket(out.toArray())
+    }
+
+    func recvLoop(): Unit {
+        let chans = channels
+        while (true) {
+            let (pkt, e) = recvPacket()
+            if (e.isSome() || pkt.size == 0) {
+                channelLock.lock()
+                for ((_, ch) in chans) { ch.markClosed() }
+                channelLock.unlock()
+                sessionMon.lock()
+                closed = true
+                sessionMon.notifyAll(sessionCid)
+                sessionMon.unlock()
+                return
+            }
+            let msg = pkt[0]
+            let c = Cursor(pkt)
+            let _ = c.u8()
+            if (msg == msgChannelOpenConfirmation) {
+                let sid = c.u32()
+                let rid = c.u32()
+                let win = c.u32()
+                let maxpkt = c.u32()
+                let chOpt = getChannel(sid)
+                if (let Some(ch) <- chOpt) { ch.confirm(rid, win, maxpkt) }
+            } else if (msg == msgChannelOpenFailure) {
+                let sid = c.u32()
+                let _reason = c.u32()
+                let desc = c.strText()
+                if (let Some(ch) <- getChannel(sid)) { ch.fail(desc) }
+            } else if (msg == msgChannelWindowAdjust) {
+                let sid = c.u32()
+                let add = c.u32()
+                if (let Some(ch) <- getChannel(sid)) { ch.addWindow(add) }
+            } else if (msg == msgChannelData || msg == msgChannelExtendedData) {
+                let sid = c.u32()
+                if (msg == msgChannelExtendedData) { let _ = c.u32() }
+                let data = c.str()
+                if (let Some(ch) <- getChannel(sid)) { ch.addData(data) }
+            } else if (msg == msgChannelEof) {
+                let sid = c.u32()
+                if (let Some(ch) <- getChannel(sid)) { ch.markEof() }
+            } else if (msg == msgChannelClose) {
+                let sid = c.u32()
+                if (let Some(ch) <- getChannel(sid)) {
+                    ch.markClosed()
+                    SendChannelClose(ch)
+                    channelLock.lock()
+                    let _ = channels.remove(sid)
+                    channelLock.unlock()
+                }
+            } else if (msg == msgChannelRequest) {
+                let sid = c.u32()
+                let _ = c.strText()
+                let wantReply = c.u8()
+                if (wantReply != 0) {
+                    let out = ArrayList<Byte>()
+                    out.add(msgChannelFailure)
+                    putU32(out, sid)
+                    let _ = sendPacket(out.toArray())
+                }
+            } else if (msg == msgGlobalRequest) {
+                let _ = c.strText()
+                let wantReply = c.u8()
+                if (wantReply != 0) {
+                    let _ = sendPacket(Array<Byte>(1, { _ => msgRequestFailure }))
+                }
+            } else if (msg == msgDisconnect) {
+                channelLock.lock()
+                for ((_, ch) in chans) { ch.markClosed() }
+                channelLock.unlock()
+                return
+            }
+        }
+    }
+
+    func getChannel(sid: Int64): Option<SshChannel> {
+        channelLock.lock()
+        try {
+            return channels.get(sid)
+        } finally {
+            channelLock.unlock()
+        }
+    }
+
+    public func IsClosed(): Bool {
+        sessionMon.lock()
+        try { return closed } finally { sessionMon.unlock() }
+    }
+
+    public func Close(): Unit {
+        sessionMon.lock()
+        closed = true
+        sessionMon.notifyAll(sessionCid)
+        sessionMon.unlock()
+        channelLock.lock()
+        let copy = ArrayList<SshChannel>()
+        for ((_, ch) in channels) { copy.add(ch) }
+        channelLock.unlock()
+        for (ch in copy) { ch.markClosed() }
+        try { conn.Close() } catch (_: Exception) {}
+    }
+}
+
+func randomFill(arr: Array<Byte>, off: Int64, len: Int64): Unit {
+    try {
+        let r = cryptoRand(len)
+        for (i in 0..len) { arr[off + i] = r[i] }
+    } catch (_: Exception) {
+        var x = UInt64(DateTime.now().toUnixTimeStamp().toMilliseconds()) | 1
+        for (i in 0..len) {
+            x = x * 6364136223846793005 + 1442695040888963407
+            arr[off + i] = UInt8((x >> 33) & 0xff)
+        }
+    }
+}

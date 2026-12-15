@@ -1,0 +1,8 @@
+[package]
+cjc-version = "1.0.6"
+name = "mihomo"
+description = "mihomo proxy kernel ported to Cangjie"
+version = "1.0.0"
+output-type = "static"
+
+[dependencies]

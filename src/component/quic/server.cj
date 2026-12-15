@@ -1,0 +1,1352 @@
+package mihomo.component.quic
+
+// 纯仓颉 QUIC 服务端（与 client.cj 共用报文/帧/包号空间/TLS 桥）。
+// 覆盖：Initial/Handshake/1-RTT、TLS 1.3（OpenSSL QUIC-TLS 服务端回调）、
+// ACK/重传、流收发与流控、DATAGRAM、HANDSHAKE_DONE、空闲超时。
+// 供 Hysteria2/TUIC/ShadowQUIC 等服务端入站复用。
+
+import std.collection.{ArrayList, HashMap}
+import std.net.{IPAddress, IPSocketAddress, UdpSocket}
+import std.sync.Mutex
+import std.time.DateTime
+
+import mihomo.common.crypto.{blake2b, cryptoRand}
+
+public class QuicServerOptions {
+    public var certFile: String = ""
+    public var keyFile: String = ""
+    public var alpn: String = "h3"
+    public var clientCaFile: String = ""
+    public var certPem: String = ""
+    public var keyPem: String = ""
+    public var clientCaPem: String = ""
+    public var requireClientCert: Bool = false
+    public var maxIdleTimeoutMs: Int64 = 30000
+    public var maxDatagramSize: Int64 = 1200
+    public var maxStreamWindow: Int64 = 16777216
+    public var maxConnWindow: Int64 = 67108864
+    public var maxStreams: Int64 = 1000
+    public var obfsType: String = ""
+    public var obfsPassword: Array<Byte> = Array<Byte>(0, repeat: 0)
+    public var geckoMinPacket: Int64 = 512
+    public var geckoMaxPacket: Int64 = 1200
+
+    public init() {
+    }
+}
+
+public interface QuicServerHandler {
+    func OnConnection(conn: QuicServerConn): Unit
+}
+
+class SrvChunk {
+    var offset: Int64 = -1          // -1 表示新数据（发送时分配）
+    var data: Array<Byte>
+    var fin: Bool = false
+    var retransmit: Bool = false
+
+    init(data: Array<Byte>, fin!: Bool = false) {
+        this.data = data
+        this.fin = fin
+    }
+
+    init(offset: Int64, data: Array<Byte>, fin: Bool) {
+        this.offset = offset
+        this.data = data
+        this.fin = fin
+        this.retransmit = true
+    }
+}
+
+class SrvOutRef {
+    var data: Array<Byte>
+    var fin: Bool
+
+    init(data: Array<Byte>, fin: Bool) {
+        this.data = data
+        this.fin = fin
+    }
+}
+
+class SrvSentRef {
+    let id: Int64
+    let offset: Int64
+    let len: Int64
+    let fin: Bool
+
+    init(id: Int64, offset: Int64, len: Int64, fin: Bool) {
+        this.id = id
+        this.offset = offset
+        this.len = len
+        this.fin = fin
+    }
+}
+
+class SrvStream {
+    var seenAny: Bool = false
+    var recvData: ArrayList<Byte> = ArrayList<Byte>()
+    var recvOffset: Int64 = 0
+    var finOffset: Int64 = -1
+    var fin: Bool = false
+    var pending: HashMap<Int64, Array<Byte>> = HashMap<Int64, Array<Byte>>()
+    var consumed: Int64 = 0
+    var maxSent: Int64 = 0
+    var sendQueue: ArrayList<SrvChunk> = ArrayList<SrvChunk>()
+    var outstanding: HashMap<Int64, SrvOutRef> = HashMap<Int64, SrvOutRef>()
+    var sendFin: Bool = false
+    var sendOffset: Int64 = 0
+    var sent: Int64 = 0
+    var peerMax: Int64 = 0
+    var finQueued: Bool = false
+    var closed: Bool = false
+}
+
+public class QuicServerListener {
+    private let bindAddr: IPSocketAddress
+    private let options: QuicServerOptions
+    private let handler: QuicServerHandler
+    private var sock: Option<UdpSocket> = None
+    private var running: Bool = true
+    private var boundPort: UInt16 = 0
+    private var saltCounter: UInt64 = 0
+    private var geckoMsgId: UInt8 = 0
+    private let geckoAsm: HashMap<String, GeckoAssembler> = HashMap<String, GeckoAssembler>()
+    private let lock: Mutex = Mutex()
+    private let byDcid: HashMap<String, QuicServerConn> = HashMap<String, QuicServerConn>()
+    private let allConns: ArrayList<QuicServerConn> = ArrayList<QuicServerConn>()
+
+    public init(bind: IPSocketAddress, options: QuicServerOptions, handler: QuicServerHandler) {
+        this.bindAddr = bind
+        this.options = options
+        this.handler = handler
+    }
+
+    public func Start(): Option<Exception> {
+        try {
+            let s = UdpSocket(bindAt: bindAddr)
+            s.bind()
+            try {
+                s.setSocketOptionIntNative(1, 8, IntNative(4 * 1024 * 1024))
+                s.setSocketOptionIntNative(1, 7, IntNative(4 * 1024 * 1024))
+            } catch (_: Exception) {}
+            match (s.localAddress as IPSocketAddress) {
+                case Some(a) => boundPort = a.port
+                case None => ()
+            }
+            s.receiveTimeout = Some(Duration.millisecond * 200)
+            sock = Some(s)
+        } catch (e: Exception) {
+            return Some(e)
+        }
+        spawn { recvLoop() }
+        spawn { tickLoop() }
+        return None
+    }
+
+    public func Port(): UInt16 {
+        return boundPort
+    }
+
+    public func Options(): QuicServerOptions {
+        return options
+    }
+
+    public func Handler(): QuicServerHandler {
+        return handler
+    }
+
+    public func Close(): Unit {
+        running = false
+        lock.lock()
+        let connsCopy = ArrayList<QuicServerConn>()
+        for (c in allConns) { connsCopy.add(c) }
+        try {
+            if (let Some(s) <- sock) {
+                try { s.close() } catch (_: Exception) {}
+                sock = None
+            }
+        } finally {
+            lock.unlock()
+        }
+        for (c in connsCopy) {
+            c.MarkClosed()
+        }
+    }
+
+    @OverflowWrapping
+    func SendTo(data: Array<Byte>, addr: IPSocketAddress): Unit {
+        lock.lock()
+        let sOpt = sock
+        lock.unlock()
+        if (let Some(s) <- sOpt) {
+            var wires = ArrayList<Array<Byte>>()
+            try {
+            if (options.obfsPassword.size > 0) {
+                lock.lock()
+                saltCounter += 1
+                let cnt = saltCounter
+                lock.unlock()
+                let seed = ArrayList<Byte>()
+                let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+                var x = UInt64(now) ^ (cnt * 6364136223846793005)
+                var i: Int64 = 0
+                while (i < 64) {
+                    x = x * 2862933555777941757 + 3037000493
+                    seed.add(UInt8((x >> 29) & 0xff))
+                    i += 1
+                }
+                if (options.obfsType == "gecko" && data.size > 0 && (data[0] & 0x80) != 0) {
+                    lock.lock()
+                    geckoMsgId += 1
+                    let mid = geckoMsgId
+                    lock.unlock()
+                    for (frag in GeckoFragment(data, mid, options.geckoMinPacket,
+                        options.geckoMaxPacket, 8, seed.toArray())) {
+                        let saltInput = ArrayList<Byte>()
+                        for (b in seed.toArray()) { saltInput.add(b) }
+                        saltInput.add(UInt8(frag.size & 0xff))
+                        let salt = blake2b(saltInput.toArray(), 8)
+                        wires.add(SrvSalamanderSeal(options.obfsPassword, frag, salt))
+                    }
+                } else {
+                    let salt = blake2b(seed.toArray(), 8)
+                    wires.add(SrvSalamanderSeal(options.obfsPassword, data, salt))
+                }
+            } else {
+                wires.add(data)
+            }
+                for (w in wires) {
+                    s.sendTo(addr, w)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private func recvLoop(): Unit {
+        let buf = Array<Byte>(65535, repeat: 0)
+        while (running) {
+            lock.lock()
+            let sOpt = sock
+            lock.unlock()
+            if (sOpt.isNone()) {
+                break
+            }
+            try {
+                let (sa, n) = sOpt.getOrThrow().receiveFrom(buf)
+                if (n > 0) {
+                    var pkt = buf[0..n]
+                    if (options.obfsPassword.size > 0) {
+                        match (SrvSalamanderOpen(options.obfsPassword, pkt)) {
+                            case Some(opened) => pkt = opened
+                            case None =>
+                                pkt = Array<Byte>(0, repeat: 0)
+                        }
+                    }
+                    if (pkt.size > 0) {
+                        match (sa as IPSocketAddress) {
+                            case Some(addr) =>
+                                if (options.obfsType == "gecko" && (pkt[0] & 0x80) != 0) {
+                                    let key = addr.toString()
+                                    lock.lock()
+                                    var asm = geckoAsm.get(key)
+                                    if (asm.isNone()) {
+                                        let created = GeckoAssembler()
+                                        geckoAsm.add(key, created)
+                                        asm = Some(created)
+                                    }
+                                    lock.unlock()
+                                    if (let Some(a) <- asm) {
+                                        if (let Some(full) <- a.Accept(pkt, DateTime.now().toUnixTimeStamp().toMilliseconds())) {
+                                            dispatch(full, addr)
+                                        }
+                                    }
+                                } else {
+                                    dispatch(pkt, addr)
+                                }
+                            case None => ()
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private func dispatch(data: Array<Byte>, from: IPSocketAddress): Unit {
+        if (data.size < 5) {
+            return
+        }
+        let first = data[0]
+        var typeBits: Int64 = -1
+        var dcid = Array<Byte>(0, repeat: 0)
+        var scid = Array<Byte>(0, repeat: 0)
+        if ((first & 0x80) != 0) {
+            let version = (UInt32(data[1]) << 24) | (UInt32(data[2]) << 16) |
+                (UInt32(data[3]) << 8) | UInt32(data[4])
+            if (version == 0) {
+                return
+            }
+            var p: Int64 = 5
+            if (p >= data.size) { return }
+            let dl = Int64(data[p]); p += 1
+            if (p + dl > data.size) { return }
+            dcid = data[p..p + dl]; p += dl
+            if (p >= data.size) { return }
+            let sl = Int64(data[p]); p += 1
+            if (p + sl > data.size) { return }
+            scid = data[p..p + sl]
+            typeBits = Int64((first >> 4) & 0x03)
+        } else {
+            // 所有服务端本地 CID 固定 8 字节
+            if (data.size < 9) { return }
+            dcid = data[1..9]
+            typeBits = 2
+        }
+        let key = hexKey(dcid)
+        if (typeBits == 2) {
+        }
+        lock.lock()
+        var conn: Option<QuicServerConn> = byDcid.get(key)
+        if (conn.isNone() && typeBits == 0) {
+            let localCid = randomCid(8)
+            let c = QuicServerConn(this, options, from, localCid, CopyBytes(scid), CopyBytes(dcid))
+            byDcid.add(hexKey(localCid), c)
+            // 首个 Initial 的随机 DCID 也登记，兼容客户端在收到响应前重传 Initial。
+            if (!byDcid.contains(key)) {
+                byDcid.add(key, c)
+            }
+            allConns.add(c)
+            conn = Some(c)
+        }
+        lock.unlock()
+        if (let Some(c) <- conn) {
+            c.HandleDatagram(data)
+        }
+    }
+
+    private func tickLoop(): Unit {
+        while (running) {
+            sleep(Duration.millisecond * 2)
+            lock.lock()
+            let snapshot = ArrayList<QuicServerConn>()
+            for (c in allConns) { snapshot.add(c) }
+            lock.unlock()
+            var tickErrLogged = false
+            for (c in snapshot) {
+                try {
+                    c.Tick()
+                } catch (e: Exception) {
+                    if (!tickErrLogged) {
+                        tickErrLogged = true
+                    }
+                }
+            }
+            lock.lock()
+            var i: Int64 = 0
+            while (i < allConns.size) {
+                if (allConns[i].IsClosedFast()) {
+                    allConns.remove(at: i)
+                } else {
+                    i += 1
+                }
+            }
+            lock.unlock()
+        }
+    }
+
+    func Unregister(c: QuicServerConn): Unit {
+        lock.lock()
+        byDcid.remove(hexKey(c.LocalCid()))
+        byDcid.remove(hexKey(c.InitialDcid()))
+        lock.unlock()
+    }
+}
+
+public class QuicServerConn {
+    private let listener: QuicServerListener
+    private let options: QuicServerOptions
+    private let remote: IPSocketAddress
+    private let localCid: Array<Byte>
+    private let peerCid: Array<Byte>
+    private let initialDcid: Array<Byte>
+    private let tls: QuicTlsServer
+    private let initialRead: PacketKeys
+    private let initialWrite: PacketKeys
+    private var hsRead: Option<PacketKeys> = None
+    private var hsWrite: Option<PacketKeys> = None
+    private var appRead: Option<PacketKeys> = None
+    private var appWrite: Option<PacketKeys> = None
+    private var appReadHp: Array<Byte> = Array<Byte>(0, repeat: 0)
+    private var appWriteHp: Array<Byte> = Array<Byte>(0, repeat: 0)
+    private var readKeyPhase: Bool = false
+    private var writeKeyPhase: Bool = false
+    private let spaces: Array<PacketNumberSpace> = [PacketNumberSpace(), PacketNumberSpace(), PacketNumberSpace()]
+    private let cryptoRecv: Array<ArrayList<Byte>> = [ArrayList<Byte>(), ArrayList<Byte>(), ArrayList<Byte>()]
+    private let cryptoRecvOffset: Array<Int64> = [0, 0, 0]
+    private let cryptoSendOffset: Array<Int64> = [0, 0, 0]
+    private let cryptoPending: Array<HashMap<Int64, Array<Byte>>> = [
+        HashMap<Int64, Array<Byte>>(), HashMap<Int64, Array<Byte>>(), HashMap<Int64, Array<Byte>>()
+    ]
+    private let pendingFrames: Array<ArrayList<Array<Byte>>> = [
+        ArrayList<Array<Byte>>(), ArrayList<Array<Byte>>(), ArrayList<Array<Byte>>()
+    ]
+    private let streams: HashMap<Int64, SrvStream> = HashMap<Int64, SrvStream>()
+    private let newBidi: ArrayList<Int64> = ArrayList<Int64>()
+    private let newUni: ArrayList<Int64> = ArrayList<Int64>()
+    private let datagrams: ArrayList<Array<Byte>> = ArrayList<Array<Byte>>()
+    private var nextUni: Int64 = 3
+    private var handshakeDone: Bool = false
+    private var handlerStarted: Bool = false
+    private var closed: Bool = false
+    private var ackPending2: Bool = false
+    private var lastAckMs: Int64 = 0
+    private var lastRecvMs: Int64 = 0
+    private var peerMaxData: Int64 = 1048576
+    private var peerMaxBidiLocal: Int64 = 262144
+    private var peerMaxUni: Int64 = 262144
+    private var peerDatagramMax: Int64 = 0
+    private var peerIdleMs: Int64 = 30000
+    private var appReadSecret: Array<Byte> = Array<Byte>(0, repeat: 0)
+    private var appWriteSecret: Array<Byte> = Array<Byte>(0, repeat: 0)
+    private var connSent: Int64 = 0
+    private let sentRefs: HashMap<Int64, ArrayList<SrvSentRef>> = HashMap<Int64, ArrayList<SrvSentRef>>()
+    private var connConsumed: Int64 = 0
+    private var connMaxSent: Int64 = 0
+    private let lock: Mutex = Mutex()
+    // 应用层发送限速（Hysteria2 服务端 up/协商带宽）；0 表示不限速。
+    private var sendRateBps: Int64 = 0
+    private var rateTokens: Float64 = 0.0
+    private var rateLastMs: Int64 = 0
+    private var rateBlocked: Bool = false
+
+    init(listener: QuicServerListener, options: QuicServerOptions, remote: IPSocketAddress,
+        localCid: Array<Byte>, peerCid: Array<Byte>, initialDcid: Array<Byte>) {
+        this.listener = listener
+        this.options = options
+        this.remote = remote
+        this.localCid = localCid
+        this.peerCid = peerCid
+        this.initialDcid = initialDcid
+        this.initialRead = InitialClientKeys(initialDcid)
+        this.initialWrite = InitialServerKeys(initialDcid)
+        this.tls = if (options.certPem.size > 0 && options.keyPem.size > 0) {
+            QuicTlsServer.FromPem(options.certPem, options.keyPem, options.alpn,
+                options.clientCaPem, options.requireClientCert)
+        } else {
+            QuicTlsServer(options.certFile, options.keyFile, options.alpn,
+                options.clientCaFile, options.requireClientCert)
+        }
+        let tp = TransportParams()
+        tp.maxIdleTimeoutMs = UInt64(options.maxIdleTimeoutMs)
+        tp.initialMaxData = UInt64(options.maxConnWindow)
+        tp.initialMaxStreamDataBidiLocal = UInt64(options.maxStreamWindow)
+        tp.initialMaxStreamDataBidiRemote = UInt64(options.maxStreamWindow)
+        tp.initialMaxStreamDataUni = UInt64(options.maxStreamWindow)
+        tp.initialMaxStreamsBidi = UInt64(options.maxStreams)
+        tp.initialMaxStreamsUni = UInt64(options.maxStreams)
+        tp.maxDatagramFrameSize = UInt64(options.maxDatagramSize)
+        tp.initialSourceConnectionId = localCid
+        tp.originalDestinationConnectionId = initialDcid
+        let _ = tls.SetTransportParams(tp.Encode())
+    }
+
+    public func LocalCid(): Array<Byte> { return localCid }
+    public func InitialDcid(): Array<Byte> { return initialDcid }
+    public func RemoteAddress(): String { return remote.toString() }
+    public func IsClosed(): Bool {
+        lock.lock()
+        try { return closed } finally { lock.unlock() }
+    }
+
+    // 无锁快速判活：供 listener 在持自身锁时使用，避免 conn→listener/listener→conn 锁序反转死锁。
+    func IsClosedFast(): Bool {
+        return closed
+    }
+    public func IsHandshakeDone(): Bool {
+        lock.lock()
+        try { return handshakeDone } finally { lock.unlock() }
+    }
+
+    func MarkClosed(): Unit {
+        lock.lock()
+        try { closed = true } finally { lock.unlock() }
+    }
+
+    private func dbgOff(): Unit {}
+
+    func HandleDatagram(data: Array<Byte>): Unit {
+        lock.lock()
+        try {
+            if (closed) {
+                return
+            }
+            lastRecvMs = DateTime.now().toUnixTimeStamp().toMilliseconds()
+            var pos: Int64 = 0
+            while (pos < data.size && !closed) {
+                let first = data[pos]
+                if ((first & 0x80) == 0) {
+                    let pnOff = pos + 1 + localCid.size
+                    if (pnOff + 20 > data.size) { return }
+                    let sliced = data[pos..data.size]
+                    if (let Some(k) <- appRead) {
+                        let (pp, ee) = OpenShortPacket(sliced, localCid.size, k, spaces[2].largestReceived)
+                        if (ee.isNone()) {
+                            let rpn = pp.packetNumber
+                            if (rpn > spaces[2].largestReceived) { spaces[2].largestReceived = rpn }
+                            handlePacket(2, pp.frames, rpn)
+                            return
+                        }
+                        // 客户端 key update：HP 不变，仅换 AEAD key/iv
+                        if (appReadSecretOk()) {
+                            let nextSecret = ExpandLabel(currentReadSecret(), "quic ku", 32)
+                            let nextKeys = phaseKeys(nextSecret, appReadHp)
+                            let (p2, e2) = OpenShortPacket(sliced, localCid.size, nextKeys,
+                                spaces[2].largestReceived)
+                            if (e2.isNone()) {
+                                installReadKeys(nextSecret, nextKeys)
+                                // 对端发起 key update：本端必须同步更新发送密钥并翻转写相位，
+                                // 否则对端会以 "peer didn't update keys" 触发 PROTOCOL_VIOLATION。
+                                if (let Some(_) <- appWrite) {
+                                    let nextW = ExpandLabel(appWriteSecret, "quic ku", 32)
+                                    let wkeys = phaseKeys(nextW, appWriteHp)
+                                    appWriteSecret = nextW
+                                    appWrite = Some(wkeys)
+                                    writeKeyPhase = !writeKeyPhase
+                                }
+                                let rpn = p2.packetNumber
+                                if (rpn > spaces[2].largestReceived) { spaces[2].largestReceived = rpn }
+                                handlePacket(2, p2.frames, rpn)
+                                return
+                            }
+                        }
+                    }
+                    return
+                }
+                // 长头：解析以便切分
+                let version = (UInt32(data[pos + 1]) << 24) | (UInt32(data[pos + 2]) << 16) |
+                    (UInt32(data[pos + 3]) << 8) | UInt32(data[pos + 4])
+                if (version == 0) { return }
+                let typeBits = Int64((first >> 4) & 0x03)
+                var p = pos + 5
+                if (p >= data.size) { return }
+                let dl = Int64(data[p]); p += 1
+                if (p + dl > data.size) { return }
+                p += dl
+                if (p >= data.size) { return }
+                let sl = Int64(data[p]); p += 1
+                if (p + sl > data.size) { return }
+                p += sl
+                if (typeBits == 0) {
+                    let tokOpt = ReadVarint(data, p)
+                    if (tokOpt.isNone()) { return }
+                    let (tokLen, p1) = tokOpt.getOrThrow()
+                    p = p1 + Int64(tokLen)
+                }
+                let lenOpt = ReadVarint(data, p)
+                if (lenOpt.isNone()) { return }
+                let (payloadLen, p2) = lenOpt.getOrThrow()
+                let end = p2 + Int64(payloadLen)
+                if (end > data.size) { return }
+                if (typeBits == 0) {
+                    let (hp, err) = OpenLongPacket(data[pos..end], initialRead, spaces[0].largestReceived)
+                    if (err.isSome()) {
+                        return
+                    }
+                    if (hp.packetNumber > spaces[0].largestReceived) {
+                        spaces[0].largestReceived = hp.packetNumber
+                    }
+                    handlePacket(0, hp.frames, hp.packetNumber)
+                } else if (typeBits == 2) {
+                    if (let Some(k) <- hsRead) {
+                        let (hp, err) = OpenLongPacket(data[pos..end], k, spaces[1].largestReceived)
+                        if (err.isSome()) { return }
+                        if (hp.packetNumber > spaces[1].largestReceived) {
+                            spaces[1].largestReceived = hp.packetNumber
+                        }
+                        handlePacket(1, hp.frames, hp.packetNumber)
+                    }
+                }
+                pos = end
+            }
+        } finally {
+            lock.unlock()
+        }
+        pumpTls()
+        flushAcks()
+    }
+
+    private func appReadSecretOk(): Bool { return appReadSecret.size > 0 }
+
+    private func currentReadSecret(): Array<Byte> { return appReadSecret }
+
+    private func phaseKeys(secret: Array<Byte>, hp: Array<Byte>): PacketKeys {
+        return PacketKeys(ExpandLabel(secret, "quic key", 16), ExpandLabel(secret, "quic iv", 12), hp)
+    }
+
+    private func installReadKeys(secret: Array<Byte>, keys: PacketKeys): Unit {
+        appReadSecret = secret
+        appRead = Some(keys)
+        readKeyPhase = !readKeyPhase
+    }
+
+    private func handlePacket(level: Int64, payload: Array<Byte>, pn: Int64): Unit {
+        if (spaces[level].Contains(pn)) {
+            return
+        }
+        let (frames, err) = DecodeFrames(payload)
+        if (err.isSome() && frames.size == 0) {
+            return
+        }
+        var ackEliciting = false
+        for (f in frames) {
+            if (f.kind == FramePadding || f.kind == FrameAck || f.kind == FrameAckEcn) {
+                if (f.kind == FrameAck || f.kind == FrameAckEcn) {
+                    spaces[level].OnAckReceived(f.ackRanges)
+                    if (level == 2) {
+                        for (r in f.ackRanges) {
+                            var pn = r.start
+                            while (pn <= r.end) {
+                                if (let Some(rs) <- sentRefs.remove(pn)) {
+                                    for (ref in rs) {
+                                        if (let Some(st) <- streams.get(ref.id)) {
+                                            st.outstanding.remove(ref.offset)
+                                        }
+                                    }
+                                }
+                                pn += 1
+                            }
+                        }
+                        sendPending(2, false)
+                    }
+                }
+                continue
+            }
+            ackEliciting = true
+            if (f.kind == FrameCrypto) {
+                feedCrypto(level, f.offset, f.data)
+            } else if (f.kind == FrameConnectionClose || f.kind == FrameConnectionCloseApp) {
+                closed = true
+                return
+            } else if (f.kind >= FrameStream && f.kind <= 0x0f) {
+                onStreamFrame(f)
+            } else if (f.kind == FrameDatagram || f.kind == FrameDatagramLen) {
+                datagrams.add(f.data)
+            } else if (f.kind == FrameMaxData) {
+                if (Int64(f.maxValue) > peerMaxData) {
+                    peerMaxData = Int64(f.maxValue)
+                }
+                sendPending(2, false)
+            } else if (f.kind == FrameMaxStreamData) {
+                let st = streamState(f.streamId)
+                if (Int64(f.maxValue) > st.peerMax) {
+                    st.peerMax = Int64(f.maxValue)
+                }
+                sendPending(2, false)
+            } else if (f.kind == FrameStreamDataBlocked) {
+                let st = streamState(f.streamId)
+                st.maxSent = st.consumed + options.maxStreamWindow
+                pendingFrames[2].add(EncodeMaxStreamDataFrame(f.streamId, UInt64(st.maxSent)))
+            } else if (f.kind == FrameDataBlocked) {
+                // 连接级阻塞：对端需要更多窗口，按已消费补发
+                connMaxSent = connConsumed + options.maxConnWindow
+                pendingFrames[2].add(EncodeVarintFrame(FrameMaxData, UInt64(connMaxSent)))
+            } else if (f.kind == FrameNewConnectionId || f.kind == FrameRetireConnectionId) {
+                // 服务端只使用单一 CID
+            }
+        }
+        spaces[level].MarkReceived(pn)
+        if (level < 2) {
+            // 纯 ACK/PADDING 包不触发 ACK，避免 Initial/Handshake 乒乓
+            if (ackEliciting) { sendPending(level, false) }
+        } else {
+            if (ackEliciting) { ackPending2 = true }
+            if (pendingFrames[2].size > 0) {
+                sendPending(2, false)
+                ackPending2 = false
+            }
+        }
+    }
+
+    private func onStreamFrame(f: QuicFrame): Unit {
+        let st = streamState(f.streamId)
+        if ((f.streamId & 0x3) == 0) {
+            // 客户端发起的双向流
+            if (!st.seenAny && !newBidi.contains(f.streamId)) {
+                st.seenAny = true
+                newBidi.add(f.streamId)
+            }
+        } else if ((f.streamId & 0x3) == 2) {
+            // 客户端发起的单向流
+            if (!st.seenAny && !newUni.contains(f.streamId)) {
+                st.seenAny = true
+                newUni.add(f.streamId)
+            }
+        }
+        var start: Int64 = 0
+        if (f.offset < st.recvOffset) {
+            start = st.recvOffset - f.offset
+        }
+        if (start < f.data.size) {
+            let abs = f.offset + start
+            let chunk = f.data[start..f.data.size]
+            if (abs > st.recvOffset) {
+                if (let Some(exist) <- st.pending.get(abs)) {
+                    if (chunk.size > exist.size) { st.pending.add(abs, chunk) }
+                } else {
+                    st.pending.add(abs, chunk)
+                }
+            } else {
+                for (b in chunk) { st.recvData.add(b) }
+                st.recvOffset = abs + chunk.size
+                var advanced = true
+                while (advanced) {
+                    advanced = false
+                    if (let Some(next) <- st.pending.remove(st.recvOffset)) {
+                        for (b in next) { st.recvData.add(b) }
+                        st.recvOffset += next.size
+                        advanced = true
+                    } else {
+                        var bestKey: Int64 = -1
+                        var bestEnd: Int64 = -1
+                        for ((k, v) in st.pending) {
+                            if (k < st.recvOffset && k + v.size > st.recvOffset && k + v.size > bestEnd) {
+                                bestKey = k
+                                bestEnd = k + v.size
+                            }
+                        }
+                        if (bestKey >= 0) {
+                            if (let Some(v) <- st.pending.remove(bestKey)) {
+                                var vi = st.recvOffset - bestKey
+                                while (vi < v.size) { st.recvData.add(v[vi]); vi += 1 }
+                                st.recvOffset = bestEnd
+                                advanced = true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (f.fin) {
+            let fo = f.offset + f.data.size
+            if (fo > st.finOffset) { st.finOffset = fo }
+            if (st.recvOffset >= st.finOffset) { st.fin = true }
+        }
+    }
+
+    private func streamState(id: Int64): SrvStream {
+        if (let Some(st) <- streams.get(id)) { return st }
+        let st = SrvStream()
+        if ((id & 0x3) == 0) {
+            st.peerMax = peerMaxBidiLocal
+        } else {
+            st.peerMax = peerMaxUni
+        }
+        streams.add(id, st)
+        return st
+    }
+
+    private func feedCrypto(level: Int64, offset: Int64, data: Array<Byte>): Unit {
+        if (offset < cryptoRecvOffset[level]) {
+            let skip = cryptoRecvOffset[level] - offset
+            if (skip >= data.size) { return }
+            cryptoPending[level].add(offset, data[skip..data.size])
+        } else {
+            cryptoPending[level].add(offset, data)
+        }
+        while (true) {
+            let want = cryptoRecvOffset[level]
+            let chunkOpt = cryptoPending[level].remove(want)
+            if (chunkOpt.isNone()) { break }
+            let chunk = chunkOpt.getOrThrow()
+            for (b in chunk) { cryptoRecv[level].add(b) }
+            cryptoRecvOffset[level] = want + chunk.size
+        }
+    }
+
+    private func pumpTls(): Unit {
+        lock.lock()
+        try {
+            if (closed) { return }
+            var level: Int64 = 0
+            while (level < 3) {
+                if (cryptoRecv[level].size > 0) {
+                    let buf = Array<Byte>(cryptoRecv[level].size, repeat: 0)
+                    for (i in 0..buf.size) { buf[i] = cryptoRecv[level][i] }
+                    cryptoRecv[level].clear()
+                    let r = tls.Feed(buf)
+                    if (r < 0) {
+                        closed = true
+                        return
+                    }
+                }
+                level += 1
+            }
+            let secrets = tls.TakeSecrets()
+            for (sec in secrets) {
+                if (sec.level == 2) {
+                    let keys = KeysFromSecret(sec.data)
+                    if (sec.direction == 0) {
+                        hsRead = Some(keys)
+                    } else {
+                        hsWrite = Some(keys)
+                    }
+                } else if (sec.level == 3) {
+                    let keys = KeysFromSecret(sec.data)
+                    if (sec.direction == 0) {
+                        appReadSecret = sec.data
+                        appRead = Some(keys)
+                        appReadHp = keys.hp
+                        if (let Some(pp) <- tls.TakePeerTransportParams()) {
+                            parsePeerParams(pp)
+                        }
+                    } else {
+                        appWriteSecret = sec.data
+                        appWrite = Some(keys)
+                        appWriteHp = keys.hp
+                    }
+                }
+            }
+            let out = tls.TakeCrypto()
+            if (out.size > 0) {
+                var pos: Int64 = 0
+                while (pos + 4 <= out.size) {
+                    let typ = out[pos]
+                    let mlen = (Int64(out[pos + 1]) << 16) | (Int64(out[pos + 2]) << 8) | Int64(out[pos + 3])
+                    let total = 4 + mlen
+                    if (pos + total > out.size) { break }
+                    let msg = out[pos..pos + total]
+                    var lvl: Int64
+                    if (typ == 0x02) {
+                        lvl = 0
+                    } else if (typ == 0x04 || typ == 0x18 || typ == 0x05) {
+                        lvl = 2
+                    } else {
+                        lvl = 1
+                    }
+                    sendCrypto(lvl, msg)
+                    pos += total
+                }
+            }
+            if (tls.IsDone() && !handshakeDone) {
+                handshakeDone = true
+                pendingFrames[2].add(EncodeEmptyFrame(FrameHandshakeDone))
+            }
+            if (handshakeDone && !handlerStarted && appWrite.isSome()) {
+                handlerStarted = true
+                let c = this
+                spawn { listener.Handler().OnConnection(c) }
+            }
+            var lvl: Int64 = 0
+            while (lvl < 3) {
+                if (pendingFrames[lvl].size > 0) {
+                    sendPending(lvl, lvl == 0)
+                }
+                lvl += 1
+            }
+        } catch (_: Exception) {
+        } finally {
+            lock.unlock()
+        }
+        flushAcks()
+    }
+
+    private func sendCrypto(level: Int64, msg: Array<Byte>): Unit {
+        let off = cryptoSendOffset[level]
+        pendingFrames[level].add(EncodeCryptoFrame(off, msg))
+        cryptoSendOffset[level] = off + msg.size
+    }
+
+    private func parsePeerParams(pp: Array<Byte>): Unit {
+        var pos: Int64 = 0
+        while (pos < pp.size) {
+            let idOpt = ReadVarint(pp, pos)
+            if (idOpt.isNone()) { break }
+            let (pid, p1) = idOpt.getOrThrow()
+            let lenOpt = ReadVarint(pp, p1)
+            if (lenOpt.isNone()) { break }
+            let (plen, p2) = lenOpt.getOrThrow()
+            let end = p2 + Int64(plen)
+            if (end > pp.size) { break }
+            if (pid == 0x01 || pid == 0x04 || pid == 0x05 || pid == 0x07 || pid == 0x20) {
+                let vOpt = ReadVarint(pp, p2)
+                if (let Some((v, _)) <- vOpt) {
+                    if (pid == 0x01) { peerIdleMs = Int64(v) }
+                    else if (pid == 0x04) { peerMaxData = Int64(v) }
+                    else if (pid == 0x05) { peerMaxBidiLocal = Int64(v) }
+                    else if (pid == 0x07) { peerMaxUni = Int64(v) }
+                    else if (pid == 0x20) { peerDatagramMax = Int64(v) }
+                }
+            }
+            pos = end
+        }
+    }
+
+    private func flushAcks(): Unit {
+        lock.lock()
+        try {
+            if (closed) { return }
+            let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+            if (ackPending2 && now - lastAckMs >= 2) {
+                ackPending2 = false
+                lastAckMs = now
+                sendPending(2, false)
+            }
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private func sendPending(level: Int64, padInitial: Bool): Unit {
+        // 调用方须持锁
+        if (closed) { return }
+        if (level == 2 && appWrite.isNone()) { return }
+        if (level == 1 && hsWrite.isNone()) { return }
+        let space = spaces[level]
+        let frames = ArrayList<Byte>()
+        var hasAck = false
+        if (space.ackRanges.size > 0) {
+            if (let Some(ack) <- space.BuildAckFrame(UInt64(0), false)) {
+                for (b in ack) { frames.add(b) }
+                hasAck = true
+            }
+        }
+        var hasData = false
+        for (f in pendingFrames[level]) {
+            for (b in f) { frames.add(b) }
+            hasData = true
+        }
+        pendingFrames[level].clear()
+        let refs = ArrayList<SrvSentRef>()
+        if (level == 2) {
+            hasData = packStreams(frames, hasData, refs)
+        }
+        if (frames.size == 0) { return }
+        if (level == 0) {
+            while (frames.size + 64 < 1200) { frames.add(0) }
+        }
+        let pn = space.NextPacketNumber()
+        var packet = Array<Byte>(0, repeat: 0)
+        if (level == 0) {
+            packet = SealLongPacket(0xc0, UInt32(1), peerCid, localCid, Array<Byte>(0, repeat: 0), pn,
+                frames.toArray(), initialWrite)
+        } else if (level == 1) {
+            if (let Some(k) <- hsWrite) {
+                packet = SealLongPacket(0xe0, UInt32(1), peerCid, localCid, Array<Byte>(0, repeat: 0), pn,
+                    frames.toArray(), k)
+            }
+        } else {
+            if (let Some(k) <- appWrite) {
+                packet = SealShortPacket(peerCid, pn, frames.toArray(), k, writeKeyPhase)
+            }
+        }
+        if (packet.size == 0) { return }
+        let eliciting = hasData || (level < 2 && !hasAck) || (level == 2 && hasData)
+        if (eliciting) {
+            space.sent.add(pn, SentPacket(pn, DateTime.now().toUnixTimeStamp().toMilliseconds(), true,
+                packet.size, frames.toArray()))
+            if (level == 2 && refs.size > 0) {
+                sentRefs.add(pn, refs)
+            }
+        }
+        listener.SendTo(packet, remote)
+        if (level == 2 && hasAck) {
+            lastAckMs = DateTime.now().toUnixTimeStamp().toMilliseconds()
+            ackPending2 = false
+        }
+    }
+
+    private func packStreams(frames: ArrayList<Byte>, hadData: Bool,
+        refs: ArrayList<SrvSentRef>): Bool {
+        var any = hadData
+        for ((id, st) in streams) {
+            if (st.closed) { continue }
+            while (st.sendQueue.size > 0) {
+                let entry = st.sendQueue[0]
+                let isNew = !entry.retransmit
+                var offset = entry.offset
+                var take = Int64(entry.data.size)
+                if (isNew) {
+                    let budget = min(st.peerMax - st.sent, peerMaxData - connSent)
+                    if (budget <= 0) {
+                        break
+                    }
+                    offset = st.sendOffset
+                    take = min(budget, min(take, Int64(1100)))
+                } else {
+                    take = min(take, Int64(1100))
+                }
+                if (entry.data.size == 0 && !entry.fin) {
+                    st.sendQueue.remove(at: 0)
+                    continue
+                }
+                if (take <= 0 && !entry.fin) { break }
+                let chunk = if (take > 0) { entry.data[0..take] } else {
+                    Array<Byte>(0, repeat: 0)
+                }
+                let fin = entry.fin
+                let frame = EncodeStreamFrame(id, offset, chunk, fin, true)
+                if (frame.size + frames.size > 1150 && any) { break }
+                if (!rateAllow(Int64(frame.size))) {
+                    rateBlocked = true
+                    break
+                }
+                for (b in frame) { frames.add(b) }
+                if (isNew) {
+                    st.sendOffset += take
+                    st.sent += take
+                    connSent += take
+                    let keep = Array<Byte>(take, repeat: 0)
+                    for (i in 0..take) { keep[i] = entry.data[i] }
+                    st.outstanding.add(offset, SrvOutRef(keep, fin))
+                }
+                if (fin) {
+                    st.finQueued = true
+                }
+                refs.add(SrvSentRef(id, offset, take, fin))
+                any = true
+                if (take >= entry.data.size) {
+                    st.sendQueue.remove(at: 0)
+                } else {
+                    st.sendQueue[0] = SrvChunk(entry.data[take..entry.data.size], fin: false)
+                }
+                if (fin) { break }
+            }
+        }
+        return any
+    }
+
+    func Tick(): Unit {
+        lock.lock()
+        try {
+            if (closed) { return }
+            let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+            let idle = min(options.maxIdleTimeoutMs, peerIdleMs)
+            if (lastRecvMs > 0 && ((idle > 0 && now - lastRecvMs > idle) || (now - lastRecvMs > 60000))) {
+                closed = true
+                return
+            }
+            var level: Int64 = 0
+            while (level < 2) {
+                let lost = spaces[level].RetransmitExpired(now, 1000, 3)
+                if (lost.size > 0) {
+                    for (payload in lost) { pendingFrames[level].add(payload) }
+                }
+                if (pendingFrames[level].size > 0) {
+                    sendPending(level, level == 0)
+                }
+                level += 1
+            }
+            // 1-RTT：按 offset 做流级重传（原始帧重放会破坏 MAX_* 单调性）。
+            let lostPns = ArrayList<Int64>()
+            for ((pn, sp) in spaces[2].sent) {
+                if (sp.declaredLost) { continue }
+                let tooOld = now - sp.sentAtMs >= 400
+                let belowAck = spaces[2].largestAcked >= 0 && pn <= spaces[2].largestAcked - 3
+                if (tooOld || belowAck) { lostPns.add(pn) }
+            }
+            for (pn in lostPns) {
+                if (let Some(sp) <- spaces[2].sent.get(pn)) {
+                    sp.declaredLost = true
+                }
+                let _ = spaces[2].sent.remove(pn)
+                if (let Some(rs) <- sentRefs.remove(pn)) {
+                    for (ref in rs) {
+                        if (let Some(st) <- streams.get(ref.id)) {
+                            if (let Some(out) <- st.outstanding.get(ref.offset)) {
+                                var dup = false
+                                for (q in st.sendQueue) {
+                                    if (q.retransmit && q.offset == ref.offset) { dup = true; break }
+                                }
+                                if (!dup) {
+                                    st.sendQueue.add(SrvChunk(ref.offset, out.data, out.fin))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            var guard: Int64 = 0
+            while (guard < 8) {
+                var hasQueued = pendingFrames[2].size > 0 || ackPending2
+                if (!hasQueued) {
+                    for ((_, st) in streams) {
+                        if (st.sendQueue.size > 0) { hasQueued = true; break }
+                    }
+                }
+                if (!hasQueued) { break }
+                rateBlocked = false
+                sendPending(2, false)
+                guard += 1
+                // 令牌耗尽：本 tick 不再空转（ACK 已随上一包带走）。
+                if (rateBlocked) { break }
+                if (guard == 1) {
+                    var qsum: Int64 = 0
+                    for ((_, st) in streams) { qsum += st.sendQueue.size }
+                }
+            }
+        } finally {
+            lock.unlock()
+        }
+        pumpTls()
+        flushAcks()
+    }
+
+    // === 协议层 API ===
+
+    public func AcceptBidiStream(): Option<Int64> {
+        lock.lock()
+        try {
+            if (newBidi.size > 0) {
+                return Some(newBidi.remove(at: 0))
+            }
+            return None
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    // RFC 5705 / TLS 1.3 exporter（TUIC v5 token 用）。
+    public func ExportKeyingMaterial(label: Array<Byte>, context: Array<Byte>,
+        length: Int64): Option<Array<Byte>> {
+        return this.tls.ExportKeyingMaterial(label, context, length)
+    }
+
+    public func AcceptUniStream(): Option<Int64> {
+        lock.lock()
+        try {
+            if (newUni.size > 0) {
+                return Some(newUni.remove(at: 0))
+            }
+            return None
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func ReadStream(id: Int64): Option<Array<Byte>> {
+        lock.lock()
+        try {
+            if (let Some(st) <- streams.get(id)) {
+                if (st.recvData.size == 0) {
+                    if (st.fin && st.recvOffset >= st.finOffset) {
+                        return Some(Array<Byte>(0, repeat: 0))
+                    }
+                    return None
+                }
+                let out = Array<Byte>(st.recvData.size, repeat: 0)
+                for (i in 0..out.size) { out[i] = st.recvData[i] }
+                let hadLarge = st.recvData.size > 65536
+                st.recvData.clear()
+                if (hadLarge) { st.recvData = ArrayList<Byte>() }
+                let n = out.size
+                st.consumed += n
+                if (st.consumed + options.maxStreamWindow - st.maxSent >= options.maxStreamWindow / 2) {
+                    st.maxSent = st.consumed + options.maxStreamWindow
+                    pendingFrames[2].add(EncodeMaxStreamDataFrame(id, UInt64(st.maxSent)))
+                }
+                connConsumed += n
+                if (connConsumed + options.maxConnWindow - connMaxSent >= options.maxConnWindow / 2) {
+                    connMaxSent = connConsumed + options.maxConnWindow
+                    pendingFrames[2].add(EncodeVarintFrame(FrameMaxData, UInt64(connMaxSent)))
+                }
+                if (pendingFrames[2].size > 0) { sendPending(2, false) }
+                return Some(out)
+            }
+            return None
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func ReadStreamBlocking(id: Int64, timeoutMs: Int64): Option<Array<Byte>> {
+        let start = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        while (DateTime.now().toUnixTimeStamp().toMilliseconds() - start < timeoutMs) {
+            let r = ReadStream(id)
+            if (r.isSome()) { return r }
+            if (IsClosed()) { return Some(Array<Byte>(0, repeat: 0)) }
+            sleep(Duration.millisecond * 2)
+        }
+        return None
+    }
+
+    public func StreamFin(id: Int64): Bool {
+        lock.lock()
+        try {
+            if (let Some(st) <- streams.get(id)) {
+                return st.fin && st.recvData.size == 0
+            }
+            return false
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func WriteStream(id: Int64, data: Array<Byte>, fin: Bool): Bool {
+        lock.lock()
+        try {
+            if (closed || appWrite.isNone()) { return false }
+            let st = streamState(id)
+            if (data.size > 0) {
+                let copy = Array<Byte>(data.size, repeat: 0)
+                for (i in 0..data.size) { copy[i] = data[i] }
+                st.sendQueue.add(SrvChunk(copy))
+            }
+            if (fin && !st.finQueued) {
+                st.sendFin = true
+                st.finQueued = true
+                st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
+            }
+            try {
+                sendPending(2, false)
+            } catch (e: Exception) {
+            }
+            return true
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func CloseStream(id: Int64): Unit {
+        lock.lock()
+        try {
+            if (let Some(st) <- streams.get(id)) {
+                // 优雅关闭：已排队数据必须继续发送，不能丢弃（否则大文件/快速关流会截断）。
+                if (!st.finQueued) {
+                    st.sendFin = true
+                    st.finQueued = true
+                    st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
+                }
+                st.recvData = ArrayList<Byte>()
+                st.pending = HashMap<Int64, Array<Byte>>()
+                sendPending(2, false)
+            }
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func OpenUniStream(): Int64 {
+        lock.lock()
+        try {
+            let id = nextUni
+            nextUni += 4
+            let st = SrvStream()
+            st.peerMax = peerMaxUni
+            streams.add(id, st)
+            return id
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func SendDatagram(data: Array<Byte>): Bool {
+        lock.lock()
+        try {
+            if (closed || appWrite.isNone() || peerDatagramMax <= 0) { return false }
+            pendingFrames[2].add(EncodeDatagramFrame(data, true))
+            sendPending(2, false)
+            return true
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func TakeDatagram(): Option<Array<Byte>> {
+        lock.lock()
+        try {
+            if (datagrams.size > 0) {
+                return Some(datagrams.remove(at: 0))
+            }
+            return None
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func Close(): Unit {
+        lock.lock()
+        try {
+            closed = true
+        } finally {
+            lock.unlock()
+        }
+        listener.Unregister(this)
+    }
+
+    // 认证完成后由 Hysteria2 会话设置发送速率（字节/秒，0=不限）。
+    public func SetSendRateBps(bps: Int64): Unit {
+        lock.lock()
+        try {
+            if (bps != sendRateBps) {
+                sendRateBps = bps
+                rateTokens = 0.0
+                rateLastMs = 0
+            }
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    // 调用方须持有 lock（packStreams/Tick 路径）。
+    private func rateAllow(n: Int64): Bool {
+        if (sendRateBps <= 0) {
+            return true
+        }
+        let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        var burst = Float64(sendRateBps) / 50.0
+        if (burst < 16384.0) {
+            burst = 16384.0
+        }
+        if (rateLastMs == 0) {
+            rateLastMs = now
+            rateTokens = burst
+        } else if (now > rateLastMs) {
+            rateTokens += Float64(sendRateBps) * Float64(now - rateLastMs) / 1000.0
+            if (rateTokens > burst) {
+                rateTokens = burst
+            }
+            rateLastMs = now
+        }
+        let need = Float64(n)
+        if (rateTokens >= need) {
+            rateTokens -= need
+            return true
+        }
+        if (need > burst) {
+            // 单帧超过桶容量时放行并记欠账，避免永久阻塞。
+            rateTokens -= need
+            return true
+        }
+        return false
+    }
+}
+
+func hexKey(data: Array<Byte>): String {
+    let chars = "0123456789abcdef".toArray()
+    let out = Array<Byte>(data.size * 2, repeat: 0)
+    var i: Int64 = 0
+    for (b in data) {
+        let v = Int64(b)
+        out[i] = chars[v >> 4]
+        out[i + 1] = chars[v & 0x0f]
+        i += 2
+    }
+    return String.fromUtf8(out)
+}
+
+func randomCid(n: Int64): Array<Byte> {
+    try {
+        return cryptoRand(n)
+    } catch (_: Exception) {
+        let out = Array<Byte>(n, repeat: 0)
+        let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        var x = UInt64(now)
+        var i: Int64 = 0
+        while (i < n) {
+            x = x * 6364136223846793005 + 1442695040888963407
+            out[i] = UInt8((x >> 33) & 0xff)
+            i += 1
+        }
+        return out
+    }
+}
