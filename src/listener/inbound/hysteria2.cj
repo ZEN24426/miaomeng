@@ -25,9 +25,9 @@ public class Hysteria2Option <: constant.InboundConfig & ConfigStringer {
     public var ObfsMinPacketSize: Int64 = 0
     @Tag["obfs-max-packet-size,omitempty"]
     public var ObfsMaxPacketSize: Int64 = 0
-    @Tag["certificate,omitempty"]
+    @Tag["certificate"]
     public var Certificate: String = ""
-    @Tag["private-key,omitempty"]
+    @Tag["private-key"]
     public var PrivateKey: String = ""
     @Tag["client-auth-type,omitempty"]
     public var ClientAuthType: String = ""

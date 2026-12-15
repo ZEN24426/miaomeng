@@ -25,9 +25,9 @@ public class TrustTunnelOption <: constant.InboundConfig & ConfigStringer {
     public var Base: BaseOption = BaseOption()
     @Tag["users,omitempty"]
     public var Users: ArrayList<TrustTunnelUser> = ArrayList<TrustTunnelUser>()
-    @Tag["certificate,omitempty"]
+    @Tag["certificate"]
     public var Certificate: String = ""
-    @Tag["private-key,omitempty"]
+    @Tag["private-key"]
     public var PrivateKey: String = ""
     @Tag["client-auth-type,omitempty"]
     public var ClientAuthType: String = ""

@@ -18,9 +18,9 @@ public class TuicOption <: constant.InboundConfig & ConfigStringer {
     public var Token: ArrayList<String> = ArrayList<String>()
     @Tag["users,omitempty"]
     public var Users: HashMap<String, String> = HashMap<String, String>()
-    @Tag["certificate,omitempty"]
+    @Tag["certificate"]
     public var Certificate: String = ""
-    @Tag["private-key,omitempty"]
+    @Tag["private-key"]
     public var PrivateKey: String = ""
     @Tag["client-auth-type,omitempty"]
     public var ClientAuthType: String = ""
