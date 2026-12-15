@@ -114,6 +114,10 @@ public class ChExtSpec {
 public class HelloPreset {
     public let name: String
     public let legacyVersion: Int64
+    // 记录层版本可以与消息体的 legacy_version 不同：uTLS 的 Chrome 系两处都是
+    // 0x0303，而 Go 原生 crypto/tls 记录层写 0x0301、消息体写 0x0303（批 154-K）。
+    // 缺省跟随 legacyVersion，只有原生预设显式给出。
+    public let recordVersion: Int64
     public let suites: Array<Int64>
     public let comps: Array<Int64>
     public let exts: Array<ChExtSpec>
@@ -121,9 +125,10 @@ public class HelloPreset {
     public let shuffles: Bool
 
     public init(n: String, lv: Int64, cs: Array<Int64>, cp: Array<Int64>,
-                es: Array<ChExtSpec>, sh: Bool) {
+                es: Array<ChExtSpec>, sh: Bool, rv!: Int64 = -1) {
         name = n
         legacyVersion = lv
+        recordVersion = if (rv < 0) { lv } else { rv }
         suites = cs
         comps = cp
         exts = es
@@ -133,7 +138,8 @@ public class HelloPreset {
 
 /// 复制预设并改写 shuffling 开关（golden 对拍需要按模板原序构造）。
 public func withShuffles(p: HelloPreset, v: Bool): HelloPreset {
-    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, p.exts, v)
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, p.exts, v,
+                       rv: p.recordVersion)
 }
 
 /// 运行期输入：所有非确定字段在此注入。
@@ -514,7 +520,8 @@ public func removeMlkemGroup(p: HelloPreset): HelloPreset {
             exts.add(e)
         }
     }
-    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(),
+                       p.shuffles, rv: p.recordVersion)
 }
 
 /// HRR 重播：key_share 只留服务端点名的那一组（对照 Go handshake_client_tls13.go 的
@@ -537,7 +544,8 @@ public func restrictKeyShare(p: HelloPreset, group: Int64): HelloPreset {
             exts.add(e)
         }
     }
-    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(),
+                       p.shuffles, rv: p.recordVersion)
 }
 
 /// ALPN 扩展体（对照 crypto/tls 的 ALPNExtension.marshal）：
@@ -589,7 +597,22 @@ public func withAlpn(p: HelloPreset, protos: Array<String>): HelloPreset {
     if (!replaced && !injected) {
         exts.add(alpn)
     }
-    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(),
+                       p.shuffles, rv: p.recordVersion)
+}
+
+/// 摘掉 ALPN 扩展。只有 Go 原生那条分支需要：crypto/tls 的 CH 里 ALPN **完全**来自
+/// config.NextProtos，列表为空就整条扩展不写（uTLS 相反，模板值覆盖 config，见
+/// metacubex/utls u_tls_extensions.go:614-617）。
+public func withoutAlpn(p: HelloPreset): HelloPreset {
+    let exts = ArrayList<ChExtSpec>()
+    for (e in p.exts) {
+        if (e.extType != EXT_ALPN) {
+            exts.add(e)
+        }
+    }
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(),
+                       p.shuffles, rv: p.recordVersion)
 }
 
 /// 预设是否带 0x11ec（决定 REALITY 握手是否需要剥离）。

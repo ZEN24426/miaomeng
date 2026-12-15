@@ -81,15 +81,12 @@ public func StlsClientV3(conn: net.Conn, option: StlsClientOption): (Option<net.
     let stream = StlsStreamWrapper(conn, option.Password)
     let hc = tls.HandshakeConfig()
     hc.serverName = option.Host
-    // 上游 client.go:179-181 把 sessionIDGenerator 塞进 tls.Config；名字不在
-    // uTLS 指纹表里时上游退回 crypto/tls 原生 CH，本栈没有原生 CH 可用，
-    // 故与 REALITY 一样落到浏览器形状（缺省 chrome）。差异已记入 features 的 [-] 项。
-    let named = tls.resolveFingerprint(option.ClientFingerprint)
-    hc.fingerprint = if (named == "" || tls.helloPresetByName(named).isNone()) {
-        "chrome"
-    } else {
-        named
-    }
+    // 上游 client.go:186 的 GetFingerprint 命不中（空 / "none" / 未知，会打
+    // "wrong clientFingerprint" 警告）时 ok=false，函数直接落到
+    // client.go:199 的 tlsC.Client(conn, tlsConfig)——Go 标准库自己的 ClientHello。
+    // 批 154-K 起本栈有这一形状（component/tls/hello_native.cj，金标准机器抽取），
+    // 名字原样透传，由 handshake13 兜到 native 预设，不再假装成 chrome。
+    hc.fingerprint = tls.resolveFingerprint(option.ClientFingerprint)
     // 本栈无根证书库（x509mini 只解 DER、无 chain build），而 v3 的对端是**真实站点**
     // 的证书（RSA/ECDSA 为主）。Ed25519 仍会在 onCertVerify 里真验签；其余放行，
     // 与 skip-cert-verify 的净效果一致。
@@ -99,13 +96,17 @@ public func StlsClientV3(conn: net.Conn, option: StlsClientOption): (Option<net.
     // （"ShadowTLS v2 not work with X25519MLKEM768"）；v3 保留混合组，于是 CH 里带
     // 1216 字节的 0x11ec key_share（MLKEM768 ek(1184) || x25519 pub(32)）。
     hc.supportMlkem = true
-    // 上游 client.go:186-192：uTLS 路径下 **CH 的 ALPN 由指纹模板决定**——utls 的
-    // ALPNExtension.WriteToClientHello（u_tls_extensions.go:614-617）反而把
-    // config.NextProtos 覆盖成模板值。唯一例外是 NextProtos 恰等于 WsALPN 时调
-    // BuildWebsocketHandshakeState（component/tls/utls.go:257-280）把扩展换成单条
-    // http/1.1。故这里只在 alpn 恰为 WsALPN 时注入，其余保持模板原样以求逐字节一致。
-    if (option.ALPN.size == stlsWsAlpn.size && option.ALPN.size > 0 &&
-        option.ALPN[0] == stlsWsAlpn[0]) {
+    // ALPN 与 X25519MLKEM768 剥离都跟着上游的分支走（client.go:186-199）：
+    //  * uTLS 命中：模板值**覆盖** config.NextProtos（metacubex/utls
+    //    u_tls_extensions.go:614-617），只有 NextProtos 恰等于 WsALPN 时才由
+    //    BuildWebsocketHandshakeState（component/tls/utls.go:257-280）换成单条 http/1.1；
+    //    剥离则只对 v2 做（"ShadowTLS v2 not work with X25519MLKEM768"）。
+    //  * 命不中（原生）：crypto/tls 直接写 config.NextProtos，空列表就没这条扩展；
+    //    也没有剥离这一步，Go 1.24+ 的 KeyShares 恒带 0x11ec。
+    let utlsHit = tls.helloPresetByName(hc.fingerprint).isSome()
+    hc.nativeHelloShape = !utlsHit
+    if (!utlsHit || (option.ALPN.size == stlsWsAlpn.size && option.ALPN.size > 0 &&
+        option.ALPN[0] == stlsWsAlpn[0])) {
         hc.alpn = option.ALPN
     }
     let st = StlsSidGenState()

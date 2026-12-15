@@ -74,6 +74,13 @@ public class HandshakeConfig {
     // tls.Config.NextProtos 的等价物：空 = 用指纹模板自带的 ALPN。
     public var alpn: Array<String> = Array<String>(0, repeat: "")
 
+    // true = 本连接发的是 **Go 原生 crypto/tls 形状**的 CH（上游 GetFingerprint
+    // 命不中时走 tlsC.Client 那条分支，见 component/tls/hello_native.cj）。它同时
+    // 决定两件事，逐条对应上游 transport/shadowtls/client.go:186-199：
+    //   * 不做 BuildRemovedX25519MLKEM768HandshakeState（剥离只存在于 uTLS 分支）；
+    //   * ALPN 严格等于 alpn，空列表就不写 0x0010（uTLS 是模板覆盖 config，相反）。
+    public var nativeHelloShape = false
+
     // 应用数据写侧分片上限（REALITY 的 max_fragment_len 语义；0 = 整条一个记录）
     public var maxFragment: Int64 = 0
 
@@ -393,22 +400,24 @@ public class Tls13Conn <: net.Conn {
                 exts.add(e)
             }
         }
-        HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+        HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(),
+                    p.shuffles, rv: p.recordVersion)
     }
 
-    func presetForHandshake(): Option<HelloPreset> {
-        match (helloPresetByName(cfg.fingerprint)) {
-            case None => None
-            case Some(p0) =>
-                var p = p0
-                if (!cfg.supportMlkem) {
-                    p = removeMlkemGroup(p)
-                }
-                if (cfg.alpn.size > 0) {
-                    p = withAlpn(p, cfg.alpn)
-                }
-                Some(Tls13Conn.stripUnknownShares(p))
+    /// 指纹 -> 实际要发的预设。对照上游：GetFingerprint 命不中（空 / "none" / 未知）
+    /// 时不发 uTLS Hello，而是走 Go 原生 crypto/tls —— 即 nativeHelloPreset 的形状；
+    /// 那条分支既没有 X25519MLKEM768 剥离，也不存在"模板 ALPN 覆盖 config"。
+    func presetForHandshake(): HelloPreset {
+        var p = resolveFingerprintPreset(cfg.fingerprint)
+        if (!cfg.supportMlkem && !cfg.nativeHelloShape) {
+            p = removeMlkemGroup(p)
         }
+        if (cfg.alpn.size > 0) {
+            p = withAlpn(p, cfg.alpn)
+        } else if (cfg.nativeHelloShape) {
+            p = withoutAlpn(p)
+        }
+        Tls13Conn.stripUnknownShares(p)
     }
 
     /// 按预设实际要发的 key_share 组注入真材料（对照 utls State13.KeyShareKeys 的
@@ -448,41 +457,38 @@ public class Tls13Conn <: net.Conn {
     /// 构造 ClientHello（对照 uTLS BuildHandshakeState + mihomo reality.go 的 mangle）：
     /// 结果含 4 字节握手头，存进 helloRaw 并入 transcript，由 start() 发送。
     public func buildHello(): Bool {
-        match (presetForHandshake()) {
-            case None => return fail("unknown client-fingerprint ${cfg.fingerprint}")
-            case Some(p) =>
-                helloRecordVersion = p.legacyVersion
-                let input = HelloInput()
-                input.serverName = cfg.serverName
-                input.random = if (cfg.random.size == 32) { cfg.random } else { cryptoRand(32) }
-                input.sessionId = if (cfg.sessionId.size == 32) { cfg.sessionId } else { cryptoRand(32) }
-                input.grease = if (cfg.grease.size >= 5) { cfg.grease } else { randomGreasePool() }
-                if (cfg.priv.size == 32) {
-                    priv = cfg.priv
-                    match (x25519Public(priv)) {
-                        case None => return fail("bad injected x25519 private key")
-                        case Some(pb) => pub = pb
-                    }
-                } else {
-                    match (x25519Keypair()) {
-                        case None => return fail("x25519 keygen failed")
-                        case Some((pv, pb)) =>
-                            priv = pv
-                            pub = pb
-                    }
-                }
-                if (!injectShares(input, p)) {
-                    return false
-                }
-                helloRaw = buildHelloBody(p, input)
-                authKey = cfg.mangle(helloRaw, priv, pub)
-                // session_id 长度域必须是 32（REALITY 只改内容、不改结构）
-                if (helloRaw.size < 71 || Int64(helloRaw[38]) != 32) {
-                    return fail("mangled ClientHello has an unexpected session_id field")
-                }
-                tr.add(helloRaw)
-                true
+        let p = presetForHandshake()
+        helloRecordVersion = p.recordVersion
+        let input = HelloInput()
+        input.serverName = cfg.serverName
+        input.random = if (cfg.random.size == 32) { cfg.random } else { cryptoRand(32) }
+        input.sessionId = if (cfg.sessionId.size == 32) { cfg.sessionId } else { cryptoRand(32) }
+        input.grease = if (cfg.grease.size >= 5) { cfg.grease } else { randomGreasePool() }
+        if (cfg.priv.size == 32) {
+            priv = cfg.priv
+            match (x25519Public(priv)) {
+                case None => return fail("bad injected x25519 private key")
+                case Some(pb) => pub = pb
+            }
+        } else {
+            match (x25519Keypair()) {
+                case None => return fail("x25519 keygen failed")
+                case Some((pv, pb)) =>
+                    priv = pv
+                    pub = pb
+            }
         }
+        if (!injectShares(input, p)) {
+            return false
+        }
+        helloRaw = buildHelloBody(p, input)
+        authKey = cfg.mangle(helloRaw, priv, pub)
+        // session_id 长度域必须是 32（REALITY 只改内容、不改结构）
+        if (helloRaw.size < 71 || Int64(helloRaw[38]) != 32) {
+            return fail("mangled ClientHello has an unexpected session_id field")
+        }
+        tr.add(helloRaw)
+        true
     }
 
     /// 发送 ClientHello（明文记录）。
@@ -501,10 +507,7 @@ public class Tls13Conn <: net.Conn {
         }
         tr.markHelloRetryRequest(s.hash())
         tr.add(lastMessageRaw) // mark 已清空缓冲区，HRR 本身要重新计入
-        let p0 = match (presetForHandshake()) {
-            case None => return fail("unknown client-fingerprint while retrying")
-            case Some(v) => v
-        }
+        let p0 = presetForHandshake()
         let input = HelloInput()
         input.serverName = cfg.serverName
         input.random = cryptoRand(32)
