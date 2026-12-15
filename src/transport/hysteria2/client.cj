@@ -5,6 +5,7 @@ package mihomo.transport.hysteria2
 
 import std.collection.ArrayList
 import std.convert.*
+import std.sync.Mutex
 import std.time.DateTime
 
 import mihomo.component.quic.*
@@ -174,6 +175,11 @@ public class Hysteria2UDPConn {
 
 public class Hysteria2Client {
     private let options: Hysteria2Options
+    // quic 由 Connect 写、Close 置 None、Connect 里 spawn 的收包循环与各 tunnel 线程读；
+    // 无锁时 worker 线程可能读到半发布的 QuicClient（同 anytls paddingFactory 一类，坑 429）。
+    // 对照 Go transport/tuic/v5/client.go:40 的 connMutex：锁内取快照、锁外调 QUIC，
+    // 锁序恒为 connMux → QuicClient.lock（QuicClient 永不回调本类，故不成环）。
+    private let connMux: Mutex = Mutex()
     private var quic: Option<QuicClient> = None
     private var auth: Option<H3Client> = None
     private var serverUdpEnabled: Bool = false
@@ -188,6 +194,13 @@ public class Hysteria2Client {
 
     public func LastError(): String {
         return lastError
+    }
+
+    private func getQuic(): Option<QuicClient> {
+        connMux.lock()
+        let cur = quic
+        connMux.unlock()
+        return cur
     }
 
     public func setError(msg: String): Unit {
@@ -209,8 +222,10 @@ public class Hysteria2Client {
             qopts.geckoMaxPacket = options.geckoMaxPacket
             qopts.obfsPassword = options.obfsPassword.toArray()
         }
+        connMux.lock()
         serverIp = serverAddr.address.toString()
         lastHopMs = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        connMux.unlock()
         let qc = QuicClient(qopts)
         let derr = qc.Dial(serverAddr)
         if (derr.isSome()) {
@@ -268,8 +283,10 @@ public class Hysteria2Client {
         } else if (actualTx > 0) {
             qc.SetBrutalRate(actualTx)
         }
+        connMux.lock()
         quic = Some(qc)
         auth = Some(h3)
+        connMux.unlock()
         // 后台收包/ACK：空闲时也持续驱动 QUIC，避免 ACK 饥饿导致 PTO/RTT 膨胀。
         spawn {
             while (!qc.IsClosed()) {
@@ -285,12 +302,12 @@ public class Hysteria2Client {
     }
 
     public func Quic(): QuicClient {
-        return quic.getOrThrow()
+        return getQuic().getOrThrow()
     }
 
     // 连接失效后适配层应重建，而不是永久复用已关闭的客户端。
     public func IsAlive(): Bool {
-        if (let Some(q) <- quic) {
+        if (let Some(q) <- getQuic()) {
             return !q.IsClosed()
         }
         return false
@@ -301,18 +318,23 @@ public class Hysteria2Client {
             return
         }
         let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        connMux.lock()
         if (now - lastHopMs < options.hopIntervalMs) {
+            connMux.unlock()
             return
         }
         portIndex = (portIndex + 1) % Int64(options.ports.size)
         lastHopMs = now
-        if (let Some(q) <- quic) {
-            q.SetServer(IPSocketAddress(IPAddress.parse(serverIp), options.ports[portIndex]))
+        let ip = serverIp
+        let idx = portIndex
+        connMux.unlock()
+        if (let Some(q) <- getQuic()) {
+            q.SetServer(IPSocketAddress(IPAddress.parse(ip), options.ports[idx]))
         }
     }
 
     public func Poll(): Unit {
-        if (let Some(q) <- quic) {
+        if (let Some(q) <- getQuic()) {
             q.Poll()
         }
     }
@@ -327,7 +349,7 @@ public class Hysteria2Client {
 
     public func DialTCP(host: String, port: UInt16): Option<Hysteria2TCPConn> {
         maybeHop()
-        if (let Some(q) <- quic) {
+        if (let Some(q) <- getQuic()) {
             let id = q.OpenStream()
             let addr = "${host}:${port}"
             let req = WriteTCPRequest(addr, Array<Byte>(0, repeat: 0), Array<Byte>(0, repeat: 0))
@@ -342,7 +364,7 @@ public class Hysteria2Client {
     }
 
     public func OpenUDP(): Option<Hysteria2UDPConn> {
-        if (let Some(_) <- quic) {
+        if (let Some(_) <- getQuic()) {
             let seed = UInt32(DateTime.now().toUnixTimeStamp().toMilliseconds() & 0xffffffff)
             return Some(Hysteria2UDPConn(this, seed ^ UInt32(0x9e3779b9)))
         }
@@ -350,10 +372,15 @@ public class Hysteria2Client {
     }
 
     public func Close(): Unit {
-        if (let Some(q) <- quic) {
+        // 先下线再关：避免 worker 线程拿到一个正在关闭的连接继续收发。
+        connMux.lock()
+        let qOpt = quic
+        quic = None
+        auth = None
+        connMux.unlock()
+        if (let Some(q) <- qOpt) {
             q.Close()
         }
-        quic = None
     }
 }
 

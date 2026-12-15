@@ -4,5 +4,6 @@ name = "mihomo"
 description = "mihomo proxy kernel ported to Cangjie"
 version = "1.0.0"
 output-type = "static"
+compile-option = "-O2"
 
 [dependencies]

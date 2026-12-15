@@ -14,6 +14,7 @@ import std.convert.*
 import std.sync.{ConditionID, MultiConditionMonitor, Mutex}
 import std.time.DateTime
 
+import mihomo.common.atomic.{NewPointer, Pointer}
 import mihomo.common.crypto.{SHA256, cryptoRand}
 import mihomo.common.io
 import mihomo.common.md5.MD5
@@ -284,7 +285,9 @@ public class Session {
     private var buffer: Array<Byte> = Array<Byte>(0, repeat: 0)
     private var pktCounter: UInt32 = 0
     private var sendPadding: Bool = true
-    private var paddingFactory: PaddingFactory
+    // 上游 session.padding 是 *atomic.Pointer[padding.PaddingFactory]：recvLoop 换、writeConn 读。
+    // 用本仓已有的 mihomo.common.atomic.Pointer 等价承载（绝不 StoreNone，故 Load 恒为 Some）。
+    private let paddingPtr: Pointer<PaddingFactory>
     private var synAckSid: UInt32 = 0
     private let clientMetadata: String
     private let onNewStream: Option<(Stream) -> Unit>
@@ -295,7 +298,7 @@ public class Session {
         this.isClient = isClient
         this.writeMux = Mutex()
         this.stateMux = Mutex()
-        this.paddingFactory = padding
+        this.paddingPtr = NewPointer<PaddingFactory>(padding)
         this.clientMetadata = clientMetadata
         this.onNewStream = onNewStream
     }
@@ -321,8 +324,14 @@ public class Session {
             let settings = HashMap<String, String>()
             settings.add("v", "2")
             settings.add("client", clientMetadata)
-            settings.add("padding-md5", paddingFactory.md5Hex)
+            var padMd5 = ""
+            if (let Some(pf) <- paddingPtr.Load()) {
+                padMd5 = pf.md5Hex
+            }
+            settings.add("padding-md5", padMd5)
+            writeMux.lock()
             buffering = true
+            writeMux.unlock()
             writeControlFrame(cmdSettings, 0, stringMapToBytes(settings))
             spawn {
                 recvLoop()
@@ -374,7 +383,9 @@ public class Session {
         if (err.isSome()) {
             return (None, err)
         }
+        writeMux.lock()
         buffering = false // 首数据写时冲刷 Settings+SYN 缓冲
+        writeMux.unlock()
         stateMux.lock()
         streams.add(sid, s)
         stateMux.unlock()
@@ -488,7 +499,7 @@ public class Session {
                         if (!isClient) {
                             receivedSettings = true
                             let m = stringMapFromBytes(payload)
-                            let pad = paddingFactory
+                            let pad = paddingPtr.Load().getOrThrow()
                             var clientMd5 = ""
                             if (let Some(cm) <- m.get("padding-md5")) {
                                 clientMd5 = cm
@@ -527,7 +538,9 @@ public class Session {
                         let raw = Array<Byte>(plen, repeat: 0)
                         let (_, _) = io.ReadFull(conn, raw, 0, plen)
                         if (isClient) {
-                            paddingFactory = PaddingFactory(raw)
+                            // 上游是 atomic.Pointer 的 Store：构造完再整体发布，
+                            // 写线程不可能读到半构造对象（-O2 下曾表现为随机崩溃）。
+                            paddingPtr.Store(PaddingFactory(raw))
                         }
                     }
                 } else if (cmd == cmdHeartRequest) {
@@ -617,7 +630,10 @@ public class Session {
     }
 
     // writeConn：串行化 + 缓冲拼接 + padding 切分（对照上游 writeConn）。
-    @OverflowWrapping
+    // 坑 428：本函数原先挂 @OverflowWrapping；cjpm 默认 -O2 下 writeConn 的
+    // padding[6] 会抛出自相矛盾的 IndexOutOfBounds（报"数组长度 670、下标 6"，
+    // 而 6 < 670 本不可能越界），-O0 一万次不复发。此处不用函数级 wrapping 属性：
+    // 循环内全是非小有符号数运算，真正会绕回的只有 pktCounter（已显式掩码）。
     func writeConn(b: Array<Byte>): Option<Exception> {
         writeMux.lock()
         try {
@@ -637,9 +653,11 @@ public class Session {
                 buffer = Array<Byte>(0, repeat: 0)
             }
             if (sendPadding) {
-                pktCounter += 1
+                // 显式 32 位绕回（对齐 Go atomic.Uint32.Add 的自然溢出），不依赖函数级 wrapping 属性。
+                pktCounter = UInt32((UInt64(pktCounter) + UInt64(1)) & UInt64(0xffffffff))
                 let pkt = pktCounter
-                let pad = paddingFactory
+                // Pointer 自带的锁是叶锁（Load/Store 内不再取别的锁），所以在 writeMux 内取安全。
+                let pad = paddingPtr.Load().getOrThrow()
                 if (Int64(pkt) < pad.stop) {
                     let sizes = pad.Generate(pkt)
                     var bidx: Int64 = 0
@@ -658,12 +676,9 @@ public class Session {
                             }
                             bidx += l
                         } else if (remain > 0) {
-                            var padLen = l - remain - anytlsHeaderSize
+                            let padLen = l - remain - anytlsHeaderSize
                             if (padLen > 0) {
-                                let padding = Array<Byte>(anytlsHeaderSize + padLen, repeat: 0)
-                                padding[0] = cmdWaste
-                                padding[5] = UInt8((UInt32(padLen) >> 8) & 0xff)
-                                padding[6] = UInt8(UInt32(padLen) & 0xff)
+                                let padding = anytlsWasteFrame(padLen)
                                 let total = Array<Byte>(remain + padding.size, repeat: 0)
                                 total[0..remain] = payload[bidx..payload.size]
                                 total[remain..total.size] = padding[0..padding.size]
@@ -680,10 +695,7 @@ public class Session {
                                 bidx = payload.size
                             }
                         } else {
-                            let padding = Array<Byte>(anytlsHeaderSize + l, repeat: 0)
-                            padding[0] = cmdWaste
-                            padding[5] = UInt8((UInt32(l) >> 8) & 0xff)
-                            padding[6] = UInt8(UInt32(l) & 0xff)
+                            let padding = anytlsWasteFrame(l)
                             let werr = writeAll(conn, padding, 0, padding.size)
                             if (werr.isSome()) {
                                 return werr
@@ -702,6 +714,19 @@ public class Session {
             writeMux.unlock()
         }
     }
+}
+
+// anytlsWasteFrame：cmdWaste 填充帧 = 7 字节头（长度字段大端）+ body 字节零填充。
+// 单独成函数而非在 writeConn 主循环里就地展开：cjpm -O2 下 writeConn 内的
+// Array<Byte>(anytlsHeaderSize + l) + padding[6] 会抛自相矛盾的 IndexOutOfBounds
+// （报"数组长度 670、下标 6"，而 6 < 670 不可能越界），-O0 一万次不复发（坑 428）。
+func anytlsWasteFrame(bodyIn: Int64): Array<Byte> {
+    let body = if (bodyIn < 0) { Int64(0) } else { bodyIn }
+    let f = Array<Byte>(anytlsHeaderSize + body, repeat: 0)
+    f[0] = cmdWaste
+    f[5] = UInt8((UInt32(body) >> 8) & 0xff)
+    f[6] = UInt8(UInt32(body) & 0xff)
+    return f
 }
 
 func writeAll(conn: net.Conn, b: Array<Byte>, offset: Int64, length: Int64): Option<Exception> {

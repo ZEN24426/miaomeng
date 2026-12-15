@@ -312,28 +312,46 @@ public class QuicClient {
 
     public func ExportKeyingMaterial(label: Array<Byte>, context: Array<Byte>,
         length: Int64): Option<Array<Byte>> {
-        match (this.tls) {
-            case Some(t) => return t.ExportKeyingMaterial(label, context, length)
+        // tls 由收包线程在锁内改写，快照后在锁外做导出（叶锁不嵌套）。
+        lock.lock()
+        let t = this.tls
+        lock.unlock()
+        match (t) {
+            case Some(x) => return x.ExportKeyingMaterial(label, context, length)
             case None => return None
         }
     }
 
+    // SendDatagram / TakeDatagrams 与 spawn 出去的 Poll 线程（hysteria2/tuic 客户端）
+    // 共享 pendingFrames/inboundDatagrams，必须与其余公开入口一样持锁：
+    // 一边 add 一边 iterate+clear 会让 size 与 backing buffer 脱节（IndexOutOfBounds/段错误）。
+    // Go 侧对应 quic-go datagram_queue.go 的 sendMx/rcvMx。
     public func SendDatagram(payload: Array<Byte>): Bool {
-        if (closed || appWrite.isNone()) {
-            return false
+        lock.lock()
+        try {
+            if (closed || appWrite.isNone()) {
+                return false
+            }
+            pendingFrames[2].add(EncodeDatagramFrame(payload, true))
+            sendPending(2, false)
+            return true
+        } finally {
+            lock.unlock()
         }
-        pendingFrames[2].add(EncodeDatagramFrame(payload, true))
-        sendPending(2, false)
-        return true
     }
 
     public func TakeDatagrams(): ArrayList<Array<Byte>> {
-        let out = ArrayList<Array<Byte>>()
-        for (d in inboundDatagrams) {
-            out.add(d)
+        lock.lock()
+        try {
+            let out = ArrayList<Array<Byte>>()
+            for (d in inboundDatagrams) {
+                out.add(d)
+            }
+            inboundDatagrams.clear()
+            return out
+        } finally {
+            lock.unlock()
         }
-        inboundDatagrams.clear()
-        return out
     }
 
     private func receiveOnce(): Bool {
