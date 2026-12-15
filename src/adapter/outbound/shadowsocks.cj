@@ -147,6 +147,14 @@ public class ShadowSocks <: Base {
                 co.Host = host
                 co.ClientFingerprint = option.ClientFingerprint
                 co.SkipCertVerify = option.PluginOpts.SkipCertVerify
+                // 上游 shadowsocks.go:417-421：alpn 键缺席时补 shadowtls.DefaultALPN。
+                // v3 的 CH 走 uTLS 模板，只有恰为 WsALPN 时才改写 ALPN 扩展
+                // （见 transport/shadowtls/client.cj 的说明）。
+                co.ALPN = if (option.PluginOpts.ALPN.size > 0) {
+                    option.PluginOpts.ALPN.toArray()
+                } else {
+                    stls.stlsDefaultAlpn
+                }
                 let (vc, ve) = stls.StlsClientV3(c, co)
                 if (ve.isSome()) {
                     return (c, ve)
@@ -154,8 +162,16 @@ public class ShadowSocks <: Base {
                 raw = vc.getOrThrow()
             } else {
                 let alpn = ArrayList<String>()
-                alpn.add("h2")
-                alpn.add("http/1.1")
+                // 上游 shadowsocks.go:417-421：alpn 键出现过就用用户的值，否则 DefaultALPN。
+                if (option.PluginOpts.ALPN.size > 0) {
+                    for (p in option.PluginOpts.ALPN) {
+                        alpn.add(p)
+                    }
+                } else {
+                    for (p in stls.stlsDefaultAlpn) {
+                        alpn.add(p)
+                    }
+                }
                 // 上游 client.go:164-166：v1 只支持 TLS1.2。TLS1.3 的客户端 Finished
                 // 混在 application_data 记录里，上游 v1 中继会判成
                 // "unexpected TLS record type: 23" 而直接拒绝。
@@ -383,6 +399,11 @@ public class ShadowSocksObfsOption {
     public var Password: String = ""
     @Tag["version,omitempty"]
     public var Version: Int64 = 2
+    // 上游 shadowsocks.go:105 shadowTLSOption.ALPN。structure 解码的语义是"键出现过
+    // 就非 nil"（哪怕值是空数组），所以这里用空列表表示"键缺席"，由调用方补
+    // shadowtls.DefaultALPN（上游 shadowsocks.go:417-421）。
+    @Tag["alpn,omitempty"]
+    public var ALPN: ArrayList<String> = ArrayList<String>()
 
     public init() {
     }

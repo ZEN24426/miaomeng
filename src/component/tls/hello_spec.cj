@@ -517,6 +517,81 @@ public func removeMlkemGroup(p: HelloPreset): HelloPreset {
     return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
 }
 
+/// HRR 重播：key_share 只留服务端点名的那一组（对照 Go handshake_client_tls13.go 的
+/// `hello.keyShares = shares[:1]` —— 混合组的 1216B 条目在前，独立的 32B X25519 条目丢弃）。
+/// GREASE 槽位一并丢弃：第二份 CH 不再重放模板里的 GREASE 项。
+public func restrictKeyShare(p: HelloPreset, group: Int64): HelloPreset {
+    let exts = ArrayList<ChExtSpec>()
+    for (e in p.exts) {
+        if (e.kind == KIND_KEYSHARE) {
+            let gs = ArrayList<Int64>()
+            let ls = ArrayList<Int64>()
+            for (i in 0..e.a.size) {
+                if (e.a[i] == group) {
+                    gs.add(e.a[i])
+                    ls.add(e.b[i])
+                }
+            }
+            exts.add(ChExtSpec(e.extType, e.kind, e.data, gs.toArray(), ls.toArray()))
+        } else {
+            exts.add(e)
+        }
+    }
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+}
+
+/// ALPN 扩展体（对照 crypto/tls 的 ALPNExtension.marshal）：
+/// 2 字节 protocol_name_list 总长 + 每项「1 字节长度 + 名字」。
+/// 空项与超 255 字节的项在 Go 里由 Config.SetNextProtos 直接判错
+/// （"tls: invalid next protos"），这里同样跳过而不出畸形 CH。
+public func alpnExtBody(protos: Array<String>): Array<Byte> {
+    let list = Buf()
+    for (p in protos) {
+        let b = p.toArray()
+        if (b.size > 0 && b.size <= 255) {
+            list.u8(b.size)
+            list.raw(b)
+        }
+    }
+    let out = Buf()
+    out.u16(list.len())
+    out.rawAll(list.v)
+    out.bytes()
+}
+
+/// 用户显式给了 alpn 时改写预设里的 application_layer_protocol_negotiation 槽位。
+/// 上游对应 tls.Config.NextProtos + BuildWebsocketHandshakeState：模板槽位存在就整块
+/// 替换，不存在（HelloAndroid 没有 ALPN 扩展，见 t_reality150c 的 Go 金标准）就追加。
+public func withAlpn(p: HelloPreset, protos: Array<String>): HelloPreset {
+    if (protos.size == 0) {
+        return p
+    }
+    let body = alpnExtBody(protos)
+    let empty = Array<Int64>(0, repeat: 0)
+    let alpn = ChExtSpec(EXT_ALPN, KIND_RAW, body, empty, empty)
+    let exts = ArrayList<ChExtSpec>()
+    var replaced = false
+    var injected = false
+    for (e in p.exts) {
+        // 上游 BuildWebsocketHandshakeState 在模板没有 ALPN 时把它追加到末尾；
+        // 而 pre_shared_key 必须是最后一个扩展（utls ApplyPreset 校验），故插到它前面。
+        if (!replaced && !injected && e.kind == KIND_PSK) {
+            exts.add(alpn)
+            injected = true
+        }
+        if (e.extType == EXT_ALPN) {
+            exts.add(ChExtSpec(e.extType, KIND_RAW, body, e.a, e.b))
+            replaced = true
+        } else {
+            exts.add(e)
+        }
+    }
+    if (!replaced && !injected) {
+        exts.add(alpn)
+    }
+    return HelloPreset(p.name, p.legacyVersion, p.suites, p.comps, exts.toArray(), p.shuffles)
+}
+
 /// 预设是否带 0x11ec（决定 REALITY 握手是否需要剥离）。
 public func presetHasMlkem(p: HelloPreset): Bool {
     for (e in p.exts) {

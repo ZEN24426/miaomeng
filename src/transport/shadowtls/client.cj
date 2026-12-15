@@ -34,6 +34,10 @@ public class StlsClientOption {
 
     public var ClientFingerprint: String = ""
 
+    // 上游 ShadowTLSOption.ALPN（client.go:45）→ tls.Config.NextProtos（client.go:151）。
+    // 由调用方补 shadowtls.DefaultALPN，语义与上游一致。
+    public var ALPN: Array<String> = Array<String>(0, repeat: "")
+
     // 上游 client.go:69 的 StrictMode 由调用方给；ss 的 shadowTLSOption
     // （shadowsocks.go:95-105）**没有 strict-mode 键**，所以 ss 出站恒为 false。
     // 保留该分支只为与上游/DialContextConn 行为同构。
@@ -44,6 +48,10 @@ public class StlsClientOption {
     public init() {
     }
 }
+
+// 上游 client.go:23-24 的两个包级默认值。
+public let stlsDefaultAlpn: Array<String> = ["h2", "http/1.1"]
+public let stlsWsAlpn: Array<String> = ["http/1.1"]
 
 // v3.go:17-36 的 generateSessionID 在 ClientHello 消息里的落点：
 // 1(type)+3(len)+2(legacy_version)+32(random)+1(sidLen) = 39，共 32 字节。
@@ -87,6 +95,19 @@ public func StlsClientV3(conn: net.Conn, option: StlsClientOption): (Option<net.
     // 与 skip-cert-verify 的净效果一致。
     hc.allowUnverifiableCertVerify = true
     hc.verifyPeer = { _, _ => true }
+    // 上游 client.go:193 只对 **v2** 调 BuildRemovedX25519MLKEM768HandshakeState
+    // （"ShadowTLS v2 not work with X25519MLKEM768"）；v3 保留混合组，于是 CH 里带
+    // 1216 字节的 0x11ec key_share（MLKEM768 ek(1184) || x25519 pub(32)）。
+    hc.supportMlkem = true
+    // 上游 client.go:186-192：uTLS 路径下 **CH 的 ALPN 由指纹模板决定**——utls 的
+    // ALPNExtension.WriteToClientHello（u_tls_extensions.go:614-617）反而把
+    // config.NextProtos 覆盖成模板值。唯一例外是 NextProtos 恰等于 WsALPN 时调
+    // BuildWebsocketHandshakeState（component/tls/utls.go:257-280）把扩展换成单条
+    // http/1.1。故这里只在 alpn 恰为 WsALPN 时注入，其余保持模板原样以求逐字节一致。
+    if (option.ALPN.size == stlsWsAlpn.size && option.ALPN.size > 0 &&
+        option.ALPN[0] == stlsWsAlpn[0]) {
+        hc.alpn = option.ALPN
+    }
     let st = StlsSidGenState()
     hc.mangle = { raw, _, _ =>
         let sid = Array<Byte>(stlsTlsSessionIDSize, repeat: 0)

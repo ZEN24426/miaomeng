@@ -33,8 +33,9 @@ package mihomo.component.tls
 import std.collection.ArrayList
 import std.crypto.digest.Digest
 
-import mihomo.common.crypto.{SHA256, cryptoRand, ed25519Verify, x25519Keypair, x25519Public,
-    x25519Shared}
+import mihomo.common.crypto.{MLKEM768_CT_SIZE, MLKEM768_EK_SIZE, MLKEM768_SEED_SIZE,
+    MLKEM768_SHARED_KEY_SIZE, Mlkem768, SHA256, cryptoRand, ed25519Verify, x25519Keypair,
+    x25519Public, x25519Shared}
 import mihomo.common.io
 import mihomo.common.net
 
@@ -70,6 +71,9 @@ public class HandshakeConfig {
     // REALITY：false 时剥离 X25519MLKEM768（上游注释：老 REALITY 服务端不兼容它）
     public var supportMlkem = false
 
+    // tls.Config.NextProtos 的等价物：空 = 用指纹模板自带的 ALPN。
+    public var alpn: Array<String> = Array<String>(0, repeat: "")
+
     // 应用数据写侧分片上限（REALITY 的 max_fragment_len 语义；0 = 整条一个记录）
     public var maxFragment: Int64 = 0
 
@@ -77,6 +81,9 @@ public class HandshakeConfig {
     public var random: Array<Byte> = Array<Byte>(0, repeat: 0)
     public var sessionId: Array<Byte> = Array<Byte>(0, repeat: 0)
     public var priv: Array<Byte> = Array<Byte>(0, repeat: 0)
+    // X25519MLKEM768 的 ML-KEM 种子（64B = rho||sigma）：空 = 运行期生成。
+    // 注入它才能让"同一组注入值 -> 同一份 ClientHello"对 0x11ec 也成立。
+    public var mlkemSeed: Array<Byte> = Array<Byte>(0, repeat: 0)
     // GREASE 槽位表（对照 uTLS ApplyPreset 的 greaseSeed）：不足 5 项则运行期随机。
     // 固定它才能让"同一组注入值 -> 同一份 ClientHello"成立（transcript 进而固定）。
     public var grease: Array<Int64> = Array<Int64>(0, repeat: 0)
@@ -135,6 +142,9 @@ public class Tls13Conn <: net.Conn {
     public var helloRaw: Array<Byte> = Array<Byte>(0, repeat: 0)
     public var priv: Array<Byte> = Array<Byte>(0, repeat: 0)
     public var pub: Array<Byte> = Array<Byte>(0, repeat: 0)
+    // X25519MLKEM768 的 ML-KEM 私钥（decapsulation key）。客户端只带 ek，但服务端侧
+    // （以及回归对拍）需要整把密钥，故保留对象本身。
+    public var mlkemPriv: Option<Mlkem768> = None
     public var authKey: Array<Byte> = Array<Byte>(0, repeat: 0)
     public var peerCerts: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: [])
     public var serverShareGroup: Int64 = -1
@@ -362,7 +372,8 @@ public class Tls13Conn <: net.Conn {
 
     // ---- ClientHello ----
 
-    /// 剥掉无法真算的 key_share 条目（只留 GREASE 槽位与 X25519）。
+    /// 剥掉无法真算的 key_share 条目（只留 GREASE 槽位、X25519 与 X25519MLKEM768）。
+    /// 0x11ec 现在算得出（批 154-I 的纯仓颉 ML-KEM-768），剥掉反而会让 CH 形状与上游不符。
     /// supported_groups 不动：key_share 少于 supported_groups 是 RFC 8446 §4.2.8 允许的。
     public static func stripUnknownShares(p: HelloPreset): HelloPreset {
         let exts = ArrayList<ChExtSpec>()
@@ -372,7 +383,7 @@ public class Tls13Conn <: net.Conn {
                 let ls = ArrayList<Int64>()
                 for (i in 0..e.a.size) {
                     let g = e.a[i]
-                    if (isGreaseSlot(g) || g == GROUP_X25519) {
+                    if (isGreaseSlot(g) || g == GROUP_X25519 || g == GROUP_X25519MLKEM768) {
                         gs.add(g)
                         ls.add(e.b[i])
                     }
@@ -393,8 +404,45 @@ public class Tls13Conn <: net.Conn {
                 if (!cfg.supportMlkem) {
                     p = removeMlkemGroup(p)
                 }
+                if (cfg.alpn.size > 0) {
+                    p = withAlpn(p, cfg.alpn)
+                }
                 Some(Tls13Conn.stripUnknownShares(p))
         }
+    }
+
+    /// 按预设实际要发的 key_share 组注入真材料（对照 utls State13.KeyShareKeys 的
+    /// Ecdhe / MlkemEcdhe）：0x11ec 的数据是 MLKEM768 ek(1184) || x25519 pub(32)，
+    /// 尾部 32 字节与独立的 0x001d 条目是**同一把** X25519 公钥（Go 侧 peerPub=data[1184:]）。
+    func injectShares(input: HelloInput, p: HelloPreset): Bool {
+        var needMlkem = false
+        for (e in p.exts) {
+            if (e.kind == KIND_KEYSHARE) {
+                for (i in 0..e.a.size) {
+                    if (e.a[i] == GROUP_X25519MLKEM768 && e.b[i] == MLKEM768_EK_SIZE + 32) {
+                        needMlkem = true
+                    }
+                }
+            }
+        }
+        input.keyGroups = [GROUP_X25519]
+        input.keyShares = [Some(pub)]
+        if (needMlkem) {
+            let seed = if (cfg.mlkemSeed.size == MLKEM768_SEED_SIZE) {
+                cfg.mlkemSeed
+            } else {
+                cryptoRand(MLKEM768_SEED_SIZE)
+            }
+            match (Mlkem768.generateKey(seed)) {
+                case None => return fail("mlkem768 keygen failed")
+                case Some(k) =>
+                    mlkemPriv = Some(k)
+                    let ek = k.encapsulationKey()
+                    input.keyGroups = [GROUP_X25519MLKEM768, GROUP_X25519]
+                    input.keyShares = [Some(concat([ek, pub])), Some(pub)]
+            }
+        }
+        true
     }
 
     /// 构造 ClientHello（对照 uTLS BuildHandshakeState + mihomo reality.go 的 mangle）：
@@ -423,8 +471,9 @@ public class Tls13Conn <: net.Conn {
                             pub = pb
                     }
                 }
-                input.keyGroups = [GROUP_X25519]
-                input.keyShares = [Some(pub)]
+                if (!injectShares(input, p)) {
+                    return false
+                }
                 helloRaw = buildHelloBody(p, input)
                 authKey = cfg.mangle(helloRaw, priv, pub)
                 // session_id 长度域必须是 32（REALITY 只改内容、不改结构）
@@ -447,12 +496,12 @@ public class Tls13Conn <: net.Conn {
     /// HelloRetryRequest 之后重播：折叠 transcript、换一组临时密钥再发一份 ClientHello。
     /// RFC 8446 §4.2.8：第二份的 key_share 只带 requested_group，session_id 用回声值。
     func retryHello(s: Tls13Suite): Bool {
-        if (serverShareGroup != GROUP_X25519) {
-            return fail("HelloRetryRequest asks for group 0x${hex2(serverShareGroup)}; this port only computes X25519")
+        if (serverShareGroup != GROUP_X25519 && serverShareGroup != GROUP_X25519MLKEM768) {
+            return fail("HelloRetryRequest asks for group 0x${hex2(serverShareGroup)}; this port only computes X25519 and X25519MLKEM768")
         }
         tr.markHelloRetryRequest(s.hash())
         tr.add(lastMessageRaw) // mark 已清空缓冲区，HRR 本身要重新计入
-        let p = match (presetForHandshake()) {
+        let p0 = match (presetForHandshake()) {
             case None => return fail("unknown client-fingerprint while retrying")
             case Some(v) => v
         }
@@ -467,8 +516,12 @@ public class Tls13Conn <: net.Conn {
                 priv = pv
                 pub = pb
         }
-        input.keyGroups = [GROUP_X25519]
-        input.keyShares = [Some(pub)]
+        // 服务端点名 0x11ec 时要重新生成一把 ML-KEM 密钥（Go 侧 keyShares() 重来一遍）
+        mlkemPriv = None
+        let p = restrictKeyShare(p0, serverShareGroup)
+        if (!injectShares(input, p)) {
+            return false
+        }
         helloRaw = buildHelloBody(p, input)
         authKey = cfg.mangle(helloRaw, priv, pub)
         if (helloRaw.size < 71 || Int64(helloRaw[38]) != 32) {
@@ -514,18 +567,45 @@ public class Tls13Conn <: net.Conn {
     }
 
     /// ServerHello -> 握手段密钥（对照 Go establishKeys + deriveTrafficKeys）。
+    /// 混合组（X25519MLKEM768，RFC 9849）：服务端 key_share = ML-KEM 密文(1088) ||
+    /// x25519(32)，共享密钥 = mlkemDecaps(ct) || x25519Shared(priv, peer)（顺序与
+    /// Go hybridKeyExchange.clientSharedSecret 的 X25519MLKEM768 分支一致）。
     func establish(sh: ServerHelloMsg, s: Tls13Suite): Bool {
-        if (sh.keyShareGroup != GROUP_X25519) {
-            return fail("server selected key share group 0x${hex2(sh.keyShareGroup)}; this port only computes X25519")
+        let hybrid = sh.keyShareGroup == GROUP_X25519MLKEM768
+        if (!hybrid && sh.keyShareGroup != GROUP_X25519) {
+            return fail("server selected key share group 0x${hex2(sh.keyShareGroup)}; this port only computes X25519 and X25519MLKEM768")
         }
-        if (sh.keyShareData.size != 32) {
-            return fail("x25519 server key share has length ${sh.keyShareData.size}")
+        let wantLen = if (hybrid) { MLKEM768_CT_SIZE + 32 } else { 32 }
+        if (sh.keyShareData.size != wantLen) {
+            return fail("server key share for group 0x${hex2(sh.keyShareGroup)} has length ${sh.keyShareData.size}, want ${wantLen}")
         }
-        match (x25519Shared(priv, sh.keyShareData)) {
+        let xPeer = if (hybrid) {
+            Array<Byte>(32, { i => sh.keyShareData[MLKEM768_CT_SIZE + i] })
+        } else {
+            sh.keyShareData
+        }
+        // 混合组先解 ML-KEM：失败即终止，不必再算 X25519（Go 也是两路各自返回 error）
+        var mss: Array<Byte> = Array<Byte>(0, repeat: 0)
+        if (hybrid) {
+            match (mlkemPriv) {
+                case None => return fail("server selected X25519MLKEM768 but no ML-KEM key was generated")
+                case Some(mk) =>
+                    match (mk.decapsulate(sh.keyShareData[0..MLKEM768_CT_SIZE])) {
+                        case None => return fail("mlkem768 decapsulation of the server share failed")
+                        case Some(v) =>
+                            if (v.size != MLKEM768_SHARED_KEY_SIZE) {
+                                return fail("mlkem768 shared secret has length ${v.size}")
+                            }
+                            mss = v
+                    }
+            }
+        }
+        match (x25519Shared(priv, xPeer)) {
             case None => fail("x25519 ECDH with the server share failed")
             case Some(ecdhe) =>
+                let secret = if (hybrid) { concat([mss, ecdhe]) } else { ecdhe }
                 let k = KeySchedule.fresh(s)
-                k.intoHandshake(ecdhe)
+                k.intoHandshake(secret)
                 sched = Some(k)
                 clientHsSecret = k.clientHandshakeTraffic(tr.bytes())
                 serverHsSecret = k.serverHandshakeTraffic(tr.bytes())
