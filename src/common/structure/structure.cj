@@ -264,9 +264,7 @@ public class Decoder {
         let inst = cti.construct(Array<Any>())
         let typed = (inst as OrderedMap<String, Any>).getOrThrow()
         for ((k, v) in AnyMapPairs(data)) {
-            if (v is JsonNull) {
-                throw IllegalArgumentException("filed ${name}[${k}] invalid")
-            }
+            // 同 decodeMapValue：orderedmap[string]any 经 yaml.v3 可存 nil，放行 JsonNull
             let _ = typed.Set(k, v)
         }
         return inst
@@ -505,14 +503,13 @@ public class Decoder {
         }
         let inst = cti.construct(Array<Any>())
         let errors = ArrayList<String>()
+        // 差异：上游 structure.go 对 map 值中的 nil 报 "filed %s invalid"，但 config 路径
+        // 实际走 yaml.v3 直解（map[string]any 存 nil、map[string]T 存零值且键保留），
+        // 本解码器承担 config 解码，故按 yaml.v3 语义放行 null（批 155/#84）。
         if (vName == "Any" || vName == "std.core.Any") {
             let typed = (inst as HashMap<String, Any>).getOrThrow()
             for ((k, v) in src) {
-                if (v is JsonNull) {
-                    errors.add("filed ${name}[${k}] invalid")
-                } else {
-                    typed.add(k, v)
-                }
+                typed.add(k, v)
             }
         } else {
             let vTi = typeInfoByName(vName)
@@ -520,7 +517,7 @@ public class Decoder {
             for ((k, v) in src) {
                 let fieldName = "${name}[${k}]"
                 if (v is JsonNull) {
-                    errors.add("filed ${fieldName} invalid")
+                    addFn.apply(inst, [k, zeroValue(vTi)])
                     continue
                 }
                 try {
