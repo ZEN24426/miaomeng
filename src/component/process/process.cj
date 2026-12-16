@@ -14,6 +14,7 @@ package mihomo.component.process
 
 import std.collection.ArrayList
 import std.fs
+import std.sort.sort
 
 import mihomo.common.netip
 import mihomo.common.utils
@@ -104,7 +105,11 @@ func listProcDir(path: String): (Array<String>, Bool) {
     } catch (e: Exception) {
         return (out.toArray(), false)
     }
-    return (out.toArray(), true)
+    // 上游 os.ReadDir 返回按名排序的条目，inode 命中时取“排序后第一个”匹配的 pid/fd；
+    // 仓颉 readFrom 是 getdents 原序，不排序会在多进程共享同一 socket 时给出不同进程名。
+    let names = out.toArray()
+    sort(names)
+    return (names, true)
 }
 
 // readFileString：读文本文件，失败返回 ""。

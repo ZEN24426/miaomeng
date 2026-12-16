@@ -3,6 +3,7 @@ package mihomo.constant
 import std.collection.ArrayList
 import std.env
 import std.fs
+import std.sort.sort
 
 import mihomo.common.utils
 import mihomo.constant.features
@@ -146,11 +147,23 @@ private func isLocalRelPath(rel: String): Bool {
 }
 
 private func initPath(): PathHelper {
+    // 上游 os.UserHomeDir() 只看 $HOME（非空即用，空则报错），失败才退回 os.Getwd()；
+    // 仓颉 env.getHomeDirectory() 走 passwd，会忽略 $HOME 重定向（systemd/容器场景错位）。
     var homeDir = ""
-    try {
-        homeDir = env.getHomeDirectory().toString()
-    } catch (e: Exception) {
-        homeDir = env.getWorkingDirectory().toString()
+    match (env.getVariable("HOME")) {
+        case Some(v) =>
+            if (v.size > 0) {
+                homeDir = v
+            }
+        case None =>
+            ()
+    }
+    if (homeDir.size == 0) {
+        try {
+            homeDir = env.getHomeDirectory().toString()
+        } catch (e: Exception) {
+            homeDir = env.getWorkingDirectory().toString()
+        }
     }
     var allowUnsafePath = false
     match (env.getVariable("SKIP_SAFE_PATH_CHECK")) {
@@ -259,14 +272,25 @@ public class PathHelper {
         return pathJoin(pathJoin(homeDir, prefix), filename)
     }
 
+    // sortedHomeFileNames：homeDir 下非目录条目名，按上游 os.ReadDir 的语义升序返回
+    // （Go 的 os.ReadDir 保证按文件名排序，仓颉 fs.Directory.readFrom 是 getdents 原序；
+    // 不排序会在多候选共存时选错，如 Country.mmdb 与 geoip.db 同时在目录里）。
+    // 目录不可读时抛异常，由调用方 catch 成 ""（对齐上游 err != nil 分支）。
+    private func sortedHomeFileNames(): Array<String> {
+        let out = ArrayList<String>()
+        for (fi in fs.Directory.readFrom(homeDir)) {
+            if (!fi.isDirectory()) {
+                out.add(fi.name)
+            }
+        }
+        let names = out.toArray()
+        sort(names)
+        return names
+    }
+
     public func MMDB(): String {
         try {
-            let files = fs.Directory.readFrom(homeDir)
-            for (fi in files) {
-                if (fi.isDirectory()) {
-                    continue
-                }
-                let name = fi.name
+            for (name in sortedHomeFileNames()) {
                 if (utils.EqualsFold(name, "Country.mmdb") || utils.EqualsFold(name, "geoip.db") || utils.EqualsFold(name, "geoip.metadb")) {
                     GeoipName = name
                     return pathJoin(homeDir, name)
@@ -280,12 +304,7 @@ public class PathHelper {
 
     public func ASN(): String {
         try {
-            let files = fs.Directory.readFrom(homeDir)
-            for (fi in files) {
-                if (fi.isDirectory()) {
-                    continue
-                }
-                let name = fi.name
+            for (name in sortedHomeFileNames()) {
                 if (utils.EqualsFold(name, "ASN.mmdb")) {
                     ASNName = name
                     return pathJoin(homeDir, name)
@@ -299,12 +318,7 @@ public class PathHelper {
 
     public func BundleMRS(): String {
         try {
-            let files = fs.Directory.readFrom(homeDir)
-            for (fi in files) {
-                if (fi.isDirectory()) {
-                    continue
-                }
-                let name = fi.name
+            for (name in sortedHomeFileNames()) {
                 if (utils.EqualsFold(name, "BundleMRS.7z")) {
                     BundleMRSName = name
                     return pathJoin(homeDir, name)
@@ -326,12 +340,7 @@ public class PathHelper {
 
     public func GeoIP(): String {
         try {
-            let files = fs.Directory.readFrom(homeDir)
-            for (fi in files) {
-                if (fi.isDirectory()) {
-                    continue
-                }
-                let name = fi.name
+            for (name in sortedHomeFileNames()) {
                 if (utils.EqualsFold(name, "GeoIP.dat")) {
                     GeoipName = name
                     return pathJoin(homeDir, name)
@@ -345,12 +354,7 @@ public class PathHelper {
 
     public func GeoSite(): String {
         try {
-            let files = fs.Directory.readFrom(homeDir)
-            for (fi in files) {
-                if (fi.isDirectory()) {
-                    continue
-                }
-                let name = fi.name
+            for (name in sortedHomeFileNames()) {
                 if (utils.EqualsFold(name, "GeoSite.dat")) {
                     GeositeName = name
                     return pathJoin(homeDir, name)
