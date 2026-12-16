@@ -497,12 +497,30 @@ let routerMux = Mutex()
 var routerCache: Option<Router> = None
 var routerCacheKey = ""
 
-func routerCacheKeyOf(cfg: Config): String {
+// 每段写「长度:内容;」而非裸分隔符：值本身可以含分隔符（Secret/DohServer/uiPath 都来自配置），
+// `Secret="x|y" DohServer="z"` 与 `Secret="x" DohServer="y|z"` 拼出的串相同，会让 reload 后
+// 继续命中旧树（旧 secret 的鉴权中间件仍生效，等于改密后旧凭据可用）。
+func cacheKeyPut(sb: StringBuilder, s: String): Unit {
+    sb.append("${s.size}:")
+    sb.append(s)
+    sb.append(";")
+}
+
+// public 仅为 verify 面 t_route163.cj 的回归断言（键的抗碰撞性是行为契约，不只是内部实现）。
+public func routerCacheKeyOf(cfg: Config): String {
     let sb = StringBuilder()
-    sb.append("${cfg.IsDebug}|${cfg.Secret}|${cfg.DohServer}|${cfg.Cors.AllowPrivateNetwork}|${uiPath}|${embedMode}|${externalRouters.size}|")
+    cacheKeyPut(sb, if (cfg.IsDebug) { "1" } else { "0" })
+    cacheKeyPut(sb, cfg.Secret)
+    cacheKeyPut(sb, cfg.DohServer)
+    cacheKeyPut(sb, if (cfg.Cors.AllowPrivateNetwork) { "1" } else { "0" })
+    cacheKeyPut(sb, uiPath)
+    cacheKeyPut(sb, if (embedMode) { "1" } else { "0" })
+    // 外部注册表是 append-only 的 ArrayList，size 会漏掉「同一调用方被替换」这类变化，
+    // 故并入 Register 维护的代号（epoch 变 => 键必变）。
+    cacheKeyPut(sb, "${externalRouters.size}#${externalRoutersEpoch}")
+    cacheKeyPut(sb, "${cfg.Cors.AllowOrigins.size}")
     for (o in cfg.Cors.AllowOrigins) {
-        sb.append(o)
-        sb.append(",")
+        cacheKeyPut(sb, o)
     }
     return sb.toString()
 }

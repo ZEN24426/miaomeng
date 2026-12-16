@@ -9,8 +9,12 @@ type ExternalRouter = (Router) -> Unit
 
 var externalRouters = ArrayList<ExternalRouter>()
 
+// 注册代号：路由表缓存键用它而非 size（size 相同的替换注册不会换键）。
+var externalRoutersEpoch: Int64 = 0
+
 public func Register(route: ExternalRouter): Unit {
     externalRouters.add(route)
+    externalRoutersEpoch += 1
 }
 
 func addExternalRouters(r: Router): Unit {
