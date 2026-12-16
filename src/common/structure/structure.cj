@@ -2,9 +2,10 @@ package mihomo.common.structure
 
 import std.collection.{ArrayList, HashMap}
 import std.reflect.{TypeInfo, ClassTypeInfo, InstanceVariableInfo}
+import std.sync.Mutex
 import mihomo.common.json.{JsonNull, ParseFloatText, Tag, Parse}
 import mihomo.common.orderedmap.OrderedMap
-import mihomo.common.utils.{IsAnyMap, AnyMapPairs}
+import mihomo.common.utils.{IsAnyMap, AnyMapPairs, ToLower}
 import mihomo.common.yaml.BoolWordOf
 
 public class StringReplacer {
@@ -128,27 +129,166 @@ class SkipValue {
     }
 }
 
-class FieldRec {
+
+
+// 字段计划：collectFields 的产物中与实例无关的部分（tag 解析、squash 展平、omitempty）。
+// 每个结构体类型只求一次；解码时按 chain 从根实例走到 owner，语义与逐次反射收集一致。
+class PlanEntry {
     let vi: InstanceVariableInfo
-    let owner: Any
-    let key: String
+    let chain: Array<InstanceVariableInfo>
+    let fieldName: String
+    let dash: Bool
     let omitempty: Bool
 
-    init(vi: InstanceVariableInfo, owner: Any, key: String, omitempty: Bool) {
+    init(vi: InstanceVariableInfo, chain: Array<InstanceVariableInfo>, fieldName: String,
+            dash: Bool, omitempty: Bool) {
         this.vi = vi
-        this.owner = owner
-        this.key = key
+        this.chain = chain
+        this.fieldName = fieldName
+        this.dash = dash
         this.omitempty = omitempty
     }
 }
 
-class RemainRec {
-    let vi: InstanceVariableInfo
-    let owner: Any
+class FieldPlan {
+    let entries: Array<PlanEntry>
+    let remainList: ArrayList<PlanEntry>
+    let preErrors: Array<String>
 
-    init(vi: InstanceVariableInfo, owner: Any) {
-        this.vi = vi
-        this.owner = owner
+    init(entries: Array<PlanEntry>, remainList: ArrayList<PlanEntry>, preErrors: Array<String>) {
+        this.entries = entries
+        this.remainList = remainList
+        this.preErrors = preErrors
+    }
+}
+
+private func emptyViChain(): Array<InstanceVariableInfo> {
+    return ArrayList<InstanceVariableInfo>().toArray()
+}
+
+private let planMux = Mutex()
+private let planCache = HashMap<String, FieldPlan>()
+
+func fieldPlanOf(cti: ClassTypeInfo): FieldPlan {
+    let qn = cti.qualifiedName
+    planMux.lock()
+    let hit = planCache.get(qn)
+    planMux.unlock()
+    if (let Some(p) <- hit) {
+        return p
+    }
+    let entries = ArrayList<PlanEntry>()
+    let remainBox = ArrayList<PlanEntry>()
+    let errors = ArrayList<String>()
+    collectPlan(cti, emptyViChain(), entries, remainBox, errors)
+    let plan = FieldPlan(entries.toArray(), remainBox, errors.toArray())
+    planMux.lock()
+    planCache.add(qn, plan)
+    planMux.unlock()
+    return plan
+}
+
+func collectPlan(cti: ClassTypeInfo, chain: Array<InstanceVariableInfo>,
+        entries: ArrayList<PlanEntry>, remainBox: ArrayList<PlanEntry>,
+        errors: ArrayList<String>): Unit {
+    for (vi in cti.instanceVariables) {
+        var tagValue = ""
+        match (vi.findAnnotation<Tag>()) {
+            case Some(t) =>
+                tagValue = t.value
+            case None =>
+                ()
+        }
+        let parts = if (tagValue == "") {
+            Array<String>(1, repeat: "")
+        } else {
+            tagValue.split(",")
+        }
+        var squash = false
+        var remain = false
+        var pi: Int64 = 1
+        while (pi < parts.size) {
+            if (parts[pi] == "squash") {
+                squash = true
+                break
+            }
+            if (parts[pi] == "remain") {
+                remain = true
+                break
+            }
+            pi += 1
+        }
+        let fieldName = if (parts[0] == "") {
+            vi.name
+        } else {
+            parts[0]
+        }
+        let dash = parts[0] == "-"
+        if (squash) {
+            let subCtiOpt = vi.typeInfo as ClassTypeInfo
+            if (subCtiOpt.isNone()) {
+                errors.add("${vi.name}: unsupported type for squash: ${vi.typeInfo.qualifiedName}")
+            } else {
+                let subChain = Array<InstanceVariableInfo>(chain.size + 1, { i =>
+                    if (i < chain.size) {
+                        chain[i]
+                    } else {
+                        vi
+                    }
+                })
+                collectPlan(subCtiOpt.getOrThrow(), subChain, entries, remainBox, errors)
+            }
+            continue
+        }
+        if (remain) {
+            remainBox.add(PlanEntry(vi, chain, fieldName, dash, false))
+            continue
+        }
+        var omitempty = false
+        var pj: Int64 = 1
+        while (pj < parts.size) {
+            if (parts[pj] == "omitempty") {
+                omitempty = true
+            }
+            pj += 1
+        }
+        entries.add(PlanEntry(vi, chain, fieldName, dash, omitempty))
+    }
+}
+
+func ownerOf(inst: Any, chain: Array<InstanceVariableInfo>): Any {
+    var cur = inst
+    for (c in chain) {
+        cur = c.getValue(cur)
+    }
+    return cur
+}
+
+// 与 equalFold 等价的归一化键：仅折叠 ASCII 大写，全小写时零分配。
+private func foldKey(s: String): String {
+    var hit = false
+    for (c in s) {
+        let u = UInt32(c)
+        if (u >= 0x41 && u <= 0x5A) {
+            hit = true
+            break
+        }
+    }
+    if (!hit) {
+        return s
+    }
+    return ToLower(s)
+}
+
+// 反向键索引：把「每个字段全扫 data 键并 replace+equalFold」换成一次建表 + O(1) 查表。
+// 建表顺序即 data 迭代顺序，同键保留首次出现，与原先 break 取第一个命中的口径一致。
+private func buildKeyIndex(out: HashMap<String, String>, data: HashMap<String, Any>,
+        replacer: StringReplacer): Unit {
+    for ((mk, _) in data) {
+        let k = foldKey(replacer.replace(mk))
+        if (!out.contains(k)) {
+            out.add(k, mk)
+        }
     }
 }
 
@@ -595,22 +735,25 @@ public class Decoder {
 
     private func decodeStructFromMap(name: String, data: HashMap<String, Any>,
             targetCti: ClassTypeInfo, inst: Any): Unit {
-        let dataKeysUnused = ArrayList<String>()
-        for ((k0, _) in data) {
-            dataKeysUnused.add(k0)
-        }
-        let fields = ArrayList<FieldRec>()
-        let remainBox = ArrayList<RemainRec>()
+        let plan = fieldPlanOf(targetCti)
         let errors = ArrayList<String>()
-        collectFields(targetCti, inst, fields, remainBox, errors)
+        for (m in plan.preErrors) {
+            errors.add(m)
+        }
+        let keyIndex = HashMap<String, String>()
+        var keyIndexBuilt = false
         let targetUnused = ArrayList<String>()
-        for (f in fields) {
-            let tagValue = f.key
-            var fieldName = tagValue
-            if (fieldName == "") {
-                fieldName = f.vi.name
+        // 未匹配键清单只有 remain 字段会用；没有 remain 时不再建表、不再逐个线性删。
+        let wantRemain = plan.remainList.size > 0
+        let dataKeysUnused = ArrayList<String>()
+        if (wantRemain) {
+            for ((k0, _) in data) {
+                dataKeysUnused.add(k0)
             }
-            if (tagValue == "-") {
+        }
+        for (f in plan.entries) {
+            let fieldName = f.fieldName
+            if (f.dash) {
                 continue
             }
             var found = ""
@@ -619,27 +762,28 @@ public class Decoder {
                 found = fieldName
             } else {
                 replacedField = option.KeyReplacer.replace(fieldName)
-                for ((mk, _) in data) {
-                    let rmk = option.KeyReplacer.replace(mk)
-                    if (equalFold(rmk, replacedField)) {
-                        found = mk
-                        break
-                    }
+                if (!keyIndexBuilt) {
+                    buildKeyIndex(keyIndex, data, option.KeyReplacer)
+                    keyIndexBuilt = true
                 }
-                if (found == "") {
+                let hit = keyIndex.get(foldKey(replacedField))
+                if (hit.isNone()) {
                     if (!f.omitempty) {
                         targetUnused.add(replacedField)
                     }
                     continue
                 }
+                found = hit.getOrThrow()
             }
-            var idx: Int64 = 0
-            while (idx < dataKeysUnused.size) {
-                if (dataKeysUnused.get(idx) == found) {
-                    dataKeysUnused.remove(at: idx)
-                    break
+            if (wantRemain) {
+                var idx: Int64 = 0
+                while (idx < dataKeysUnused.size) {
+                    if (dataKeysUnused.get(idx) == found) {
+                        dataKeysUnused.remove(at: idx)
+                        break
+                    }
+                    idx += 1
                 }
-                idx += 1
             }
             let childName = if (name == "") {
                 fieldName
@@ -650,14 +794,14 @@ public class Decoder {
             try {
                 let v = decodeValue(childName, rawVal, f.vi.typeInfo)
                 if (!(v is SkipValue)) {
-                    f.vi.setValue(f.owner, v)
+                    f.vi.setValue(ownerOf(inst, f.chain), v)
                 }
             } catch (e: Exception) {
                 errors.add(e.message)
             }
         }
-        if (remainBox.size > 0 && dataKeysUnused.size > 0) {
-            let rv = (remainBox.get(0)).getOrThrow()
+        if (wantRemain && dataKeysUnused.size > 0) {
+            let rv = plan.remainList.get(0).getOrThrow()
             let remainMap = HashMap<String, Any>()
             for (k in dataKeysUnused) {
                 remainMap.add(k, (data.get(k)).getOrThrow())
@@ -665,7 +809,7 @@ public class Decoder {
             try {
                 let v = decodeValue(name, remainMap, rv.vi.typeInfo)
                 if (!(v is SkipValue)) {
-                    rv.vi.setValue(rv.owner, v)
+                    rv.vi.setValue(ownerOf(inst, rv.chain), v)
                 }
             } catch (e: Exception) {
                 errors.add(e.message)
@@ -679,60 +823,6 @@ public class Decoder {
         }
     }
 
-    private func collectFields(cti: ClassTypeInfo, inst: Any, fields: ArrayList<FieldRec>,
-            remainBox: ArrayList<RemainRec>, errors: ArrayList<String>): Unit {
-        for (vi in cti.instanceVariables) {
-            var tagValue = ""
-            match (vi.findAnnotation<Tag>()) {
-                case Some(t) =>
-                    tagValue = t.value
-                case None =>
-                    ()
-            }
-            let parts = if (tagValue == "") {
-                Array<String>(1, repeat: "")
-            } else {
-                tagValue.split(",")
-            }
-            var squash = false
-            var remain = false
-            var pi: Int64 = 1
-            while (pi < parts.size) {
-                if (parts[pi] == "squash") {
-                    squash = true
-                    break
-                }
-                if (parts[pi] == "remain") {
-                    remain = true
-                    break
-                }
-                pi += 1
-            }
-            if (squash) {
-                let subCtiOpt = vi.typeInfo as ClassTypeInfo
-                if (subCtiOpt.isNone()) {
-                    errors.add("${vi.name}: unsupported type for squash: ${vi.typeInfo.qualifiedName}")
-                } else {
-                    let subInst = vi.getValue(inst)
-                    collectFields(subCtiOpt.getOrThrow(), subInst, fields, remainBox, errors)
-                }
-                continue
-            }
-            if (remain) {
-                remainBox.add(RemainRec(vi, inst))
-                continue
-            }
-            var omitempty = false
-            var pj: Int64 = 1
-            while (pj < parts.size) {
-                if (parts[pj] == "omitempty") {
-                    omitempty = true
-                }
-                pj += 1
-            }
-            fields.add(FieldRec(vi, inst, parts[0], omitempty))
-        }
-    }
 }
 
 private func kindName(data: Any): String {
@@ -902,30 +992,6 @@ private func trimSpaces(s: String): String {
     }
     let b = s.toArray()
     return String.fromUtf8(b[a..z])
-}
-
-private func equalFold(a: String, b: String): Bool {
-    let ar = a.toRuneArray()
-    let br = b.toRuneArray()
-    if (ar.size != br.size) {
-        return false
-    }
-    var i: Int64 = 0
-    while (i < ar.size) {
-        if (foldAscii(ar[i]) != foldAscii(br[i])) {
-            return false
-        }
-        i += 1
-    }
-    return true
-}
-
-private func foldAscii(c: Rune): Rune {
-    let u = UInt32(c)
-    if (u >= UInt32(r'A') && u <= UInt32(r'Z')) {
-        return Rune(u + UInt32(32))
-    }
-    return c
 }
 
 private func joinAll(lst: ArrayList<String>, sep: String): String {
