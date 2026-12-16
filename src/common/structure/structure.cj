@@ -5,6 +5,7 @@ import std.reflect.{TypeInfo, ClassTypeInfo, InstanceVariableInfo}
 import mihomo.common.json.{JsonNull, ParseFloatText, Tag, Parse}
 import mihomo.common.orderedmap.OrderedMap
 import mihomo.common.utils.{IsAnyMap, AnyMapPairs}
+import mihomo.common.yaml.BoolWordOf
 
 public class StringReplacer {
     private let fromStr: String
@@ -70,13 +71,19 @@ public class Option {
     // JSONMode：启用 Go encoding/json 语义——
     // 缺失字段不报错（保持零值）、Int64/Float64 数字互转（整数校验）
     public let JSONMode: Bool
+    // GoYamlMode：启用 go.yaml.in/yaml/v3 d.scalar 的标量互收口径——
+    // String 目标收任何标量（SetString(n.Value)），Bool 目标另认 y/yes/on/n/no/off
+    // 这组 YAML 1.1 词。仅在 yaml 解码路径开启，JSON 路径保持严格。
+    public let GoYamlMode: Bool
 
     public init(TagName!: String = "structure", WeaklyTypedInput!: Bool = false,
-            KeyReplacer!: StringReplacer = StringReplacer(), JSONMode!: Bool = false) {
+            KeyReplacer!: StringReplacer = StringReplacer(), JSONMode!: Bool = false,
+            GoYamlMode!: Bool = false) {
         this.TagName = TagName
         this.WeaklyTypedInput = WeaklyTypedInput
         this.KeyReplacer = KeyReplacer
         this.JSONMode = JSONMode
+        this.GoYamlMode = GoYamlMode
     }
 }
 
@@ -384,6 +391,11 @@ public class Decoder {
         if (data is Float64 && option.WeaklyTypedInput) {
             return formatFloatE((data as Float64).getOrThrow())
         }
+        if (data is Bool && option.GoYamlMode) {
+            // 上游 String 目标对任何标量都 SetString(n.Value)：Bool 只可能来自
+            // true/True/TRUE/false/False/FALSE 六种写法（本端统一成小写文本）
+            return if ((data as Bool).getOrThrow()) { "true" } else { "false" }
+        }
         throw IllegalArgumentException("'${name}' expected type 'String', got unconvertible type '${kindName(data)}'")
     }
 
@@ -396,6 +408,12 @@ public class Decoder {
         }
         if (data is UInt64 && option.WeaklyTypedInput) {
             return (data as UInt64).getOrThrow() != UInt64(0)
+        }
+        if (data is String && option.GoYamlMode) {
+            // 上游 Bool 目标另收 YAML 1.1 词（y/yes/on 与 n/no/off 及其大小写变体）
+            if (let Some(b) <- BoolWordOf((data as String).getOrThrow())) {
+                return b
+            }
         }
         throw IllegalArgumentException("'${name}' expected type 'Bool', got unconvertible type '${kindName(data)}'")
     }

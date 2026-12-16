@@ -141,3 +141,59 @@ public func SafeFromUtf8(buf: Array<Byte>): String {
     }
     return String.fromUtf8(out.toArray())
 }
+
+// GoQuote 对齐 Go strconv.Quote（即 %q / %#v 打印字符串的形式）：可打印字符原样、
+// 常用控制字符走短转义，其余按 \xNN / \uXXXX。logrus 的 msg 引号化与上游
+// yaml 的 `mapping key %#v` 文案都依赖它，两者必须同一实现。
+public func GoQuote(s: String): String {
+    let sb = StringBuilder()
+    sb.append("\"")
+    for (c in s.toRuneArray()) {
+        let u = UInt32(c)
+        if (c == r'"') {
+            sb.append("\\\"")
+        } else if (c == r'\\') {
+            sb.append("\\\\")
+        } else if (u == UInt32(7)) {
+            sb.append("\\a")
+        } else if (c == r'\b') {
+            sb.append("\\b")
+        } else if (c == r'\f') {
+            sb.append("\\f")
+        } else if (c == r'\n') {
+            sb.append("\\n")
+        } else if (c == r'\r') {
+            sb.append("\\r")
+        } else if (c == r'\t') {
+            sb.append("\\t")
+        } else if (c == r'\v') {
+            sb.append("\\v")
+        } else if (u < 32 || (u >= 127 && u <= 159)) {
+            sb.append("\\x${hexPad(u, 2)}")
+        } else if (u >= 160) {
+            sb.append(String(c))
+        } else {
+            sb.append(String(c))
+        }
+    }
+    sb.append("\"")
+    return sb.toString()
+}
+
+private let quoteHexDigits: Array<Rune> = [
+    r'0', r'1', r'2', r'3', r'4', r'5', r'6', r'7',
+    r'8', r'9', r'a', r'b', r'c', r'd', r'e', r'f'
+]
+
+// hexPad：小写十六进制、不足宽度补零（Go 的 \xNN/\uXXXX 宽度）
+public func hexPad(v: UInt32, width: Int64): String {
+    let a = Array<Rune>(width, repeat: r'0')
+    var x = v
+    var i = width - 1
+    while (i >= 0 && x > 0) {
+        a[i] = quoteHexDigits[Int64(x & UInt32(15))]
+        x = x >> UInt32(4)
+        i -= 1
+    }
+    return String(a)
+}

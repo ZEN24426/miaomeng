@@ -707,10 +707,18 @@ public func UnmarshalRawConfig(buf: Array<Byte>): (RawConfig, Option<Exception>)
         return (rawCfg, Some(Exception("decrypt config error: age decrypt not supported")))
     }
     var v: Any
+    var rootPos = yaml.NewNullPos()
     try {
-        v = yaml.UnmarshalOrdered(text)
+        let (val, rp) = yaml.UnmarshalOrderedWithPos(text)
+        v = val
+        rootPos = rp
     } catch (e: Exception) {
         return (rawCfg, Some(e))
+    }
+    // 上游口径的类型错/重复键/fatal 文案预检（批 160-B，见 goyaml160.cj）。
+    // 预检通过即意味着上游能干净解码，后续 structure 不再自行抛类型错。
+    if (let Some(msg) <- CheckRawConfigYaml(rootPos)) {
+        return (rawCfg, Some(Exception(msg)))
     }
     if (let Some(e) <- PrecheckRawEnums(v)) {
         return (rawCfg, Some(e))
@@ -718,7 +726,7 @@ public func UnmarshalRawConfig(buf: Array<Byte>): (RawConfig, Option<Exception>)
     // WeaklyTypedInput 对齐 go-yaml v3 标量宽松语义（int 标量可入 String 字段，如
     // sniffer.sniff.TLS.ports: [443]）；JSONMode 维持 Int64→Uint 等既有转换
     let dec = structure.NewDecoder(structure.Option(TagName: "yaml", WeaklyTypedInput: true,
-        JSONMode: true))
+        JSONMode: true, GoYamlMode: true))
     try {
         dec.Decode(v, rawCfg)
     } catch (e: Exception) {

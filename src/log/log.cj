@@ -4,6 +4,7 @@ import std.console.Console
 import mihomo.common.observable
 import std.time.{DateTime, TimeZone}
 import std.env.getVariable
+import mihomo.common.utils.GoQuote
 
 type LogLevelT = LogLevel
 
@@ -187,31 +188,8 @@ private func appendValue(sb: StringBuilder, text: String): Unit {
         sb.append(text)
         return
     }
-    var hasEscape = false
-    for (b in text.toArray()) {
-        if (b == 0x22 || b == 0x5c) {
-            hasEscape = true
-            break
-        }
-    }
-    if (!hasEscape) {
-        sb.append("\"")
-        sb.append(text)
-        sb.append("\"")
-        return
-    }
-    var out = "\""
-    for (b in text.toArray()) {
-        if (b == 0x22) {
-            out += "\\\""
-        } else if (b == 0x5c) {
-            out += "\\\\"
-        } else {
-            out += String.fromUtf8(Array<Byte>(1, repeat: b))
-        }
-    }
-    out += "\""
-    sb.append(out)
+    // 需要转义：按 Go %q（strconv.Quote）逐 rune 输出
+    sb.append(GoQuote(text))
 }
 
 // logrus 颜色常量（text_formatter.go:17-20）：red=31 yellow=33 **blue=36** gray=37；

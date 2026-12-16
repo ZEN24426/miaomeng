@@ -27,6 +27,10 @@ public class YPos {
     public let line: Int64
     public var tag: String
     public var raw: String
+    // quoted：该标量节点是否带引号/块标量样式（上游 Node.Style）。带引号时
+    // Node.indicatedString() 为真——tag 恒 !!str、resolve 结果恒为字符串，
+    // 不再按内容猜隐式类型（port: "7890" 上游报 !!str 而非 !!int）。
+    public var quoted: Bool = false
     public let keys: ArrayList<YPos> = ArrayList<YPos>()
     public let vals: ArrayList<YPos> = ArrayList<YPos>()
     public let items: ArrayList<YPos> = ArrayList<YPos>()
@@ -91,6 +95,11 @@ public class YPos {
         }
         return (-1, None)
     }
+}
+
+// NewNullPos：占位的空位置树根（解析失败/无文档时使用）。
+public func NewNullPos(): YPos {
+    return YPos(line: 0, tag: NULL_TAG)
 }
 
 private func equalFoldAscii(a: String, b: String): Bool {

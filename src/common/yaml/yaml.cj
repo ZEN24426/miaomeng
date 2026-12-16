@@ -92,8 +92,9 @@ class YParser {
             // 多行 flow：行内引号外 [ { 未闭合时，向后吸收续行（跳过空行与整行注释），
             // 以空格拼接直至括号平衡（YAML flow 序列/映射允许跨行书写）。
             var bal = flowBalance(raw)
+            var pend = quoteOpen(raw)
             var consumed: Int64 = 0
-            while (bal > 0 && idx < parts.size) {
+            while ((bal > 0 || pend) && idx < parts.size) {
                 let nxtRaw = stripCR(parts[idx])
                 idx += 1
                 consumed += 1
@@ -102,11 +103,13 @@ class YParser {
                 }
                 // 注意：cjc 1.0.6 内置 String.trimStart() 实测为空操作，须用 trimW
                 let nxtTrimmed = trimW(nxtRaw)
-                if (nxtTrimmed.startsWith("#")) {
+                // 引号未闭合时 '#' 是标量正文，不能按整行注释丢弃
+                if (nxtTrimmed.startsWith("#") && !pend) {
                     continue
                 }
                 raw = raw + " " + nxtTrimmed
                 bal = flowBalance(raw)
+                pend = quoteOpen(raw)
             }
             let blank = isBlankStr(raw)
             let indent = countIndent(raw)
@@ -183,6 +186,48 @@ class YParser {
             i += 1
         }
         return depth
+    }
+
+    // quoteOpen：行末是否仍处于未闭合的引号里（多行 quoted scalar 的续行判据）。
+    // 扫描口径与 flowBalance 一致：单引号内 '' 转义、双引号内 \ 转义。
+    private func quoteOpen(s: String): Bool {
+        var inS = false
+        var inD = false
+        let b = s.toArray()
+        let n = b.size
+        var i: Int64 = 0
+        while (i < n) {
+            let c = b[i]
+            if (inS) {
+                if (c == 0x27) {
+                    if (i + 1 < n && b[i + 1] == 0x27) {
+                        i += 2
+                        continue
+                    }
+                    inS = false
+                }
+                i += 1
+                continue
+            }
+            if (inD) {
+                if (c == 0x5c) {
+                    i += 2
+                    continue
+                }
+                if (c == 0x22) {
+                    inD = false
+                }
+                i += 1
+                continue
+            }
+            if (c == 0x27) {
+                inS = true
+            } else if (c == 0x22) {
+                inD = true
+            }
+            i += 1
+        }
+        return inS || inD
     }
 
     public func parse(): Any {
@@ -404,7 +449,14 @@ class YParser {
             }
         }
         // 键节点：raw 取去引号后的键文本（上游 Node.Key.Value，%#v 打印时再补引号）
-        let kn = YPos(line: lineNo, tag: keyTagOf(keyPart, key), raw: key)
+        var kn = YPos(line: lineNo, tag: keyTagOf(keyPart, key), raw: key)
+        kn.quoted = keyPart.startsWith("\"") || keyPart.startsWith("'")
+        if (keyPart.startsWith("[") || keyPart.startsWith("{")) {
+            // flow 集合做键：键节点是 seq/map（raw 恒空），报错按 !!seq/!!map 进文案
+            let fk = FlowParser(keyPart, anchors, ordered: ordered, lineNo: lineNo, nodes: anchorNodes)
+            let _ = fk.parseRoot()
+            kn = fk.lastNode
+        }
         var v: Any
         if (rr.startsWith("*")) {
             let aliasName = trimW(subRuneStr(rr, 1, rr.size))
@@ -498,7 +550,9 @@ class YParser {
             } else {
                 ""
             }
-            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: emptyOut)
+            let bq = YPos(line: lineNo, tag: STR_TAG, raw: emptyOut)
+            bq.quoted = true
+            lastNode = bq
             return emptyOut
         }
         let body = if (style == r'|') {
@@ -513,7 +567,9 @@ class YParser {
         } else {
             body + "\n"
         }
-        lastNode = YPos(line: lineNo, tag: STR_TAG, raw: out)
+        let bs = YPos(line: lineNo, tag: STR_TAG, raw: out)
+        bs.quoted = true
+        lastNode = bs
         return out
     }
 
@@ -552,7 +608,9 @@ class YParser {
         }
         if (s.startsWith("\"") || s.startsWith("'")) {
             let (v, _) = scanQuoted(s.toRuneArray(), 0)
-            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            let qs = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            qs.quoted = true
+            lastNode = qs
             return v
         }
         let plain = stripPlainComment(s)
@@ -614,13 +672,17 @@ class FlowParser {
         if (c == r'"') {
             let (v, n) = scanQuoted(r, i)
             i = n
-            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            let qv = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            qv.quoted = true
+            lastNode = qv
             return v
         }
         if (c == r'\'') {
             let (v, n) = scanQuoted(r, i)
             i = n
-            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            let qs2 = YPos(line: lineNo, tag: STR_TAG, raw: v)
+            qs2.quoted = true
+            lastNode = qs2
             return v
         }
         if (c == r'*') {
@@ -729,6 +791,7 @@ class FlowParser {
             }
             let ktag = if (keyQuoted) { STR_TAG } else { ScalarTagOf(key) }
             let kn = YPos(line: lineNo, tag: ktag, raw: key)
+            kn.quoted = keyQuoted
             mn.addPair(kn, lastNode)
             AnyMapSet(m, key, v)
             skipWs()
@@ -813,6 +876,19 @@ private func findKeyColon(content: String): Option<Int64> {
         return None
     }
     if (r[0] == r'[' || r[0] == r'{') {
+        // flow 集合直接做键（`{a: 1}: x`）：跳过配对括号后若紧跟 ": "，该冒号才是键值分隔
+        let closeOpt = matchCloseBracket(r, 0)
+        if (closeOpt.isNone()) {
+            return None
+        }
+        var j = closeOpt.getOrThrow() + 1
+        while (j < r.size && (r[j] == r' ' || r[j] == r'\t')) {
+            j += 1
+        }
+        if (j < r.size && r[j] == r':' &&
+            (j + 1 >= r.size || r[j + 1] == r' ' || r[j + 1] == r'\t')) {
+            return Some(j)
+        }
         return None
     }
     var i: Int64 = 0
@@ -850,6 +926,55 @@ private func findKeyColon(content: String): Option<Int64> {
                 }
             } else if (c == r'#' && i > 0 && (r[i - 1] == r' ' || r[i - 1] == r'\t')) {
                 return None
+            }
+        }
+        i += 1
+    }
+    return None
+}
+
+// matchCloseBracket：从 open（指向 '[' 或 '{'）扫到与之配对的闭合括号，返回其下标。
+// 引号内的括号不计（双引号用 \ 转义，单引号用 '' 转义）。
+private func matchCloseBracket(r: Array<Rune>, open: Int64): Option<Int64> {
+    let want = if (r[open] == r'[') { r']' } else { r'}' }
+    var depth: Int64 = 0
+    var i = open
+    while (i < r.size) {
+        let c = r[i]
+        if (c == r'"' || c == r'\'') {
+            let q = c
+            i += 1
+            while (i < r.size) {
+                if (q == r'\'') {
+                    if (r[i] == r'\'') {
+                        if (i + 1 < r.size && r[i + 1] == r'\'') {
+                            i += 2
+                            continue
+                        }
+                        i += 1
+                        break
+                    }
+                    i += 1
+                    continue
+                }
+                if (r[i] == r'\\') {
+                    i += 2
+                    continue
+                }
+                if (r[i] == r'"') {
+                    i += 1
+                    break
+                }
+                i += 1
+            }
+            continue
+        }
+        if (c == r'[' || c == r'{') {
+            depth += 1
+        } else if (c == r']' || c == r'}') {
+            depth -= 1
+            if (depth == 0) {
+                return if (c == want) { Some(i) } else { None }
             }
         }
         i += 1
@@ -1076,23 +1201,91 @@ private func resolveScalar(text: String): Any {
     return text
 }
 
-// ScalarTagOf：上游 go.yaml.in/yaml/v3 resolve() 的**仅取 tag** 分支移植（位置树用）。
+// ScalarInfo：上游 resolve() 的完整落值口径——tag 决定报错文案，kind 决定
+// 目标类型的接受矩阵（对应 Go resolved 的动态类型 int/uint64/float64/bool/string）。
+// 位置树只需要 tag，structure/config 侧的类型判定需要 kind，故一并给出。
+public let SK_NULL: Int64 = 0
+public let SK_BOOL: Int64 = 1
+public let SK_INT: Int64 = 2
+public let SK_UINT: Int64 = 3
+public let SK_FLOAT: Int64 = 4
+public let SK_STR: Int64 = 5
+public let SK_TIMESTAMP: Int64 = 6
+public let SK_BINARY: Int64 = 7
+public let SK_MERGE: Int64 = 8
+
+// BoolWordOf：上游 d.scalar 在 reflect.Bool 目标上追加接受的 YAML 1.1 词表
+// （resolve 只认真/假六种写法，y/yes/on/n/no/off 落值是字符串，由这里补）。
+// 报错预检与 structure 的 GoYamlMode 解码共用，两处口径必须一致。
+private let boolTrueWords: Array<String> = ["y", "Y", "yes", "Yes", "YES", "on", "On", "ON"]
+private let boolFalseWords: Array<String> = ["n", "N", "no", "No", "NO", "off", "Off", "OFF"]
+
+public func BoolWordOf(text: String): Option<Bool> {
+    for (w in boolTrueWords) {
+        if (text == w) {
+            return Some(true)
+        }
+    }
+    for (w in boolFalseWords) {
+        if (text == w) {
+            return Some(false)
+        }
+    }
+    return None
+}
+
+public class ScalarInfo {
+    public let tag: String
+    public let kind: Int64
+    // num：整数/浮点落值（SK_INT 为 Int64，SK_UINT 为 UInt64 的 Int64 近似，
+    // SK_FLOAT 为 Float64）；溢出信息另由 uintMax 标记
+    public var i64: Int64 = 0
+    public var u64: UInt64 = UInt64(0)
+    public var f64: Float64 = 0.0
+    // special：非有限浮点的标记（1=+inf、2=-inf、3=nan）。本端拿不到 Inf/NaN
+    // 字面量，而整型目标要按「超出范围」拒绝它们，故单列而不是塞进 f64。
+    public var special: Int64 = 0
+
+    public init(tag!: String, kind!: Int64) {
+        this.tag = tag
+        this.kind = kind
+    }
+}
+
+public func ScalarTagOf(text: String): String {
+    return ScalarResolve(text).tag
+}
+
+// ScalarResolve：上游 go.yaml.in/yaml/v3 resolve() 的移植（位置树/类型判定用）。
 // 刻意不复用 resolveScalar 的落值结果——本端落值语义是既有行为（含 JSON 兼容面），
 // 而上游 resolve 还认 `_` 分隔、0x/0o/0b、0 前缀八进制、.inf/.nan、时间戳等，
-// 报错文案里的 !!tag 必须按上游口径。引号标量由调用方直接给 !!str。
-public func ScalarTagOf(text: String): String {
+// 报错文案里的 !!tag 与接受矩阵必须按上游口径。引号标量由调用方直接给 !!str。
+public func ScalarResolve(text: String): ScalarInfo {
     if (text == "" || text == "~" || text == "null" || text == "Null" || text == "NULL") {
-        return NULL_TAG
+        return ScalarInfo(tag: NULL_TAG, kind: SK_NULL)
     }
     if (text == "true" || text == "True" || text == "TRUE" ||
         text == "false" || text == "False" || text == "FALSE") {
-        return BOOL_TAG
+        return ScalarInfo(tag: BOOL_TAG, kind: SK_BOOL)
     }
     if (text == "<<") {
-        return MERGE_TAG
+        return ScalarInfo(tag: MERGE_TAG, kind: SK_MERGE)
     }
     if (isInfNanLiteral(text)) {
-        return FLOAT_TAG
+        let si = ScalarInfo(tag: FLOAT_TAG, kind: SK_FLOAT)
+        let t = if (text.startsWith("-")) {
+            subRuneStr(text, 1, text.size)
+        } else {
+            text
+        }
+        si.special = if (t == ".nan" || t == ".NaN" || t == ".NAN") {
+            3
+        } else if (text.startsWith("-")) {
+            2
+        } else {
+            1
+        }
+        return si
     }
     // resolveTable 首字节提示：非 {+,-,数字,yYnNtTfFoO~,.} 开头一律 !!str
     let c0 = text.toRuneArray()[0]
@@ -1102,28 +1295,44 @@ public func ScalarTagOf(text: String): String {
         c0 == r't' || c0 == r'T' || c0 == r'f' || c0 == r'F' ||
         c0 == r'o' || c0 == r'O' || c0 == r'~'
     if (!isSign && !isDigit && !isMapChar && c0 != r'.') {
-        return STR_TAG
+        return ScalarInfo(tag: STR_TAG, kind: SK_STR)
     }
     if (isMapChar) {
         // 已在 resolveMap 查过（true/false/null 族），其余按 !!str
-        return STR_TAG
+        return ScalarInfo(tag: STR_TAG, kind: SK_STR)
     }
     if (c0 == r'.') {
         // '.' 开头：不在 map 里就只可能是普通浮点（.5 / .1e3）
-        return if (parseResolveFloat(text).isSome()) { FLOAT_TAG } else { STR_TAG }
+        if (let Some(f) <- parseResolveFloat(text)) {
+            let si = ScalarInfo(tag: FLOAT_TAG, kind: SK_FLOAT)
+            si.f64 = f
+            return si
+        }
+        return ScalarInfo(tag: STR_TAG, kind: SK_STR)
     }
-    // 'D' / 'S'：先时间戳，再整型（含下划线/多进制），再 yaml 风格浮点
+    // 数字/符号开头：先时间戳，再整型（含下划线/多进制），再 yaml 风格浮点
     if (looksLikeTimestamp(text)) {
-        return TIMESTAMP_TAG
+        return ScalarInfo(tag: TIMESTAMP_TAG, kind: SK_TIMESTAMP)
     }
     let plain = text.replace("_", "")
-    if (parseResolveInt(plain).isSome() || parseResolveUint(plain).isSome()) {
-        return INT_TAG
+    if (let Some(iv) <- parseResolveInt(plain)) {
+        let si = ScalarInfo(tag: INT_TAG, kind: SK_INT)
+        si.i64 = iv
+        return si
     }
-    if (yamlStyleFloatMatch(plain) && parseResolveFloat(plain).isSome()) {
-        return FLOAT_TAG
+    if (let Some(uv) <- parseResolveUint(plain)) {
+        let si = ScalarInfo(tag: INT_TAG, kind: SK_UINT)
+        si.u64 = uv
+        return si
     }
-    return STR_TAG
+    if (yamlStyleFloatMatch(plain)) {
+        if (let Some(f) <- parseResolveFloat(plain)) {
+            let si = ScalarInfo(tag: FLOAT_TAG, kind: SK_FLOAT)
+            si.f64 = f
+            return si
+        }
+    }
+    return ScalarInfo(tag: STR_TAG, kind: SK_STR)
 }
 
 private func isInfNanLiteral(text: String): Bool {
