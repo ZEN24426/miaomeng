@@ -893,3 +893,60 @@ func trimJsonSpaces(s: String): String {
     let b = s.toArray()
     return String.fromUtf8(b[a..z])
 }
+
+// ===== 流式映射写出（控制面热路径） =====
+
+// EncodeKey：按 Marshal 写 map 键的方式转义输出（含引号，默认 HTML 转义）。
+// 手写 "{"k":v}" 的拼装必须走这里，否则 < > & 的键会与 Marshal 输出不一致。
+public func EncodeKey(sb: StringBuilder, k: String): Unit {
+    encodeString(sb, k, true)
+}
+
+func keyAsc(a: String, b: String): Ordering {
+    if (a < b) {
+        return Ordering.LT
+    }
+    if (a > b) {
+        return Ordering.GT
+    }
+    return Ordering.EQ
+}
+
+// SortKeysAsc：给出与 map 序列化一致的键次序（同 jsonPairLess 的比较口径）。
+public func SortKeysAsc(keys: Array<String>): Unit {
+    sort(keys, by: keyAsc)
+}
+
+// JsonMapping：渲染「内层先写一批键、外层再补一批同名以覆盖」的对象（/proxies 一类）。
+// 写出复用 marshalValue + sortedAnyPairs + encodeString，因此与
+// json.Marshal(HashMap<String, Any>) 逐字节一致；省掉的是内层「序列化成文本 →
+// 再 Parse 回来」这一趟（每个代理一次全文档解析）。
+public class JsonMapping {
+    let fields = HashMap<String, Any>()
+
+    public init() {
+    }
+
+    // Put：写入或覆盖一个键（后者胜，与 HashMap.add 同语义）。
+    public func Put(key: String, v: Any): Unit {
+        fields.add(key, v)
+    }
+
+    // PutAll：并入一棵已解析的动态树（非 Base 适配器的兜底路径用）。
+    public func PutAll(src: HashMap<String, Any>): Unit {
+        for ((k, v) in src) {
+            fields.add(k, v)
+        }
+    }
+
+    // WriteTo：把对象（含花括号）追加进 sb。
+    public func WriteTo(sb: StringBuilder): Unit {
+        marshalValue(fields, sb, true)
+    }
+
+    public func Bytes(): Array<Byte> {
+        let sb = StringBuilder()
+        WriteTo(sb)
+        return sb.toString().toArray()
+    }
+}

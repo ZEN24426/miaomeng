@@ -8,9 +8,10 @@ package mihomo.hub.route
 //   2. proxies 列表以 RawJson 包装 MarshalJSON 输出（Proxy Marshal 返回
 //      Array<Byte>，与 marshal 反射协议不匹配）。
 
-import std.collection.HashMap
+import std.collection.{ArrayList, HashMap}
 import std.convert.*/* tryParse 扩展 */
 
+import mihomo.adapter
 import mihomo.adapter.outboundgroup
 import mihomo.common.context
 import mihomo.common.json
@@ -46,16 +47,41 @@ func findProxy(r: Request, w: ResponseWriter): Option<constant.Proxy> {
     return Some(proxy.getOrThrow())
 }
 
-func getProxies(w: ResponseWriter, r: Request): Unit {
-    let proxies = tunnel.Proxies()
-    let m = HashMap<String, json.RawJson>()
+// buildProxiesBody：装配 GET /proxies 响应体（{"proxies":{名字升序 → 代理对象}}）。
+// 单缓冲直写：旧写法每代理产一份 RawJson 文本再塞进 map，最后整体 Marshal
+// （= 600 次子串 + 一次整份重排 + 外层 map 排序）。这里按同样的次序（键升序、
+// 同一套 encodeString 转义）一次成型，见 json.SortKeysAsc / json.EncodeKey。
+public func buildProxiesBody(proxies: HashMap<String, constant.Proxy>): String {
+    let names = ArrayList<String>()
     for (name in proxies.keys()) {
-        let p = proxies.get(name).getOrThrow()
-        m.add(name, json.RawJson(String.fromUtf8(p.MarshalJSON())))
+        names.add(name)
     }
-    let out = HashMap<String, Any>()
-    out.add("proxies", m)
-    renderJSON(w, r, out)
+    let arr = names.toArray()
+    json.SortKeysAsc(arr)
+    let sb = StringBuilder()
+    sb.append("{\"proxies\":{")
+    var first = true
+    for (name in arr) {
+        if (!first) {
+            sb.append(",")
+        }
+        first = false
+        json.EncodeKey(sb, name)
+        sb.append(":")
+        let p = proxies.get(name).getOrThrow()
+        if (let Some(ap) <- (p as adapter.Proxy)) {
+            ap.WriteJSONInto(sb)
+        } else {
+            // 非 adapter.Proxy（测试替身等）：MarshalJSON 已是完整对象，原样透传
+            sb.append(String.fromUtf8(p.MarshalJSON()))
+        }
+    }
+    sb.append("}}")
+    return sb.toString()
+}
+
+func getProxies(w: ResponseWriter, r: Request): Unit {
+    renderJSONText(w, r, buildProxiesBody(tunnel.Proxies()))
 }
 
 func getProxy(w: ResponseWriter, r: Request): Unit {
@@ -68,6 +94,12 @@ func getProxy(w: ResponseWriter, r: Request): Unit {
 
 // renderProxyJSON：渲染单个代理（provider 嵌套路由复用）。
 func renderProxyJSON(proxy: constant.Proxy, w: ResponseWriter, r: Request): Unit {
+    if (let Some(ap) <- (proxy as adapter.Proxy)) {
+        let sb = StringBuilder()
+        ap.WriteJSONInto(sb)
+        renderJSONText(w, r, sb.toString())
+        return
+    }
     renderJSON(w, r, json.RawJson(String.fromUtf8(proxy.MarshalJSON())))
 }
 

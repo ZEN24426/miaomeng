@@ -14,6 +14,7 @@ import std.convert.*
 import std.sync.AtomicBool
 import std.time.DateTime
 
+import mihomo.adapter.outbound
 import mihomo.common.atomic
 import mihomo.common.context
 import mihomo.common.json
@@ -127,18 +128,22 @@ public class Proxy <: constant.Proxy {
         return last.Delay
     }
 
-    // MarshalJSON implements C.ProxyAdapter
-    public func MarshalJSON(): Array<Byte> {
-        let inner = adapterV.MarshalJSON()
-        // 直接改写解析出的 map（上游同语义：外层字段覆盖内层同名键），省一次全量搬迁
-        let parsed = json.Parse(String.fromUtf8(inner))
-        let mapping = if (let Some(m) <- (parsed as HashMap<String, Any>)) {
-            m
+    // WriteJSONInto：按 Marshal 的 map 规则把本代理对象追加进 sb（含花括号、键升序）。
+    // 旧实现先把内层适配器序列化成文本、再 json.Parse 回来补外层键、最后整体 Marshal：
+    // 一次 GET /proxies（600 代理）要为这趟文本往返付 600 次全文档解析 + 每代理 6~7 次整份拷贝。
+    public func WriteJSONInto(sb: StringBuilder): Unit {
+        let m = json.JsonMapping()
+        if (let Some(oa) <- (adapterV as outbound.ProxyAdapter)) {
+            oa.WriteMapping(m)
         } else {
-            HashMap<String, Any>()
+            // 非出站适配器（provider 组装、测试替身等）：保留文本解析兜底，语义不变
+            let parsed = json.Parse(String.fromUtf8(adapterV.MarshalJSON()))
+            if (let Some(mm) <- (parsed as HashMap<String, Any>)) {
+                m.PutAll(mm)
+            }
         }
 
-        mapping.add("history", delayHistoryToJson(history.Copy()))
+        m.Put("history", delayHistoryToJson(history.Copy()))
         let extraMap = HashMap<String, Any>()
         // 不经 ExtraDelayHistories()（额外一层 map + ProxyState 装箱）
         extra.Range({ k, v =>
@@ -148,23 +153,30 @@ public class Proxy <: constant.Proxy {
             extraMap.add(k, sm)
             return true
         })
-        mapping.add("extra", extraMap)
-        mapping.add("alive", alive.load())
-        mapping.add("name", Name())
-        mapping.add("udp", SupportUDP())
-        mapping.add("uot", SupportUOT())
+        m.Put("extra", extraMap)
+        m.Put("alive", alive.load())
+        m.Put("name", Name())
+        m.Put("udp", SupportUDP())
+        m.Put("uot", SupportUOT())
 
         let proxyInfo = ProxyInfo()
-        mapping.add("xudp", proxyInfo.XUDP)
-        mapping.add("tfo", proxyInfo.TFO)
-        mapping.add("mptcp", proxyInfo.MPTCP)
-        mapping.add("smux", proxyInfo.SMUX)
-        mapping.add("interface", proxyInfo.Interface)
-        mapping.add("routing-mark", proxyInfo.RoutingMark)
-        mapping.add("provider-name", proxyInfo.ProviderName)
-        mapping.add("dialer-proxy", proxyInfo.DialerProxy)
+        m.Put("xudp", proxyInfo.XUDP)
+        m.Put("tfo", proxyInfo.TFO)
+        m.Put("mptcp", proxyInfo.MPTCP)
+        m.Put("smux", proxyInfo.SMUX)
+        m.Put("interface", proxyInfo.Interface)
+        m.Put("routing-mark", proxyInfo.RoutingMark)
+        m.Put("provider-name", proxyInfo.ProviderName)
+        m.Put("dialer-proxy", proxyInfo.DialerProxy)
 
-        return json.Marshal(mapping).toArray()
+        m.WriteTo(sb)
+    }
+
+    // MarshalJSON implements C.ProxyAdapter
+    public func MarshalJSON(): Array<Byte> {
+        let sb = StringBuilder()
+        WriteJSONInto(sb)
+        return sb.toString().toArray()
     }
 
     // URLTest get the delay for the specified URL

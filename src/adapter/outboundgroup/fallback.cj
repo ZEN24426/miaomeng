@@ -93,23 +93,21 @@ public class Fallback <: GroupBase & ProxyGroup & SelectAble {
         return findAliveProxy(false).IsL3Protocol(metadata)
     }
 
-    // MarshalJSON implements C.ProxyAdapter
-    public override func MarshalJSON(): Array<Byte> {
+    // WriteMapping implements 控制面 JSON 快路径（覆写 Base：分组不输出 id 键）
+    public override func WriteMapping(m: json.JsonMapping): Unit {
         let all = ArrayList<String>()
         for (proxy in GetProxies(false)) {
             all.add(proxy.Name())
         }
-        let mapping = HashMap<String, Any>()
-        mapping.add("type", Type().toString())
-        mapping.add("now", Now())
-        mapping.add("all", all)
-        mapping.add("testUrl", testUrlV)
-        mapping.add("expectedStatus", expectedStatusV)
-        mapping.add("fixed", selectedV)
-        mapping.add("hidden", Hidden())
-        mapping.add("icon", Icon())
-        mapping.add("emptyFallback", EmptyFallback().getOrThrow().Name())
-        return json.Marshal(mapping).toArray()
+        m.Put("type", Type().toString())
+        m.Put("now", Now())
+        m.Put("all", all)
+        m.Put("testUrl", testUrlV)
+        m.Put("expectedStatus", expectedStatusV)
+        m.Put("fixed", selectedV)
+        m.Put("hidden", Hidden())
+        m.Put("icon", Icon())
+        m.Put("emptyFallback", EmptyFallback().getOrThrow().Name())
     }
 
     // Unwrap implements C.ProxyAdapter

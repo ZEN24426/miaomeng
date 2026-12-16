@@ -31,6 +31,12 @@ func renderJSON(w: ResponseWriter, r: Request, v: Any): Unit {
     w.WriteString(json.Marshal(v))
 }
 
+// renderJSONText：写已序列化好的 JSON 文本（与 renderJSON 同头同语义，省一次 Marshal）。
+func renderJSONText(w: ResponseWriter, r: Request, text: String): Unit {
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteString(text)
+}
+
 // renderNoContent：204 无内容。
 func renderNoContent(w: ResponseWriter, r: Request): Unit {
     w.WriteHeader(204)

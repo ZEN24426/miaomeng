@@ -59,8 +59,8 @@ public class Selector <: GroupBase & ProxyGroup & SelectAble {
         return selectedProxy(false).IsL3Protocol(metadata)
     }
 
-    // MarshalJSON implements C.ProxyAdapter
-    public override func MarshalJSON(): Array<Byte> {
+    // WriteMapping implements 控制面 JSON 快路径（覆写 Base：分组不输出 id 键）
+    public override func WriteMapping(m: json.JsonMapping): Unit {
         let all = ArrayList<String>()
         for (proxy in GetProxies(false)) {
             all.add(proxy.Name())
@@ -72,15 +72,13 @@ public class Selector <: GroupBase & ProxyGroup & SelectAble {
             url = ""
         }
 
-        let mapping = HashMap<String, Any>()
-        mapping.add("type", Type().toString())
-        mapping.add("now", Now())
-        mapping.add("all", all)
-        mapping.add("testUrl", url)
-        mapping.add("hidden", Hidden())
-        mapping.add("icon", Icon())
-        mapping.add("emptyFallback", EmptyFallback().getOrThrow().Name())
-        return json.Marshal(mapping).toArray()
+        m.Put("type", Type().toString())
+        m.Put("now", Now())
+        m.Put("all", all)
+        m.Put("testUrl", url)
+        m.Put("hidden", Hidden())
+        m.Put("icon", Icon())
+        m.Put("emptyFallback", EmptyFallback().getOrThrow().Name())
     }
 
     public func Now(): String {

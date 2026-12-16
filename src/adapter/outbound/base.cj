@@ -16,6 +16,7 @@ import std.collection.ArrayList
 
 import mihomo.common.buf
 import mihomo.common.context
+import mihomo.common.json
 import mihomo.common.json.Tag
 import mihomo.common.net
 import mihomo.common.netip
@@ -26,9 +27,12 @@ import mihomo.component.resolver
 import mihomo.constant
 
 // ProxyAdapter：出站适配器公共接口（对照 Go outbound.ProxyAdapter）。
+// WriteMapping：控制面 JSON 快路径，交出「本层键值」而不是序列化后的文本，
+// 让 adapter.Proxy 拼外层字段时无需把内层对象先 marshal 成文本再 parse 回来。
 public interface ProxyAdapter <: constant.ProxyAdapter {
     func DialOptions(): Array<dialer.DialOption>
     func ResolveUDP(ctx: context.Context, metadata: constant.Metadata): Option<Exception>
+    func WriteMapping(m: json.JsonMapping): Unit
 }
 
 public class BaseOption {
@@ -136,22 +140,19 @@ open public class Base <: ProxyAdapter {
         return false
     }
 
+    // WriteMapping implements 控制面 JSON 快路径（open：outboundgroup 分组覆写）。
+    // 只负责「本层的键」，由 adapter.Proxy 统一并入 history/alive/name 等外层键，
+    // 这样一次 GET /proxies 不必把内层对象先序列化成文本再解析回来。
+    open public func WriteMapping(m: json.JsonMapping): Unit {
+        m.Put("type", Type().toString())
+        m.Put("id", Id())
+    }
+
     // MarshalJSON implements C.ProxyAdapter（open：outboundgroup 分组覆写）
     open public func MarshalJSON(): Array<Byte> {
-        let mapping = ArrayList<(String, String)>()
-        mapping.add(("type", Type().toString()))
-        mapping.add(("id", Id()))
-        var out = "{"
-        var first = true
-        for ((k, v) in mapping) {
-            if (!first) {
-                out += ","
-            }
-            first = false
-            out += "\"${k}\":\"${v}\""
-        }
-        out += "}"
-        return out.toArray()
+        let m = json.JsonMapping()
+        WriteMapping(m)
+        return m.Bytes()
     }
 
     // Addr implements C.ProxyAdapter

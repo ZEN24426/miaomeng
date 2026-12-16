@@ -9,6 +9,7 @@ package mihomo.adapter.outbound
 import std.collection.ArrayList
 
 import mihomo.common.context
+import mihomo.common.json
 import mihomo.common.json.Tag
 import mihomo.common.net
 import mihomo.component.dialer
@@ -100,6 +101,11 @@ public class SingMux <: ProxyAdapter {
         let info = this.base.ProxyInfo()
         info.SMUX = true
         return info
+    }
+
+    // WriteMapping implements ProxyAdapter：包装器把本层键值直接转给内层（对齐 Go 内嵌 Base）
+    public func WriteMapping(m: json.JsonMapping): Unit {
+        this.base.WriteMapping(m)
     }
 
     public func MarshalJSON(): Array<Byte> {
