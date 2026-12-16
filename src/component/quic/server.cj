@@ -42,6 +42,7 @@ public interface QuicServerHandler {
 class SrvChunk {
     var offset: Int64 = -1          // -1 表示新数据（发送时分配）
     var data: Array<Byte>
+    var pos: Int64 = 0              // data 中已被抽干消费的字节数（批 164：替代整体切片重写）
     var fin: Bool = false
     var retransmit: Bool = false
 
@@ -92,6 +93,9 @@ class SrvStream {
     var consumed: Int64 = 0
     var maxSent: Int64 = 0
     var sendQueue: ArrayList<SrvChunk> = ArrayList<SrvChunk>()
+    // 队列里**尚未发出**的新数据字节数（重传分片不计，其流控额度在首次发送时已计入 sent）。
+    // WriteStream 用它做背压，见该函数注释。
+    var sendQueued: Int64 = 0
     var outstanding: HashMap<Int64, SrvOutRef> = HashMap<Int64, SrvOutRef>()
     var sendFin: Bool = false
     var sendOffset: Int64 = 0
@@ -409,6 +413,8 @@ public class QuicServerConn {
     private var appReadSecret: Array<Byte> = Array<Byte>(0, repeat: 0)
     private var appWriteSecret: Array<Byte> = Array<Byte>(0, repeat: 0)
     private var connSent: Int64 = 0
+    // 全连接范围内 sendQueued 的总和（连接级 MAX_DATA 额度也要给入队侧用上）。
+    private var connQueued: Int64 = 0
     private let sentRefs: HashMap<Int64, ArrayList<SrvSentRef>> = HashMap<Int64, ArrayList<SrvSentRef>>()
     private var connConsumed: Int64 = 0
     private var connMaxSent: Int64 = 0
@@ -1002,24 +1008,25 @@ public class QuicServerConn {
             while (st.sendQueue.size > 0) {
                 let entry = st.sendQueue[0]
                 let isNew = !entry.retransmit
+                let remain = Int64(entry.data.size) - entry.pos
                 var offset = entry.offset
-                var take = Int64(entry.data.size)
+                var take = remain
                 if (isNew) {
                     let budget = min(st.peerMax - st.sent, peerMaxData - connSent)
                     if (budget <= 0) {
                         break
                     }
                     offset = st.sendOffset
-                    take = min(budget, min(take, Int64(1100)))
+                    take = min(budget, min(remain, Int64(1100)))
                 } else {
-                    take = min(take, Int64(1100))
+                    take = min(remain, Int64(1100))
                 }
-                if (entry.data.size == 0 && !entry.fin) {
+                if (remain == 0 && !entry.fin) {
                     st.sendQueue.remove(at: 0)
                     continue
                 }
                 if (take <= 0 && !entry.fin) { break }
-                let chunk = if (take > 0) { entry.data[0..take] } else {
+                let chunk = if (take > 0) { entry.data[entry.pos..entry.pos + take] } else {
                     Array<Byte>(0, repeat: 0)
                 }
                 let fin = entry.fin
@@ -1040,7 +1047,7 @@ public class QuicServerConn {
                     st.sent += take
                     connSent += take
                     let keep = Array<Byte>(take, repeat: 0)
-                    for (i in 0..take) { keep[i] = entry.data[i] }
+                    for (i in 0..take) { keep[i] = entry.data[entry.pos + i] }
                     st.outstanding.add(offset, SrvOutRef(keep, fin))
                 }
                 if (fin) {
@@ -1048,10 +1055,18 @@ public class QuicServerConn {
                 }
                 refs.add(SrvSentRef(id, offset, take, fin))
                 any = true
-                if (take >= entry.data.size) {
+                if (take >= remain) {
                     st.sendQueue.remove(at: 0)
                 } else {
-                    st.sendQueue[0] = SrvChunk(entry.data[take..entry.data.size], fin: false)
+                    // 批 164：原先这里整体切一次剩余数组重新入队（16MB 窗口 × 每 1100B 一包
+                    // = 单次抽干复制上百 MB），改为推进游标；fin 必须延后到末片再打，
+                    // 否则中途分片会提前结束流。
+                    entry.pos += take
+                    entry.fin = false
+                }
+                if (isNew) {
+                    st.sendQueued -= take
+                    connQueued -= take
                 }
                 if (fin) { break }
             }
@@ -1238,46 +1253,107 @@ public class QuicServerConn {
         }
     }
 
+    // 应用写事件内联抽干本流（批 157 引入），终止条件：本流队列空 / 令牌耗尽
+    // (rateBlocked) / 拥塞窗口耗尽(cwndBlocked) / 流控预算未推进(connSent 不变 → 等 MAX_DATA/ACK)。
+    private func drainStream(st: SrvStream): Unit {
+        var wguard: Int64 = 0
+        while (wguard < 200000 && st.sendQueue.size > 0) {
+            let before = connSent
+            rateBlocked = false
+            cwndBlocked = false
+            sendPending(2, false)
+            wguard += 1
+            if (rateBlocked || cwndBlocked) { break }
+            if (connSent == before) { break }
+        }
+    }
+
+    // 额度耗尽时让出锁等抽干侧推进（Tick 线程需要同一把锁发包），每轮 2ms。
+    // 上限 15000 轮 = 连续 30s 零进度：超过即判定流停滞返回 false，由上层关会话——
+    // 阻塞而非无限入队才是上游 quic-go 的语义，返回 false 只是替代"永久阻塞"。
+    private let writeWaitRounds: Int64 = 15000
+
     public func WriteStream(id: Int64, data: Array<Byte>, fin: Bool): Bool {
         lock.lock()
-        try {
-            if (closed || appWrite.isNone()) { return false }
-            let st = streamState(id)
-            if (data.size > 0) {
-                let copy = Array<Byte>(data.size, repeat: 0)
-                for (i in 0..data.size) { copy[i] = data[i] }
-                st.sendQueue.add(SrvChunk(copy))
-            }
-            if (fin && !st.finQueued) {
-                st.sendFin = true
-                st.finQueued = true
-                st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
-            }
-            try {
-                // 批 157：应用写事件内联抽干本流，不再只发一帧就等下个 Tick
-                // （单包 ~1.1KB × Tick guard 造成 ~4.4MB/s 结构性上限）。
-                // 终止条件：本流队列空 / 令牌耗尽(rateBlocked) / 流控预算耗尽
-                // (connSent 未推进 → 等对端 MAX_DATA/ACK)。
-                var wguard: Int64 = 0
-                while (wguard < 200000 && st.sendQueue.size > 0) {
-                    let before = connSent
-                    rateBlocked = false
-                    cwndBlocked = false
-                    sendPending(2, false)
-                    wguard += 1
-                    if (rateBlocked || cwndBlocked) { break }
-                    if (connSent == before) { break }
+        if (closed || appWrite.isNone()) {
+            lock.unlock()
+            return false
+        }
+        let st = streamState(id)
+        // 批 164 背压：**入队**也必须受流控额度约束。原先只在抽干时算 budget，
+        // 慢链路下整份响应体都堆进 sendQueue，而 packStreams 又把已发包复制进
+        // outstanding 等 ACK —— 实测 128MB 下载让服务端峰值多吃 ~272MB（≈ 2× 载荷）。
+        var off: Int64 = 0
+        var rounds: Int64 = 0
+        var ok = true
+        while (off < data.size) {
+            let credit = min(st.peerMax - st.sent - st.sendQueued,
+                             peerMaxData - connSent - connQueued)
+            if (credit <= 0) {
+                lock.unlock()
+                sleep(Duration.millisecond * 2)
+                lock.lock()
+                rounds += 1
+                if (closed || appWrite.isNone() || rounds > writeWaitRounds) {
+                    ok = false
+                    break
                 }
-            } catch (e: Exception) {
+                continue
             }
-            return true
+            let take = min(credit, data.size - off)
+            let copy = Array<Byte>(take, repeat: 0)
+            for (i in 0..take) { copy[i] = data[off + i] }
+            st.sendQueue.add(SrvChunk(copy))
+            st.sendQueued += take
+            connQueued += take
+            off += take
+            // 有进展就重新计时：上限是"连续 30s 腾不出额度"，不是"这次写总共花了 30s"。
+            rounds = 0
+            try {
+                drainStream(st)
+            } catch (e: Exception) {
+                ok = false
+                break
+            }
+        }
+        if (ok && fin && !st.finQueued) {
+            st.sendFin = true
+            st.finQueued = true
+            st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
+            try {
+                drainStream(st)
+            } catch (e: Exception) {
+                ok = false
+            }
+        }
+        lock.unlock()
+        return ok
+    }
+
+    // public 仅为 verify 面 t_quicbp164.cj 的背压断言：入队侧受流控额度约束是行为契约，
+    // 不只是内部实现（否则慢链路下整份响应体会堆在 sendQueue，见 WriteStream 注释）。
+    public func SendQueuedBytes(id: Int64): Int64 {
+        lock.lock()
+        try {
+            if (let Some(st) <- streams.get(id)) {
+                return st.sendQueued
+            }
+            return 0
         } finally {
             lock.unlock()
         }
     }
 
-    public func CloseStream(id: Int64): Unit {
+    public func ConnQueuedBytes(): Int64 {
         lock.lock()
+        try {
+            return connQueued
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    public func CloseStream(id: Int64): Unit {        lock.lock()
         try {
             if (let Some(st) <- streams.get(id)) {
                 // 优雅关闭：已排队数据必须继续发送，不能丢弃（否则大文件/快速关流会截断）。
