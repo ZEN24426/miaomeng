@@ -130,22 +130,24 @@ public class Proxy <: constant.Proxy {
     // MarshalJSON implements C.ProxyAdapter
     public func MarshalJSON(): Array<Byte> {
         let inner = adapterV.MarshalJSON()
-        let mapping = HashMap<String, Any>()
+        // 直接改写解析出的 map（上游同语义：外层字段覆盖内层同名键），省一次全量搬迁
         let parsed = json.Parse(String.fromUtf8(inner))
-        if (let Some(m) <- (parsed as HashMap<String, Any>)) {
-            for ((k, v) in m) {
-                mapping.add(k, v)
-            }
+        let mapping = if (let Some(m) <- (parsed as HashMap<String, Any>)) {
+            m
+        } else {
+            HashMap<String, Any>()
         }
 
-        mapping.add("history", delayHistoryToJson(DelayHistory()))
+        mapping.add("history", delayHistoryToJson(history.Copy()))
         let extraMap = HashMap<String, Any>()
-        for ((k, st) in ExtraDelayHistories()) {
+        // 不经 ExtraDelayHistories()（额外一层 map + ProxyState 装箱）
+        extra.Range({ k, v =>
             let sm = HashMap<String, Any>()
-            sm.add("alive", st.Alive)
-            sm.add("history", delayHistoryToJson(st.History))
+            sm.add("alive", v.alive.load())
+            sm.add("history", delayHistoryToJson(v.history.Copy()))
             extraMap.add(k, sm)
-        }
+            return true
+        })
         mapping.add("extra", extraMap)
         mapping.add("alive", alive.load())
         mapping.add("name", Name())

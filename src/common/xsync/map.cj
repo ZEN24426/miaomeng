@@ -171,6 +171,11 @@ public class Map<K, V> where K <: Hashable & Equatable<K> {
         for (i in 0..16) {
             let s = shards[i]
             s.mu.lock()
+            if (s.m.size == 0) {
+                // 空分片直接跳过：16 次「加锁 + 建 ArrayList」是代理渲染的主要空转
+                s.mu.unlock()
+                continue
+            }
             let entries = ArrayList<(K, V)>()
             let it = s.m.iterator()
             var goOn = true

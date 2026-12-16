@@ -12,6 +12,7 @@ package mihomo.hub.route
 //   TLS（certificate/private-key）与 Unix socket 控制器均已支持。
 
 import std.collection.ArrayList
+import std.sync.Mutex
 import std.collection.HashMap
 
 import mihomo.adapter.inbound
@@ -489,9 +490,34 @@ func startAll(cfg: Config): Unit {
     }
 }
 
+// 路由表缓存：上游在 newServer() 里一次性装配 chi 路由并交给 http.Server，
+// 此前本端口每个请求都重建整棵树（16 个子路由 + 全部 mount + 中间件），实测 ~28us/请求。
+// 失效条件：装配输入（debug/secret/doh/cors/uiPath/embedMode/外部注册表）任一变化。
+let routerMux = Mutex()
+var routerCache: Option<Router> = None
+var routerCacheKey = ""
+
+func routerCacheKeyOf(cfg: Config): String {
+    let sb = StringBuilder()
+    sb.append("${cfg.IsDebug}|${cfg.Secret}|${cfg.DohServer}|${cfg.Cors.AllowPrivateNetwork}|${uiPath}|${embedMode}|${externalRouters.size}|")
+    for (o in cfg.Cors.AllowOrigins) {
+        sb.append(o)
+        sb.append(",")
+    }
+    return sb.toString()
+}
+
 func newRouterFor(cfg: Config): Handler {
     return { w: ResponseWriter, req: Request =>
-        router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors).ServeHTTP(req, w)
+        let key = routerCacheKeyOf(cfg)
+        routerMux.lock()
+        if (routerCache.isNone() || routerCacheKey != key) {
+            routerCache = Some(router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors))
+            routerCacheKey = key
+        }
+        let rt = routerCache.getOrThrow()
+        routerMux.unlock()
+        rt.ServeHTTP(req, w)
     }
 }
 

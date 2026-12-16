@@ -9,9 +9,11 @@ package mihomo.common.json
 
 import std.collection.ArrayList
 import std.collection.HashMap
+import std.collection.HashSet
 import std.convert.*
 import std.reflect.{TypeInfo, ClassTypeInfo}
 import std.sort.sort
+
 import std.core.StringBuilder
 
 public func Marshal(v: Any): String {
@@ -29,68 +31,33 @@ public func MarshalNoEscapeHTML(v: Any): String {
 // ===== 动态值序列化（Parse 产出的动态树 + 任意类实例） =====
 
 func marshalValue(v: Any, sb: StringBuilder, esc: Bool): Unit {
-    if (v is JsonNull) {
-        sb.append("null")
+    // 单一 checked-cast（旧写法 is + as 每值查两次）+ 按实际负载频次排序：
+    // 这些 API 响应里 String / Int64 / Bool / map / list 占绝大多数，原先 String 排在第 13 位。
+    if (let Some(x) <- (v as String)) {
+        encodeString(sb, x, esc)
         return
     }
-    if (v is RawJson) {
-        sb.append((v as RawJson).getOrThrow().raw)
+    if (let Some(x) <- (v as Int64)) {
+        sb.append("${x}")
         return
     }
-    if (v is Bool) {
-        sb.append(if ((v as Bool).getOrThrow()) {
+    if (let Some(x) <- (v as Bool)) {
+        sb.append(if (x) {
             "true"
         } else {
             "false"
         })
         return
     }
-    if (v is Int64) {
-        sb.append("${(v as Int64).getOrThrow()}")
+    if (let Some(m) <- (v as HashMap<String, Any>)) {
+        sb.append("{")
+        if (m.size > 0) {
+            marshalPairs(sortedAnyPairs(m), sb, esc)
+        }
+        sb.append("}")
         return
     }
-    if (v is Int32) {
-        sb.append("${(v as Int32).getOrThrow()}")
-        return
-    }
-    if (v is Int16) {
-        sb.append("${(v as Int16).getOrThrow()}")
-        return
-    }
-    if (v is Int8) {
-        sb.append("${(v as Int8).getOrThrow()}")
-        return
-    }
-    if (v is UInt64) {
-        sb.append("${(v as UInt64).getOrThrow()}")
-        return
-    }
-    if (v is UInt32) {
-        sb.append("${(v as UInt32).getOrThrow()}")
-        return
-    }
-    if (v is UInt16) {
-        sb.append("${(v as UInt16).getOrThrow()}")
-        return
-    }
-    if (v is UInt8) {
-        sb.append("${(v as UInt8).getOrThrow()}")
-        return
-    }
-    if (v is Float64) {
-        sb.append(formatFloatJSON((v as Float64).getOrThrow()))
-        return
-    }
-    if (v is Float32) {
-        sb.append(formatFloatJSON32((v as Float32).getOrThrow()))
-        return
-    }
-    if (v is String) {
-        encodeString(sb, (v as String).getOrThrow(), esc)
-        return
-    }
-    if (v is ArrayList<Any>) {
-        let arr = (v as ArrayList<Any>).getOrThrow()
+    if (let Some(arr) <- (v as ArrayList<Any>)) {
         sb.append("[")
         var i: Int64 = 0
         while (i < arr.size) {
@@ -103,27 +70,90 @@ func marshalValue(v: Any, sb: StringBuilder, esc: Bool): Unit {
         sb.append("]")
         return
     }
-    if (v is HashMap<String, Any>) {
-        let m = (v as HashMap<String, Any>).getOrThrow()
-        let keys = Array<String>(m.size, repeat: "")
-        var i: Int64 = 0
-        for (k in m.keys()) {
-            keys[i] = k
-            i += 1
-        }
-        sort(keys)
-        sb.append("{")
-        i = 0
-        while (i < keys.size) {
-            if (i > 0) {
-                sb.append(",")
-            }
-            encodeString(sb, keys[i], esc)
-            sb.append(":")
-            marshalValue((m.get(keys[i])).getOrThrow(), sb, esc)
-            i += 1
-        }
-        sb.append("}")
+    if (let Some(x) <- (v as RawJson)) {
+        sb.append(x.raw)
+        return
+    }
+    if (v is JsonNull) {
+        sb.append("null")
+        return
+    }
+    if (let Some(x) <- (v as Float64)) {
+        sb.append(formatFloatJSON(x))
+        return
+    }
+    if (let Some(x) <- (v as Int32)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as Int16)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as Int8)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as UInt64)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as UInt32)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as UInt16)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as UInt8)) {
+        sb.append("${x}")
+        return
+    }
+    if (let Some(x) <- (v as Float32)) {
+        sb.append(formatFloatJSON32(x))
+        return
+    }
+    // 具体元素类型集合快路：泛型实参不同则 is 不命中上面的 canonical 分支，
+    // 若直接落到下方 marshalTyped 要付 ~13us/次的反射建表/取值开销（GET /configs 实测占 marshal 7 成）。
+    if (v is ArrayList<String>) {
+        marshalRawList((v as ArrayList<String>).getOrThrow(), sb, esc)
+        return
+    }
+    if (v is ArrayList<Int64>) {
+        let arr = (v as ArrayList<Int64>).getOrThrow()
+        marshalNumList(arr.size, { x => "${arr[x]}" }, sb)
+        return
+    }
+    if (v is ArrayList<UInt32>) {
+        let arr = (v as ArrayList<UInt32>).getOrThrow()
+        marshalNumList(arr.size, { x => "${arr[x]}" }, sb)
+        return
+    }
+    if (v is ArrayList<UInt64>) {
+        let arr = (v as ArrayList<UInt64>).getOrThrow()
+        marshalNumList(arr.size, { x => "${arr[x]}" }, sb)
+        return
+    }
+    if (v is ArrayList<Int32>) {
+        let arr = (v as ArrayList<Int32>).getOrThrow()
+        marshalNumList(arr.size, { x => "${arr[x]}" }, sb)
+        return
+    }
+    if (v is ArrayList<Bool>) {
+        marshalBoolList((v as ArrayList<Bool>).getOrThrow(), sb)
+        return
+    }
+    if (v is HashMap<String, String>) {
+        marshalRawMap((v as HashMap<String, String>).getOrThrow(), sb, esc)
+        return
+    }
+    if (v is HashMap<String, RawJson>) {
+        marshalRawMap((v as HashMap<String, RawJson>).getOrThrow(), sb, esc)
+        return
+    }
+    if (v is HashSet<String>) {
+        marshalRawSet((v as HashSet<String>).getOrThrow(), sb, esc)
         return
     }
     // typed 集合兜底：is 检查对泛型实参严格（ArrayList<String> is ArrayList<Any> == false），
@@ -151,6 +181,111 @@ func marshalValue(v: Any, sb: StringBuilder, esc: Bool): Unit {
         return
     }
     throw IllegalArgumentException("json: unsupported type: ${ti.qualifiedName}")
+}
+
+// ===== 具体类型集合快路（输出与 marshalTyped 反射路径逐字节一致） =====
+
+func marshalRawList(arr: ArrayList<String>, sb: StringBuilder, esc: Bool): Unit {
+    sb.append("[")
+    var i: Int64 = 0
+    while (i < arr.size) {
+        if (i > 0) {
+            sb.append(",")
+        }
+        encodeString(sb, arr[i], esc)
+        i += 1
+    }
+    sb.append("]")
+}
+
+func marshalRawSet(set: HashSet<String>, sb: StringBuilder, esc: Bool): Unit {
+    sb.append("[")
+    var first = true
+    for (s in set) {
+        if (!first) {
+            sb.append(",")
+        }
+        first = false
+        encodeString(sb, s, esc)
+    }
+    sb.append("]")
+}
+
+func marshalNumList(size: Int64, at: (Int64) -> String, sb: StringBuilder): Unit {
+    sb.append("[")
+    var i: Int64 = 0
+    while (i < size) {
+        if (i > 0) {
+            sb.append(",")
+        }
+        sb.append(at(i))
+        i += 1
+    }
+    sb.append("]")
+}
+
+func marshalBoolList(arr: ArrayList<Bool>, sb: StringBuilder): Unit {
+    sb.append("[")
+    var i: Int64 = 0
+    while (i < arr.size) {
+        if (i > 0) {
+            sb.append(",")
+        }
+        sb.append(if (arr[i]) {
+            "true"
+        } else {
+            "false"
+        })
+        i += 1
+    }
+    sb.append("]")
+}
+
+func marshalRawMap<V>(m: HashMap<String, V>, sb: StringBuilder, esc: Bool): Unit {
+    sb.append("{")
+    if (m.size > 0) {
+        marshalPairs(sortedAnyPairs(m), sb, esc)
+    }
+    sb.append("}")
+}
+
+// jsonPairLess：按键升序（对齐 Go map 序列化排序）。
+func jsonPairLess(a: (String, Any), b: (String, Any)): Ordering {
+    let (ak, _) = a
+    let (bk, _) = b
+    if (ak < bk) {
+        return Ordering.LT
+    }
+    if (ak > bk) {
+        return Ordering.GT
+    }
+    return Ordering.EQ
+}
+
+// sortedAnyPairs：单次遍历取 (key, value) 后排序。
+// 旧写法 m.keys() 填数组 + 每键 m.get() 二次哈希，实测 37 键 24.8us；此路 17.8us。
+func sortedAnyPairs<V>(m: HashMap<String, V>): Array<(String, Any)> {
+    let items = ArrayList<(String, Any)>()
+    for ((k, val) in m) {
+        items.add((k, val))
+    }
+    let arr = items.toArray()
+    sort(arr, by: jsonPairLess)
+    return arr
+}
+
+func marshalPairs(items: Array<(String, Any)>, sb: StringBuilder, esc: Bool): Unit {
+    var i: Int64 = 0
+    while (i < items.size) {
+        if (i > 0) {
+            sb.append(",")
+        }
+        let (k, val) = items[i]
+        encodeString(sb, k, esc)
+        sb.append(":")
+        marshalValue(val, sb, esc)
+        i += 1
+    }
 }
 
 // ===== 类字段序列化（@Tag 注解驱动） =====
@@ -448,6 +583,23 @@ func isEmptyValue(v: Any, ti: TypeInfo): Bool {
 // ===== 字符串转义（对齐 Go encoding/json） =====
 
 func encodeString(sb: StringBuilder, s: String, esc: Bool): Unit {
+    // 快路：可见 ASCII 且无需转义时整串直写（避免 toRuneArray 分配 + 逐 rune 分派）。
+    var clean = true
+    for (c in s) {
+        let u = UInt32(c)
+        // 0x22 "  0x5C \  0x3C <  0x3E >  0x26 &
+        if (u < 0x20 || u > 0x7E || u == 0x22 || u == 0x5C ||
+                (esc && (u == 0x3C || u == 0x3E || u == 0x26))) {
+            clean = false
+            break
+        }
+    }
+    if (clean) {
+        sb.append("\"")
+        sb.append(s)
+        sb.append("\"")
+        return
+    }
     sb.append("\"")
     let r = s.toRuneArray()
     var i: Int64 = 0

@@ -4,6 +4,8 @@ package mihomo.listener.http
 // 差异（无 http 栈 [-]）：
 //   - 明文请求：keep-alive 循环（逐请求 dial+Pipe 走 tunnel）；按 Content-Length/
 //     chunked/EOF 三种 body 分帧转发请求与响应；redirect 由客户端自行处理（raw 中继）；
+//     连接复用判定同上游（proxy.go:52）——只看 Proxy-Connection: keep-alive，其余回完即关；
+//     响应头原样中继（上游由 net/http 重新分帧并按字母序写出，顺序/Connection 取值有差异）；
 //   - websocket/upgrade（upgrade.go）[-]，按普通明文请求中继；
 //   - 认证（Basic）/CONNECT hijack 语义与上游一致。
 
@@ -137,8 +139,8 @@ public func HandleConn(c: net.Conn, tunnel: constant.Tunnel, store: Option<auth.
         return
     }
 
-    removeHopByHopHeaders(request.Header)
-    removeExtraHTTPHostPort(request)
+    // 注意：Connection/Proxy-Connection 必须留给 handlePlainHTTP 自行判定后再剥，
+    // 提前剥掉会让首个请求的客户端复用意图丢失（实测挂到超时）。
 
     match (parseAddrWithDefaultPort(request.Host, "80")) {
         case Some(target) =>
@@ -394,17 +396,9 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
                 -1
             }
         }
-        let proxyConn = request.Header.Get("Proxy-Connection")
-        let plainConn = request.Header.Get("Connection")
-        var kaHdr = plainConn
-        if (proxyConn != "") {
-            kaHdr = proxyConn
-        }
-        let clientKA = if (request.ProtoMinor >= 1) {
-            !(kaHdr.toAsciiLower().contains("close"))
-        } else {
-            kaHdr.toAsciiLower().contains("keep-alive")
-        }
+        // 对齐上游 proxy.go:52：明文转发仅在 Proxy-Connection: keep-alive 时复用连接，
+        // 其余一律回完即关（客户端多为“读到 EOF 为止”的实现，挂着不等）。
+        let clientKA = request.Header.Get("Proxy-Connection").trimAscii().toAsciiLower() == "keep-alive"
 
         removeHopByHopHeaders(request.Header)
         removeExtraHTTPHostPort(request)
@@ -416,40 +410,28 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
         }
         let target = targetOpt.getOrThrow()
 
-        let head = ArrayList<Byte>()
-        let requestLine = "${request.Method} ${originForm(request.URI)} ${request.Proto}\r\n"
-        for (b in requestLine.toArray()) {
-            head.add(b)
-        }
-        let hostLine = "Host: ${request.Host}\r\n"
-        for (b in hostLine.toArray()) {
-            head.add(b)
-        }
+        let hs = StringBuilder()
+        hs.append("${request.Method} ${originForm(request.URI)} ${request.Proto}\r\n")
+        hs.append("Host: ${request.Host}\r\n")
         for ((n, v) in request.Header.All()) {
             if (n.toAsciiLower() == "host") {
                 continue
             }
-            let line = "${n}: ${v}\r\n"
-            for (b in line.toArray()) {
-                head.add(b)
-            }
+            hs.append("${n}: ${v}\r\n")
         }
         if (reqTE) {
-            for (b in "Transfer-Encoding: chunked\r\n".toArray()) {
-                head.add(b)
-            }
+            hs.append("Transfer-Encoding: chunked\r\n")
         }
-        let connHdr = if (clientKA) { "Connection: keep-alive\r\n\r\n" } else { "Connection: close\r\n\r\n" }
-        for (b in connHdr.toArray()) {
-            head.add(b)
-        }
+        hs.append(if (clientKA) { "\r\n" } else { "Connection: close\r\n\r\n" })
+        let headBytes = hs.toString().toArray()
 
         let (left, right) = net.Pipe()
+        // 响应侧带缓冲：上游头是逐字节 io.ReadFull 读的，pipe 上每字节一次交接
+        let lbr = net.BufferedReader(left, 8192)
         let (nc, metadata) = inbound.NewHTTP(target, conn, right, additions)
         spawn {
             tunnel.HandleTCPConn(nc, metadata)
         }
-        let headBytes = head.toArray()
         let (_, hwe) = left.Write(headBytes, 0, headBytes.size)
         if (hwe.isSome()) {
             left.Close()
@@ -470,7 +452,7 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
         }
 
         // 响应头 + body
-        let (rhOpt, rhe) = readResponseHead(left, conn)
+        let (rhOpt, rhe) = readResponseHead(lbr, conn)
         if (rhe.isSome()) {
             left.Close()
             conn.Close()
@@ -487,14 +469,14 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
         var noBody = request.Method == "HEAD" || rh.status == 204 || rh.status == 304
         if (rh.status == 101) {
             // upgrade：后续字节原样中继直至关闭
-            let _ = net.Copy(conn, left)
+            let _ = net.Copy(conn, lbr)
             left.Close()
             conn.Close()
             return
         }
         if (!noBody) {
             if (rh.chunked) {
-                let ce = copyChunkedRaw(conn, left)
+                let ce = copyChunkedRaw(conn, lbr)
                 if (ce.isSome()) {
                     left.Close()
                     conn.Close()
@@ -502,7 +484,7 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
                 }
             } else if (rh.contentLength >= 0) {
                 if (rh.contentLength > 0) {
-                    let ce = copyExact(conn, left, rh.contentLength)
+                    let ce = copyExact(conn, lbr, rh.contentLength)
                     if (ce.isSome()) {
                         left.Close()
                         conn.Close()
@@ -512,7 +494,7 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
             } else {
                 // 无长度：EOF 界定，不可复用
                 serverKA = false
-                let _ = net.Copy(conn, left)
+                let _ = net.Copy(conn, lbr)
             }
         }
         left.Close()
