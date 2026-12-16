@@ -82,12 +82,12 @@ private func readLength(c: Cursor): (UInt64, Array<UInt8>, Option<Exception>) {
                         return (0, bytes.toArray(), Some(ErrInvalidGeodataVarintLength()))
                     }
                     var n = UInt64(0)
-                    var i = bytes.size - 1
+                    var i: Int64 = 0
                     var shift = UInt64(0)
-                    while (i >= 0) {
+                    while (i < bytes.size) {
                         n |= UInt64(bytes[i] & 0x7F) << shift
                         shift += UInt64(7)
-                        i -= 1
+                        i += 1
                     }
                     return (n, bytes.toArray(), None)
                 }
