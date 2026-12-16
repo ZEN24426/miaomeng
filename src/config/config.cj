@@ -6,7 +6,8 @@ package mihomo.config
 //    访问路径为 general.Inbound.Tun（上游 general.Tun）。
 // 2. parseProxies 已回补（二十一批，adapter/provider/outboundgroup 组件就绪）；
 //    parseListeners 仍依赖 listener 组件（未移植 [-]），直接抛异常。
-// 3. temporaryUpdateGeneral 为上游 go:linkname hack（geodata 预热），跳过。
+// 3. temporaryUpdateGeneral 为上游 go:linkname hack，此处直接内联（批 158：
+//    仅 geodata 7 全局，parse 结束后回滚；UA/ETag 临时项仍未复刻）。
 // 4. dns.ParseNameServer wireguard init hook 跳过（wireguard 未移植）。
 // 5. 各子解析器失败抛 IllegalArgumentException；顶层 Parse/ParseRawConfig 捕获
 //    转为 (Option<Config>, Option<Exception>)。
@@ -307,52 +308,77 @@ func parseRawConfigInternal(rawCfg: RawConfig): Config {
     let general = parseGeneral(rawCfg)
     config.General = general
 
-    // 上游 temporaryUpdateGeneral（go:linkname hack，geodata 预热后回滚）跳过：
-    // 解析期 General 临时生效依赖 tunnel/hub 执行器（未移植 [-]）。
+    // 上游 temporaryUpdateGeneral 的 geodata 面（config.go:637-642，go:linkname hack）：
+    // 解析期 parseRules/parseRuleProviders 对 geodata 的加载/下载依赖这些值；
+    // 缺了这段时 InitGeoIP 拿到空 url 直接失败（geo 缺失 + 无网络 = 订阅整体不可用）。
+    // 解析结束回滚，正式生效仍由 executor.updateGeneral 负责。
+    let oldGeodataMode = geodata.GeodataMode()
+    let oldLoader = geodata.LoaderName()
+    let oldMatcher = geodata.SiteMatcherName()
+    let oldGeoIpUrl = geodata.GeoIpUrl()
+    let oldGeoSiteUrl = geodata.GeoSiteUrl()
+    let oldMmdbUrl = geodata.MmdbUrl()
+    let oldAsnUrl = geodata.ASNUrl()
+    geodata.SetGeodataMode(general.GeodataMode)
+    geodata.SetLoader(general.GeodataLoader)
+    geodata.SetSiteMatcher(general.GeositeMatcher)
+    geodata.SetGeoIpUrl(general.GeoXUrl.GeoIp)
+    geodata.SetGeoSiteUrl(general.GeoXUrl.GeoSite)
+    geodata.SetMmdbUrl(general.GeoXUrl.Mmdb)
+    geodata.SetASNUrl(general.GeoXUrl.ASN)
+    try {
+        config.Controller = parseController(rawCfg)
+        config.Experimental = parseExperimental(rawCfg)
+        config.IPTables = parseIPTables(rawCfg)
+        config.NTP = parseNTP(rawCfg)
+        config.Profile = parseProfile(rawCfg)
+        config.TLS = parseTLS(rawCfg)
 
-    config.Controller = parseController(rawCfg)
-    config.Experimental = parseExperimental(rawCfg)
-    config.IPTables = parseIPTables(rawCfg)
-    config.NTP = parseNTP(rawCfg)
-    config.Profile = parseProfile(rawCfg)
-    config.TLS = parseTLS(rawCfg)
+        let (proxies, providers) = parseProxies(rawCfg)
+        config.Proxies = proxies
+        config.Providers = providers
 
-    let (proxies, providers) = parseProxies(rawCfg)
-    config.Proxies = proxies
-    config.Providers = providers
+        config.Listeners = parseListeners(rawCfg)
 
-    config.Listeners = parseListeners(rawCfg)
+        log.Infoln("Geodata Loader mode: ${geodata.LoaderName()}")
+        log.Infoln("Geosite Matcher implementation: ${geodata.SiteMatcherName()}")
+        config.RuleProviders = parseRuleProviders(rawCfg)
 
-    log.Infoln("Geodata Loader mode: ${geodata.LoaderName()}")
-    log.Infoln("Geosite Matcher implementation: ${geodata.SiteMatcherName()}")
-    config.RuleProviders = parseRuleProviders(rawCfg)
+        config.SubRules = parseSubRules(rawCfg, proxies, config.RuleProviders)
+        config.Rules = parseRules(rawCfg.Rule, proxies, config.RuleProviders, config.SubRules, "rules")
 
-    config.SubRules = parseSubRules(rawCfg, proxies, config.RuleProviders)
-    config.Rules = parseRules(rawCfg.Rule, proxies, config.RuleProviders, config.SubRules, "rules")
+        config.Hosts = parseHosts(rawCfg)
 
-    config.Hosts = parseHosts(rawCfg)
+        parseIPV6(rawCfg) // must before DNS and Tun
 
-    parseIPV6(rawCfg) // must before DNS and Tun
+        let dnsCfg = parseDNS(rawCfg, config.RuleProviders)
+        config.DNS = dnsCfg
 
-    let dnsCfg = parseDNS(rawCfg, config.RuleProviders)
-    config.DNS = dnsCfg
+        parseTun(rawCfg.Tun, dnsCfg, config.General)
+        parseTuicServer(rawCfg.TuicServer, config.General)
 
-    parseTun(rawCfg.Tun, dnsCfg, config.General)
-    parseTuicServer(rawCfg.TuicServer, config.General)
+        config.Users = parseAuthentication(rawCfg.Authentication)
 
-    config.Users = parseAuthentication(rawCfg.Authentication)
-
-    config.Tunnels = rawCfg.Tunnels.toArray()
-    // verify tunnels
-    for (t in config.Tunnels) {
-        if (t.Proxy.size > 0) {
-            if (!config.Proxies.contains(t.Proxy)) {
-                throw IllegalArgumentException("tunnel proxy ${t.Proxy} not found")
+        config.Tunnels = rawCfg.Tunnels.toArray()
+        // verify tunnels
+        for (t in config.Tunnels) {
+            if (t.Proxy.size > 0) {
+                if (!config.Proxies.contains(t.Proxy)) {
+                    throw IllegalArgumentException("tunnel proxy ${t.Proxy} not found")
+                }
             }
         }
-    }
 
-    config.Sniffer = parseSniffer(rawCfg.Sniffer, config.RuleProviders)
+        config.Sniffer = parseSniffer(rawCfg.Sniffer, config.RuleProviders)
+    } finally {
+        geodata.SetGeodataMode(oldGeodataMode)
+        geodata.SetLoader(oldLoader)
+        geodata.SetSiteMatcher(oldMatcher)
+        geodata.SetGeoIpUrl(oldGeoIpUrl)
+        geodata.SetGeoSiteUrl(oldGeoSiteUrl)
+        geodata.SetMmdbUrl(oldMmdbUrl)
+        geodata.SetASNUrl(oldAsnUrl)
+    }
 
     let elapsedMs = (DateTime.now() - startTime).toMilliseconds()
     log.Infoln("Initial configuration complete, total time: ${elapsedMs}ms") // Segment finished in xxm
@@ -763,7 +789,15 @@ public func parseRules(rulesConfig: ArrayList<String>, proxies: HashMap<String, 
                     "${format}[${idx}] [${line}] error: sub-rule [${target}] not found")
             }
         }
-        var parsed = R.ParseRule(tp, payload, target, params, subRules)
+        // 上游 NewRule 失败同样走 rules[i] [line] error: 包装（oracle：
+        // "rules[0] [GEOIP,CN,p1] error: can't download GeoIP.dat: ..."）
+        var parsed: constant.Rule
+        try {
+            parsed = R.ParseRule(tp, payload, target, params, subRules)
+        } catch (e: Exception) {
+            throw IllegalArgumentException(
+                "${format}[${idx}] [${line}] error: ${e.message}")
+        }
         for (name in parsed.ProviderNames()) {
             if (!ruleProviders.contains(name)) {
                 throw IllegalArgumentException(
