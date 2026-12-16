@@ -15,6 +15,12 @@ public func UnmarshalOrdered(text: String): Any {
     return YParser(text, ordered: true).parse()
 }
 
+// UnmarshalOrderedWithPos：与 UnmarshalOrdered 同一次解析，额外返回位置树根，
+// 供 config 解码按上游 yaml.v3 语义产出带行号/tag 的类型错文案。
+public func UnmarshalOrderedWithPos(text: String): (Any, YPos) {
+    return YParser(text, ordered: true).parseWithPos()
+}
+
 public func UnmarshalMap(text: String): HashMap<String, Any> {
     let v = YParser(text).parse()
     if (v is HashMap<String, Any>) {
@@ -66,6 +72,11 @@ class YParser {
     var pos: Int64 = 0
     let anchors: HashMap<String, Any> = HashMap<String, Any>()
     let ordered: Bool
+    // 位置树通道：每个产出值的函数在返回前把该节点写进 lastNode，调用方随即取用
+    // （不改各函数的返回类型，避免波及既有 6 个消费方）。锚点名 → 节点另存一份，
+    // 别名按上游 d.alias 的语义复用锚点节点。
+    var lastNode: YPos = YPos(line: 0, tag: NULL_TAG)
+    let anchorNodes: HashMap<String, YPos> = HashMap<String, YPos>()
 
     public init(text: String, ordered!: Bool = false) {
         this.ordered = ordered
@@ -175,8 +186,21 @@ class YParser {
     }
 
     public func parse(): Any {
+        let v = parseDoc()
+        return v
+    }
+
+    // parseWithPos：解析首个文档并同时返回位置树根（上游 yaml.Unmarshal 同样只解码
+    // 第一个 document，行号按整个字节流连续计数）。空文档返回 !!null 根节点。
+    public func parseWithPos(): (Any, YPos) {
+        let v = parseDoc()
+        return (v, lastNode)
+    }
+
+    private func parseDoc(): Any {
         skipEmpty()
         if (pos >= lines.size) {
+            lastNode = YPos(line: 1, tag: NULL_TAG)
             return JsonNull()
         }
         let first = lines[pos]
@@ -184,6 +208,7 @@ class YParser {
             pos += 1
         }
         if (pos >= lines.size) {
+            lastNode = YPos(line: first.no, tag: NULL_TAG)
             return JsonNull()
         }
         return parseNode(0)
@@ -207,10 +232,12 @@ class YParser {
     private func parseNode(minIndent: Int64): Any {
         skipEmpty()
         if (pos >= lines.size) {
+            lastNode = YPos(line: 0, tag: NULL_TAG)
             return JsonNull()
         }
         let ln = lines[pos]
         if (ln.indent < minIndent) {
+            lastNode = YPos(line: ln.no, tag: NULL_TAG)
             return JsonNull()
         }
         if (isSeqEntry(ln.content)) {
@@ -220,12 +247,15 @@ class YParser {
             return parseMap(ln.indent)
         }
         pos += 1
-        return parseFlowOrScalar(ln.content)
+        return parseFlowOrScalar(ln.content, ln.no)
     }
 
-    private func parseBlockAfterKey(keyIndent: Int64): Any {
+    // parseBlockAfterKey：键后无行内值时取块值；空值按上游语义产 !!null 节点，
+    // 行号取键行（start_mark 落在冒号后的空标量位置）。
+    private func parseBlockAfterKey(keyIndent: Int64, keyLine: Int64): Any {
         skipEmpty()
         if (pos >= lines.size) {
+            lastNode = YPos(line: keyLine, tag: NULL_TAG)
             return JsonNull()
         }
         let ln = lines[pos]
@@ -235,11 +265,15 @@ class YParser {
         if (ln.indent == keyIndent && isSeqEntry(ln.content)) {
             return parseSeq(ln.indent)
         }
+        lastNode = YPos(line: keyLine, tag: NULL_TAG)
         return JsonNull()
     }
 
+    // 块序列节点行号 = 第一个 '-' 所在行（上游 BLOCK_SEQUENCE_START 的 start_mark
+    // 由 roll_indent 打在首个 '-' 处，不是键行）。
     private func parseSeq(indent: Int64): ArrayList<Any> {
         let arr = ArrayList<Any>()
+        let sn = YPos(line: lines[pos].no, tag: SEQ_TAG)
         while (true) {
             skipEmpty()
             if (pos >= lines.size) {
@@ -250,14 +284,16 @@ class YParser {
                 break
             }
             pos += 1
-            processSeqEntry(ln.content, indent, arr)
+            processSeqEntry(ln.content, indent, arr, sn, ln.no)
         }
+        lastNode = sn
         return arr
     }
 
-    private func parseSeqFrom(firstCol: Int64, firstContent: String): ArrayList<Any> {
+    private func parseSeqFrom(firstCol: Int64, firstContent: String, lineNo: Int64): ArrayList<Any> {
         let arr = ArrayList<Any>()
-        processSeqEntry(firstContent, firstCol, arr)
+        let sn = YPos(line: lineNo, tag: SEQ_TAG)
+        processSeqEntry(firstContent, firstCol, arr, sn, lineNo)
         while (true) {
             skipEmpty()
             if (pos >= lines.size) {
@@ -268,12 +304,14 @@ class YParser {
                 break
             }
             pos += 1
-            processSeqEntry(ln.content, firstCol, arr)
+            processSeqEntry(ln.content, firstCol, arr, sn, ln.no)
         }
+        lastNode = sn
         return arr
     }
 
-    private func processSeqEntry(content: String, indent: Int64, arr: ArrayList<Any>): Unit {
+    private func processSeqEntry(content: String, indent: Int64, arr: ArrayList<Any>,
+            sn: YPos, lineNo: Int64): Unit {
         let after = subRuneStr(content, 1, content.size)
         let trimmedAfter = trimW(after)
         if (trimmedAfter == "" || trimmedAfter.startsWith("#")) {
@@ -282,35 +320,44 @@ class YParser {
                 arr.add(parseNode(lines[pos].indent))
             } else {
                 arr.add(JsonNull())
+                lastNode = YPos(line: lineNo, tag: NULL_TAG)
             }
+            sn.addItem(lastNode)
             return
         }
         if (trimmedAfter.startsWith("|") || trimmedAfter.startsWith(">")) {
-            arr.add(parseBlockScalar(trimmedAfter, indent))
+            arr.add(parseBlockScalar(trimmedAfter, indent, lineNo))
+            sn.addItem(lastNode)
             return
         }
         let restCol = indent + 1 + countLeadWs(after)
         if (findKeyColon(trimmedAfter).isSome()) {
-            arr.add(parseMapFrom(restCol, trimmedAfter))
+            arr.add(parseMapFrom(restCol, trimmedAfter, lineNo))
+            sn.addItem(lastNode)
             return
         }
         if (isSeqEntry(trimmedAfter)) {
-            arr.add(parseSeqFrom(restCol, trimmedAfter))
+            arr.add(parseSeqFrom(restCol, trimmedAfter, lineNo))
+            sn.addItem(lastNode)
             return
         }
-        arr.add(parseFlowOrScalar(trimmedAfter))
+        arr.add(parseFlowOrScalar(trimmedAfter, lineNo))
+        sn.addItem(lastNode)
     }
 
+    // 块映射节点行号 = 第一个键所在行（上游 fetch_key 用 simple_key.mark）。
     private func parseMap(indent: Int64): Any {
-        let firstContent = lines[pos].content
+        let ln = lines[pos]
+        let firstContent = ln.content
         pos += 1
-        return parseMapFrom(indent, firstContent)
+        return parseMapFrom(indent, firstContent, ln.no)
     }
 
-    private func parseMapFrom(firstCol: Int64, firstContent: String): Any {
+    private func parseMapFrom(firstCol: Int64, firstContent: String, lineNo: Int64): Any {
         let entries = NewAnyMap(ordered)
         let merges = ArrayList<Any>()
-        processKeyVal(firstContent, firstCol, entries, merges)
+        let mn = YPos(line: lineNo, tag: MAP_TAG)
+        processKeyVal(firstContent, firstCol, entries, merges, mn, lineNo)
         while (true) {
             skipEmpty()
             if (pos >= lines.size) {
@@ -327,13 +374,15 @@ class YParser {
                 break
             }
             pos += 1
-            processKeyVal(ln.content, firstCol, entries, merges)
+            processKeyVal(ln.content, firstCol, entries, merges, mn, ln.no)
         }
         applyMerges(entries, merges)
+        lastNode = mn
         return entries
     }
 
-    private func processKeyVal(content: String, keyIndent: Int64, entries: Any, merges: ArrayList<Any>): Unit {
+    private func processKeyVal(content: String, keyIndent: Int64, entries: Any,
+            merges: ArrayList<Any>, mn: YPos, lineNo: Int64): Unit {
         let colonOpt = findKeyColon(content)
         if (colonOpt.isNone()) {
             throw IllegalArgumentException("yaml: bad mapping entry at line ${lines[pos - 1].no}: ${content}")
@@ -354,27 +403,41 @@ class YParser {
                 rr = trimW(subRuneStr(rr, sp.getOrThrow(), rr.size))
             }
         }
+        // 键节点：raw 取去引号后的键文本（上游 Node.Key.Value，%#v 打印时再补引号）
+        let kn = YPos(line: lineNo, tag: keyTagOf(keyPart, key), raw: key)
         var v: Any
         if (rr.startsWith("*")) {
-            v = lookupAnchor(anchors, trimW(subRuneStr(rr, 1, rr.size)))
+            let aliasName = trimW(subRuneStr(rr, 1, rr.size))
+            v = lookupAnchor(anchors, aliasName)
+            lastNode = aliasNode(aliasName, lineNo)
         } else if (rr.startsWith("|") || rr.startsWith(">")) {
-            v = parseBlockScalar(rr, keyIndent)
+            v = parseBlockScalar(rr, keyIndent, lineNo)
         } else if (rr == "" || rr.startsWith("#")) {
-            v = parseBlockAfterKey(keyIndent)
+            v = parseBlockAfterKey(keyIndent, lineNo)
         } else {
-            v = parseFlowOrScalar(rr)
+            v = parseFlowOrScalar(rr, lineNo)
         }
         if (anchorName != "") {
             anchors.add(anchorName, v)
+            anchorNodes.add(anchorName, lastNode)
         }
         if (key == "<<") {
             merges.add(v)
         } else {
             AnyMapSet(entries, key, v)
         }
+        mn.addPair(kn, lastNode)
     }
 
-    private func parseBlockScalar(header: String, keyIndent: Int64): String {
+    private func aliasNode(name: String, lineNo: Int64): YPos {
+        match (anchorNodes.get(name)) {
+            case Some(n) => n
+            case None => YPos(line: lineNo, tag: NULL_TAG)
+        }
+    }
+
+    // 块标量（| / >）：节点行号取 '|' 头所在行，值即折叠/拼接后的文本，tag 恒为 !!str。
+    private func parseBlockScalar(header: String, keyIndent: Int64, lineNo: Int64): String {
         let h = header.toRuneArray()
         let style = h[0]
         var chomp: Int64 = 0
@@ -430,26 +493,31 @@ class YParser {
         let trailing = end - pos - (lastNonBlank + 1)
         pos = end
         if (lastNonBlank < 0) {
-            if (chomp == 1) {
-                return repeatN("\n", trailing)
+            let emptyOut = if (chomp == 1) {
+                repeatN("\n", trailing)
+            } else {
+                ""
             }
-            return ""
+            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: emptyOut)
+            return emptyOut
         }
         let body = if (style == r'|') {
             literalJoin(bodyLines, lastNonBlank)
         } else {
             foldLines(bodyLines, lastNonBlank)
         }
-        if (chomp == -1) {
-            return body
+        let out = if (chomp == -1) {
+            body
+        } else if (chomp == 1) {
+            body + repeatN("\n", trailing + 1)
+        } else {
+            body + "\n"
         }
-        if (chomp == 1) {
-            return body + repeatN("\n", trailing + 1)
-        }
-        return body + "\n"
+        lastNode = YPos(line: lineNo, tag: STR_TAG, raw: out)
+        return out
     }
 
-    private func parseFlowOrScalar(s: String): Any {
+    private func parseFlowOrScalar(s: String, lineNo: Int64): Any {
         if (s.startsWith("&")) {
             let sp = firstSpaceIdx(s)
             var name = ""
@@ -462,22 +530,35 @@ class YParser {
             }
             var v: Any = JsonNull()
             if (rest != "") {
-                v = parseFlowOrScalar(rest)
+                v = parseFlowOrScalar(rest, lineNo)
+            } else {
+                lastNode = YPos(line: lineNo, tag: NULL_TAG)
             }
             anchors.add(name, v)
+            anchorNodes.add(name, lastNode)
             return v
         }
         if (s.startsWith("*")) {
-            return lookupAnchor(anchors, trimW(subRuneStr(s, 1, s.size)))
+            let aliasName = trimW(subRuneStr(s, 1, s.size))
+            let av = lookupAnchor(anchors, aliasName)
+            lastNode = aliasNode(aliasName, lineNo)
+            return av
         }
         if (s.startsWith("[") || s.startsWith("{")) {
-            return FlowParser(s, anchors, ordered: ordered).parseRoot()
+            let fp = FlowParser(s, anchors, ordered: ordered, lineNo: lineNo, nodes: anchorNodes)
+            let fv = fp.parseRoot()
+            lastNode = fp.lastNode
+            return fv
         }
         if (s.startsWith("\"") || s.startsWith("'")) {
             let (v, _) = scanQuoted(s.toRuneArray(), 0)
+            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
             return v
         }
-        return resolveScalar(stripPlainComment(s))
+        let plain = stripPlainComment(s)
+        let v = resolveScalar(plain)
+        lastNode = YPos(line: lineNo, tag: ScalarTagOf(plain), raw: plain)
+        return v
     }
 }
 
@@ -486,11 +567,19 @@ class FlowParser {
     var i: Int64 = 0
     let anchors: HashMap<String, Any>
     let ordered: Bool
+    // 多行 flow 在 YParser 里已被合并成一条 YLine（no = 首行），因此本节所有节点共用
+    // lineNo：与 [ / { 的实际行一致，但 flow 内部换行的子节点只能近似到同一行。
+    let lineNo: Int64
+    let nodes: HashMap<String, YPos>
+    var lastNode: YPos = YPos(line: 0, tag: NULL_TAG)
 
-    init(text: String, anchors: HashMap<String, Any>, ordered!: Bool = false) {
+    init(text: String, anchors: HashMap<String, Any>, ordered!: Bool = false,
+            lineNo!: Int64 = 0, nodes!: HashMap<String, YPos> = HashMap<String, YPos>()) {
         r = text.toRuneArray()
         this.anchors = anchors
         this.ordered = ordered
+        this.lineNo = lineNo
+        this.nodes = nodes
     }
 
     public func parseRoot(): Any {
@@ -512,6 +601,7 @@ class FlowParser {
     private func parseValue(): Any {
         skipWs()
         if (i >= r.size) {
+            lastNode = YPos(line: lineNo, tag: NULL_TAG)
             return JsonNull()
         }
         let c = r[i]
@@ -524,16 +614,24 @@ class FlowParser {
         if (c == r'"') {
             let (v, n) = scanQuoted(r, i)
             i = n
+            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
             return v
         }
         if (c == r'\'') {
             let (v, n) = scanQuoted(r, i)
             i = n
+            lastNode = YPos(line: lineNo, tag: STR_TAG, raw: v)
             return v
         }
         if (c == r'*') {
             i += 1
-            return lookupAnchor(anchors, readPlainWord())
+            let name = readPlainWord()
+            let av = lookupAnchor(anchors, name)
+            lastNode = match (nodes.get(name)) {
+                case Some(n) => n
+                case None => YPos(line: lineNo, tag: NULL_TAG)
+            }
+            return av
         }
         if (c == r'&') {
             i += 1
@@ -541,17 +639,23 @@ class FlowParser {
             skipWs()
             let v = parseValue()
             anchors.add(name, v)
+            nodes.add(name, lastNode)
             return v
         }
-        return resolveScalar(readPlain())
+        let plain = readPlain()
+        let v = resolveScalar(plain)
+        lastNode = YPos(line: lineNo, tag: ScalarTagOf(plain), raw: plain)
+        return v
     }
 
     private func parseSeq(): ArrayList<Any> {
         i += 1
         let arr = ArrayList<Any>()
+        let sn = YPos(line: lineNo, tag: SEQ_TAG)
         skipWs()
         if (i < r.size && r[i] == r']') {
             i += 1
+            lastNode = sn
             return arr
         }
         while (true) {
@@ -560,6 +664,7 @@ class FlowParser {
                 throw IllegalArgumentException("yaml: unterminated flow sequence")
             }
             arr.add(parseValue())
+            sn.addItem(lastNode)
             skipWs()
             if (i >= r.size) {
                 throw IllegalArgumentException("yaml: unterminated flow sequence")
@@ -579,15 +684,18 @@ class FlowParser {
             }
             throw IllegalArgumentException("yaml: bad flow sequence at offset ${i}")
         }
+        lastNode = sn
         return arr
     }
 
     private func parseMap(): Any {
         i += 1
         let m = NewAnyMap(ordered)
+        let mn = YPos(line: lineNo, tag: MAP_TAG)
         skipWs()
         if (i < r.size && r[i] == r'}') {
             i += 1
+            lastNode = mn
             return m
         }
         while (true) {
@@ -596,12 +704,15 @@ class FlowParser {
                 throw IllegalArgumentException("yaml: unterminated flow mapping")
             }
             var key = ""
+            var keyQuoted = false
             if (r[i] == r'"' || r[i] == r'\'') {
                 let (k, n) = scanQuoted(r, i)
                 key = k
+                keyQuoted = true
                 i = n
             } else {
-                key = trimW(readPlainKey())
+                let rawKey = readPlainKey()
+                key = trimW(rawKey)
             }
             skipWs()
             var v: Any = JsonNull()
@@ -610,8 +721,15 @@ class FlowParser {
                 skipWs()
                 if (i < r.size && r[i] != r',' && r[i] != r'}') {
                     v = parseValue()
+                } else {
+                    lastNode = YPos(line: lineNo, tag: NULL_TAG)
                 }
+            } else {
+                lastNode = YPos(line: lineNo, tag: NULL_TAG)
             }
+            let ktag = if (keyQuoted) { STR_TAG } else { ScalarTagOf(key) }
+            let kn = YPos(line: lineNo, tag: ktag, raw: key)
+            mn.addPair(kn, lastNode)
             AnyMapSet(m, key, v)
             skipWs()
             if (i >= r.size) {
@@ -632,6 +750,7 @@ class FlowParser {
             }
             throw IllegalArgumentException("yaml: bad flow mapping at offset ${i}")
         }
+        lastNode = mn
         return m
     }
 
@@ -744,6 +863,17 @@ private func parseKeyText(keyPart: String): String {
         return s
     }
     return keyPart
+}
+
+// keyTagOf：键节点 tag——<< 为 !!merge，引号键恒为 !!str，其余按隐式解析。
+private func keyTagOf(keyPart: String, key: String): String {
+    if (key == "<<") {
+        return MERGE_TAG
+    }
+    if (keyPart.startsWith("\"") || keyPart.startsWith("'")) {
+        return STR_TAG
+    }
+    return ScalarTagOf(key)
 }
 
 private func lookupAnchor(anchors: HashMap<String, Any>, name: String): Any {
@@ -944,6 +1074,287 @@ private func resolveScalar(text: String): Any {
         }
     }
     return text
+}
+
+// ScalarTagOf：上游 go.yaml.in/yaml/v3 resolve() 的**仅取 tag** 分支移植（位置树用）。
+// 刻意不复用 resolveScalar 的落值结果——本端落值语义是既有行为（含 JSON 兼容面），
+// 而上游 resolve 还认 `_` 分隔、0x/0o/0b、0 前缀八进制、.inf/.nan、时间戳等，
+// 报错文案里的 !!tag 必须按上游口径。引号标量由调用方直接给 !!str。
+public func ScalarTagOf(text: String): String {
+    if (text == "" || text == "~" || text == "null" || text == "Null" || text == "NULL") {
+        return NULL_TAG
+    }
+    if (text == "true" || text == "True" || text == "TRUE" ||
+        text == "false" || text == "False" || text == "FALSE") {
+        return BOOL_TAG
+    }
+    if (text == "<<") {
+        return MERGE_TAG
+    }
+    if (isInfNanLiteral(text)) {
+        return FLOAT_TAG
+    }
+    // resolveTable 首字节提示：非 {+,-,数字,yYnNtTfFoO~,.} 开头一律 !!str
+    let c0 = text.toRuneArray()[0]
+    let isSign = c0 == r'+' || c0 == r'-'
+    let isDigit = c0 >= r'0' && c0 <= r'9'
+    let isMapChar = c0 == r'y' || c0 == r'Y' || c0 == r'n' || c0 == r'N' ||
+        c0 == r't' || c0 == r'T' || c0 == r'f' || c0 == r'F' ||
+        c0 == r'o' || c0 == r'O' || c0 == r'~'
+    if (!isSign && !isDigit && !isMapChar && c0 != r'.') {
+        return STR_TAG
+    }
+    if (isMapChar) {
+        // 已在 resolveMap 查过（true/false/null 族），其余按 !!str
+        return STR_TAG
+    }
+    if (c0 == r'.') {
+        // '.' 开头：不在 map 里就只可能是普通浮点（.5 / .1e3）
+        return if (parseResolveFloat(text).isSome()) { FLOAT_TAG } else { STR_TAG }
+    }
+    // 'D' / 'S'：先时间戳，再整型（含下划线/多进制），再 yaml 风格浮点
+    if (looksLikeTimestamp(text)) {
+        return TIMESTAMP_TAG
+    }
+    let plain = text.replace("_", "")
+    if (parseResolveInt(plain).isSome() || parseResolveUint(plain).isSome()) {
+        return INT_TAG
+    }
+    if (yamlStyleFloatMatch(plain) && parseResolveFloat(plain).isSome()) {
+        return FLOAT_TAG
+    }
+    return STR_TAG
+}
+
+private func isInfNanLiteral(text: String): Bool {
+    let t = if (text.startsWith("+") || text.startsWith("-")) {
+        subRuneStr(text, 1, text.size)
+    } else {
+        text
+    }
+    return t == ".inf" || t == ".Inf" || t == ".INF" || t == ".nan" || t == ".NaN" || t == ".NAN"
+}
+
+// looksLikeTimestamp：对齐 parseTimestamp 的快筛（必须恰好 4 位数字后接 '-'）
+// 加四种允许格式：日期、日期+T/t+RFC3339 时间、日期+空格+无时区时间。
+private func looksLikeTimestamp(text: String): Bool {
+    let r = text.toRuneArray()
+    if (r.size < 5) {
+        return false
+    }
+    var i: Int64 = 0
+    while (i < 4) {
+        if (r[i] < r'0' || r[i] > r'9') {
+            return false
+        }
+        i += 1
+    }
+    if (r[4] != r'-') {
+        return false
+    }
+    // 日期段：M-D（1~2 位月/日）
+    var p: Int64 = 5
+    let d1 = scanDigits(r, p)
+    if (d1.n <= 0 || d1.n > 2) {
+        return false
+    }
+    p = d1.pos
+    if (p >= r.size || r[p] != r'-') {
+        return false
+    }
+    p += 1
+    let d2 = scanDigits(r, p)
+    if (d2.n <= 0 || d2.n > 2) {
+        return false
+    }
+    p = d2.pos
+    if (p == r.size) {
+        return true
+    }
+    let sep = r[p]
+    if (sep != r'T' && sep != r't' && sep != r' ') {
+        return false
+    }
+    p += 1
+    let hh = scanDigits(r, p)
+    if (hh.n < 1 || hh.n > 2 || p >= r.size) {
+        return false
+    }
+    p = hh.pos
+    if (p >= r.size || r[p] != r':') {
+        return false
+    }
+    p += 1
+    let mm = scanDigits(r, p)
+    if (mm.n < 1 || mm.n > 2) {
+        return false
+    }
+    p = mm.pos
+    if (p < r.size && r[p] == r':') {
+        p += 1
+        let ss = scanDigits(r, p)
+        if (ss.n < 1 || ss.n > 2) {
+            return false
+        }
+        p = ss.pos
+        if (p < r.size && r[p] == r'.') {
+            p += 1
+            let frac = scanDigits(r, p)
+            if (frac.n <= 0) {
+                return false
+            }
+            p = frac.pos
+        }
+    }
+    if (p == r.size) {
+        // "2006-1-2 15:4:5" 形式（无时区）仅允许空格分隔
+        return sep == r' '
+    }
+    if (sep != r'T' && sep != r't') {
+        return false
+    }
+    // 剩余为时区：Z/z 或 ±hh:mm
+    let z = r[p]
+    if (z == r'Z' || z == r'z') {
+        return p + 1 == r.size
+    }
+    if (z != r'+' && z != r'-') {
+        return false
+    }
+    p += 1
+    let oh = scanDigits(r, p)
+    if (oh.n < 1 || oh.n > 2) {
+        return false
+    }
+    p = oh.pos
+    if (p >= r.size) {
+        return true
+    }
+    if (r[p] != r':') {
+        return false
+    }
+    p += 1
+    let om = scanDigits(r, p)
+    return om.n >= 1 && om.n <= 2 && om.pos == r.size
+}
+
+class DigitScan {
+    var n: Int64 = 0
+    var pos: Int64 = 0
+}
+
+private func scanDigits(r: Array<Rune>, from: Int64): DigitScan {
+    let d = DigitScan()
+    var i = from
+    while (i < r.size && r[i] >= r'0' && r[i] <= r'9') {
+        i += 1
+    }
+    d.n = i - from
+    d.pos = i
+    return d
+}
+
+// yamlStyleFloatMatch：^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$
+private func yamlStyleFloatMatch(text: String): Bool {
+    let r = text.toRuneArray()
+    var i: Int64 = 0
+    if (i < r.size && (r[i] == r'+' || r[i] == r'-')) {
+        i += 1
+    }
+    let digits = scanDigits(r, i)
+    if (digits.n == 0) {
+        if (i >= r.size || r[i] != r'.') {
+            return false
+        }
+        let frac = scanDigits(r, i + 1)
+        if (frac.n == 0) {
+            return false
+        }
+        i = frac.pos
+    } else {
+        i = digits.pos
+        if (i < r.size && r[i] == r'.') {
+            let frac = scanDigits(r, i + 1)
+            i = frac.pos
+        }
+    }
+    if (i < r.size && (r[i] == r'e' || r[i] == r'E')) {
+        i += 1
+        if (i < r.size && (r[i] == r'+' || r[i] == r'-')) {
+            i += 1
+        }
+        let ed = scanDigits(r, i)
+        if (ed.n == 0) {
+            return false
+        }
+        i = ed.pos
+    }
+    return i == r.size
+}
+
+private func parseResolveInt(text: String): Option<Int64> {
+    return parseYamlInt(text)
+}
+
+// parseResolveUint：Go strconv.ParseUint(plain, 0, 64)——仅接受非负、≤2^64-1
+private func parseResolveUint(text: String): Option<UInt64> {
+    if (text.startsWith("-") || text.startsWith("+")) {
+        return None
+    }
+    let r = text.toRuneArray()
+    var i: Int64 = 0
+    var base: Int64 = 10
+    if (r.size > 1 && r[0] == r'0') {
+        let c = r[1]
+        if (c == r'x' || c == r'X') {
+            base = 16
+            i = 2
+        } else if (c == r'o' || c == r'O') {
+            base = 8
+            i = 2
+        } else if (c == r'b' || c == r'B') {
+            base = 2
+            i = 2
+        } else {
+            base = 8
+            i = 1
+        }
+    }
+    if (i >= r.size) {
+        return None
+    }
+    var v: UInt64 = UInt64(0)
+    while (i < r.size) {
+        let d = digitValBase(r[i], base)
+        if (d < 0) {
+            return None
+        }
+        let dv = UInt64(d)
+        if (v > (UInt64(9223372036854775807) * UInt64(2) + UInt64(1) - dv) / UInt64(base)) {
+            return None
+        }
+        v = v * UInt64(base) + dv
+        i += 1
+    }
+    return Some(v)
+}
+
+private func parseResolveFloat(text: String): Option<Float64> {
+    var norm = text
+    if (norm.startsWith("+")) {
+        norm = subRuneStr(norm, 1, norm.size)
+    }
+    if (norm.startsWith(".")) {
+        norm = "0" + norm
+    }
+    if (norm.endsWith(".")) {
+        norm = norm + "0"
+    }
+    try {
+        return Some(ParseFloatText(norm))
+    } catch (e: Exception) {
+        return None
+    }
 }
 
 private func parseYamlInt(text: String): Option<Int64> {
