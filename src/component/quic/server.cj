@@ -84,7 +84,7 @@ class SrvSentRef {
 
 class SrvStream {
     var seenAny: Bool = false
-    var recvData: ArrayList<Byte> = ArrayList<Byte>()
+    var recvData: ByteQueue = ByteQueue()
     var recvOffset: Int64 = 0
     var finOffset: Int64 = -1
     var fin: Bool = false
@@ -588,6 +588,7 @@ public class QuicServerConn {
         }
         pumpTls()
         flushAcks()
+        pumpData()
     }
 
     private func appReadSecretOk(): Bool { return appReadSecret.size > 0 }
@@ -734,13 +735,13 @@ public class QuicServerConn {
                     st.pending.add(abs, chunk)
                 }
             } else {
-                for (b in chunk) { st.recvData.add(b) }
+                st.recvData.Add(chunk)
                 st.recvOffset = abs + chunk.size
                 var advanced = true
                 while (advanced) {
                     advanced = false
                     if (let Some(next) <- st.pending.remove(st.recvOffset)) {
-                        for (b in next) { st.recvData.add(b) }
+                        st.recvData.Add(next)
                         st.recvOffset += next.size
                         advanced = true
                     } else {
@@ -754,8 +755,7 @@ public class QuicServerConn {
                         }
                         if (bestKey >= 0) {
                             if (let Some(v) <- st.pending.remove(bestKey)) {
-                                var vi = st.recvOffset - bestKey
-                                while (vi < v.size) { st.recvData.add(v[vi]); vi += 1 }
+                                st.recvData.Add(v[(st.recvOffset - bestKey)..v.size])
                                 st.recvOffset = bestEnd
                                 advanced = true
                             }
@@ -1112,31 +1112,44 @@ public class QuicServerConn {
                     }
                 }
             }
-            var guard: Int64 = 0
-            while (guard < 512) {
-                var hasQueued = pendingFrames[2].size > 0 || ackPending2
-                if (!hasQueued) {
-                    for ((_, st) in streams) {
-                        if (st.sendQueue.size > 0) { hasQueued = true; break }
-                    }
-                }
-                if (!hasQueued) { break }
-                rateBlocked = false
-                cwndBlocked = false
-                sendPending(2, false)
-                guard += 1
-                // 令牌/拥塞窗口耗尽：本 tick 不再空转（ACK 已随上一包带走）。
-                if (rateBlocked || cwndBlocked) { break }
-                if (guard == 1) {
-                    var qsum: Int64 = 0
-                    for ((_, st) in streams) { qsum += st.sendQueue.size }
-                }
-            }
+            pumpDataLocked()
         } finally {
             lock.unlock()
         }
         pumpTls()
         flushAcks()
+    }
+
+    // ACK 一到就把腾出的窗口用掉，不必等 2ms 的 Tick。批 161 实测 L2 未因此变化
+    // （L2 的瓶颈另有其处，见 HANDOVER §六十八），保留是因为它去掉了发送侧的固定延迟，
+    // 且后续动拥塞控制时不必再叠一层 tick 噪声。
+    private func pumpData(): Unit {
+        lock.lock()
+        try {
+            if (closed || appWrite.isNone()) { return }
+            pumpDataLocked()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private func pumpDataLocked(): Unit {
+        var guard: Int64 = 0
+        while (guard < 512) {
+            var hasQueued = pendingFrames[2].size > 0 || ackPending2
+            if (!hasQueued) {
+                for ((_, st) in streams) {
+                    if (st.sendQueue.size > 0) { hasQueued = true; break }
+                }
+            }
+            if (!hasQueued) { break }
+            rateBlocked = false
+            cwndBlocked = false
+            sendPending(2, false)
+            guard += 1
+            // 令牌/拥塞窗口耗尽：本轮不再空转（ACK 已随上一包带走）。
+            if (rateBlocked || cwndBlocked) { break }
+        }
     }
 
     // === 协议层 API ===
@@ -1175,17 +1188,13 @@ public class QuicServerConn {
         lock.lock()
         try {
             if (let Some(st) <- streams.get(id)) {
-                if (st.recvData.size == 0) {
+                if (st.recvData.Size() == 0) {
                     if (st.fin && st.recvOffset >= st.finOffset) {
                         return Some(Array<Byte>(0, repeat: 0))
                     }
                     return None
                 }
-                let out = Array<Byte>(st.recvData.size, repeat: 0)
-                for (i in 0..out.size) { out[i] = st.recvData[i] }
-                let hadLarge = st.recvData.size > 65536
-                st.recvData.clear()
-                if (hadLarge) { st.recvData = ArrayList<Byte>() }
+                let out = st.recvData.ReadAll()
                 let n = out.size
                 st.consumed += n
                 if (st.consumed + options.maxStreamWindow - st.maxSent >= options.maxStreamWindow / 2) {
@@ -1221,7 +1230,7 @@ public class QuicServerConn {
         lock.lock()
         try {
             if (let Some(st) <- streams.get(id)) {
-                return st.fin && st.recvData.size == 0
+                return st.fin && st.recvData.Size() == 0
             }
             return false
         } finally {
@@ -1277,7 +1286,7 @@ public class QuicServerConn {
                     st.finQueued = true
                     st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
                 }
-                st.recvData = ArrayList<Byte>()
+                st.recvData = ByteQueue()
                 st.pending = HashMap<Int64, Array<Byte>>()
                 sendPending(2, false)
             }

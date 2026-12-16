@@ -36,7 +36,7 @@ public class Hysteria2Options {
 public class Hysteria2TCPConn {
     private let client: Hysteria2Client
     private let streamId: Int64
-    private var buffer: ArrayList<Byte> = ArrayList<Byte>()
+    private var buffer: ByteQueue = ByteQueue()
     private var responseParsed: Bool = false
     private var fin: Bool = false
     private var closed: Bool = false
@@ -48,9 +48,19 @@ public class Hysteria2TCPConn {
 
     private func fill(): Unit {
         client.Poll()
-        if (let Some(chunk) <- client.Quic().ReadStream(streamId)) {
-            for (b in chunk) {
-                buffer.add(b)
+        // 一次把已就绪的流数据全取走：ReadStream 每次返回当前累积的全部字节，
+        // 循环到 None 让 net.Copy 的 8KB 读能凑满，省掉逐次 Poll/加锁往返。
+        var guard: Int64 = 0
+        while (guard < 64) {
+            guard += 1
+            match (client.Quic().ReadStream(streamId)) {
+                case Some(chunk) =>
+                    if (chunk.size == 0) {
+                        fin = true
+                        break
+                    }
+                    buffer.Add(chunk)
+                case None => break
             }
         }
     }
@@ -64,28 +74,26 @@ public class Hysteria2TCPConn {
         while (attempts < 3000) {
             fill()
             attempts += 1
-            if (!responseParsed && buffer.size > 0) {
-                if (let Some(parsed) <- parseResponsePrefix(buffer.toArray())) {
+            if (!responseParsed && buffer.Size() > 0) {
+                let flat = buffer.ReadAll()
+                if (let Some(parsed) <- parseResponsePrefix(flat)) {
                     let (ok, msg, payload) = parsed
                     if (!ok) {
                         client.setError("tcp request rejected: ${msg}")
                         closed = true
                         return Some(Array<Byte>(0, repeat: 0))
                     }
-                    let prefixLen = buffer.size - payload.size
-                    let remain = ArrayList<Byte>()
-                    var i: Int64 = prefixLen
-                    while (i < buffer.size) {
-                        remain.add(buffer[i])
-                        i += 1
-                    }
-                    buffer = remain
+                    // payload 已是头之后的独立数组，直接回队，省掉旧代码逐字节的 remain 重建。
+                    buffer.Add(payload)
                     responseParsed = true
-                    if (buffer.size > 0) {
+                    if (payload.size > 0) {
                         break
                     }
+                } else {
+                    // 头还没收全：字节原样放回，不能丢。
+                    buffer.Add(flat)
                 }
-            } else if (buffer.size > 0) {
+            } else if (buffer.Size() > 0) {
                 break
             }
             if (fin) {
@@ -93,18 +101,13 @@ public class Hysteria2TCPConn {
             }
             sleep(Duration.millisecond * 2)
         }
-        if (buffer.size == 0) {
+        if (buffer.Size() == 0) {
             if (fin) {
                 return Some(Array<Byte>(0, repeat: 0))
             }
             return None
         }
-        let out = Array<Byte>(buffer.size, repeat: 0)
-        for (i in 0..buffer.size) {
-            out[i] = buffer[i]
-        }
-        buffer.clear()
-        return Some(out)
+        return Some(buffer.ReadAll())
     }
 
     public func Write(data: Array<Byte>): Bool {
@@ -288,6 +291,8 @@ public class Hysteria2Client {
         auth = Some(h3)
         connMux.unlock()
         // 后台收包/ACK：空闲时也持续驱动 QUIC，避免 ACK 饥饿导致 PTO/RTT 膨胀。
+        // 注意：Poll 全程持 QuicClient 锁，无数据时也零休眠自旋会和出站线程抢锁，实测吞吐崩到 0.4-8 MB/s，
+        // 因此这里必须保留固定轮询间隔。
         spawn {
             while (!qc.IsClosed()) {
                 try {

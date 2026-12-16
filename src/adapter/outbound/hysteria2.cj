@@ -62,9 +62,7 @@ class Hy2NetConn <: net.Conn {
             }
         }
         let n = min(leftover.size - leftoverPos, length)
-        for (i in 0..n) {
-            buffer[offset + i] = leftover[leftoverPos + i]
-        }
+        buffer[offset..(offset + n)] = leftover[leftoverPos..(leftoverPos + n)]
         leftoverPos += n
         return (n, None)
     }

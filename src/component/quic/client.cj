@@ -35,7 +35,7 @@ public class QuicClientOptions {
 
 public class QuicStreamState {
     public var seenAny: Bool = false
-    public var data: ArrayList<Byte> = ArrayList<Byte>()
+    public var data: ByteQueue = ByteQueue()
     public var recvOffset: Int64 = 0
     public var fin: Bool = false
     public var finOffset: Int64 = -1
@@ -593,17 +593,13 @@ public class QuicClient {
                             st.pending.add(abs, chunk)
                         }
                     } else {
-                        for (b in chunk) {
-                            st.data.add(b)
-                        }
+                        st.data.Add(chunk)
                         st.recvOffset = abs + chunk.size
                         var advanced = true
                         while (advanced) {
                             advanced = false
                             if (let Some(next) <- st.pending.remove(st.recvOffset)) {
-                                for (b in next) {
-                                    st.data.add(b)
-                                }
+                                st.data.Add(next)
                                 st.recvOffset += next.size
                                 advanced = true
                             } else {
@@ -618,11 +614,7 @@ public class QuicClient {
                                 }
                                 if (bestKey >= 0) {
                                     if (let Some(v) <- st.pending.remove(bestKey)) {
-                                        var vi = st.recvOffset - bestKey
-                                        while (vi < v.size) {
-                                            st.data.add(v[vi])
-                                            vi += 1
-                                        }
+                                        st.data.Add(v[(st.recvOffset - bestKey)..v.size])
                                         st.recvOffset = bestEnd
                                                 advanced = true
                                     }
@@ -911,8 +903,8 @@ public class QuicClient {
                         sendPending(2, false)
                     }
                 }
-                // 整体替换以释放 ArrayList/HashMap 保留的大容量。
-                st.data = ArrayList<Byte>()
+                // 整体替换以释放队列/HashMap 保留的大容量。
+                st.data = ByteQueue()
                 st.pending = HashMap<Int64, Array<Byte>>()
                 st.fin = true
                 st.closed = true
@@ -966,19 +958,11 @@ public class QuicClient {
             if (st.closed) {
                 return Some(Array<Byte>(0, repeat: 0))
             }
-            if (st.data.size == 0 && !st.fin) {
+            if (st.data.Size() == 0 && !st.fin) {
                 return None
             }
-            let out = Array<Byte>(st.data.size, repeat: 0)
-            for (i in 0..st.data.size) {
-                out[i] = st.data[i]
-            }
-            let hadLarge = st.data.size > 65536
-            st.data.clear()
-            // 大块读走后整体替换，释放 ArrayList 保留的容量，避免长连接内存累积。
-            if (hadLarge) {
-                st.data = ArrayList<Byte>()
-            }
+            // ReadAll 取走即清空，队列不再持有大块引用，无需再做「容量释放」补丁。
+            let out = st.data.ReadAll()
             // 应用消费后按半窗粒度上调流级/连接级接收窗口，避免大文件在 16MB 处停住。
             let n = out.size
             st.consumed += n
@@ -993,7 +977,7 @@ public class QuicClient {
                 pendingFrames[2].add(EncodeVarintFrame(FrameMaxData, UInt64(connMaxSent)))
                 sendPending(2, false)
             }
-            if (st.fin && st.data.size == 0 && st.pending.size == 0) {
+            if (st.fin && st.data.Size() == 0 && st.pending.size == 0) {
                 st.closed = true
                 st.pending = HashMap<Int64, Array<Byte>>()
             }
