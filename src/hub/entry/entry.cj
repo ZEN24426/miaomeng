@@ -571,7 +571,7 @@ public func Main(argv: Array<String>, block!: Bool = true): Int32 {
             }
             spawn {
                 if (let Some(e) <- hub.Parse(bytes, options: opts)) {
-                    log.Errorln("Parse config error: ${e.message}")
+                    log.FatalLine("Parse config error: ${e.message}")
                     exitCode.store(1)
                 } else {
                     startupNotices(o)
@@ -605,7 +605,7 @@ public func Main(argv: Array<String>, block!: Bool = true): Int32 {
             // 屏蔽失败（权限受限/非 Linux 语义）：保持旧行为——同步装配 + 纯阻塞，
             // 由外部信号的默认动作终止进程。
             if (let Some(e) <- hub.Parse(configBytes, options: opts)) {
-                log.Errorln("Parse config error: ${e.message}")
+                log.FatalLine("Parse config error: ${e.message}")
                 return 1
             }
             startupNotices(o)
@@ -617,7 +617,7 @@ public func Main(argv: Array<String>, block!: Bool = true): Int32 {
 
     // 非阻塞（verify 用）：同步装配，收尾交给调用方
     if (let Some(e) <- hub.Parse(configBytes, options: opts)) {
-        log.Errorln("Parse config error: ${e.message}")
+        log.FatalLine("Parse config error: ${e.message}")
         return 1
     }
     startupNotices(o)

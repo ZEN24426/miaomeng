@@ -18,10 +18,13 @@ import std.collection.{ArrayList, HashMap}
 import mihomo.common.json.Tag
 import mihomo.common.netip
 import mihomo.common.orderedmap.OrderedMap
+import mihomo.common.utils.{IsAnyMap, AnyMapPairs}
 import mihomo.common.{structure, yaml}
 import mihomo.component.geodata
+import mihomo.component.process
 import mihomo.constant
 import mihomo.listener.config.Tunnel
+import mihomo.log
 
 // age armor 头部（上游 component/age FileHeader = armor.Header）
 public let AgeFileHeader: String = "-----BEGIN AGE ENCRYPTED FILE-----"
@@ -590,6 +593,109 @@ public func registerConfigTextDecoders(): Unit {
     structure.RegisterTextDecoder("Addr", { s: String => netip.MustParseAddr(s) })
 }
 
+// 上游 mode / log-level / find-process-mode / dns.enhanced-mode /
+// dns.fake-ip-filter-mode / tun.stack 是带 UnmarshalText 的类型，非法值在
+// yaml.Unmarshal 阶段即失败：错误行**先于** ParseRawConfig 的
+// "Start initial configuration in progress"，且多个非法值时按文档键序取第一个
+// （`mode` 与 `log-level` 同错报 mode；`log-level` 写在前面就报 log-level）。
+// 类型错（如 geodata-mode: notbool）在上游是 terror 汇总、解码结束才返回，
+// 所以枚举错优先于类型错。本端枚举以 String 承载（见文件头注 2）、校验推迟到
+// parse* 阶段，故这里在 Decode 之前按同一顺序补一次预校验。
+private func rawEnumText(v: Any): Option<String> {
+    if (v is String) {
+        return Some((v as String).getOrThrow())
+    }
+    if (v is Int64) {
+        return Some("${(v as Int64).getOrThrow()}")
+    }
+    if (v is Bool) {
+        if ((v as Bool).getOrThrow()) {
+            return Some("true")
+        }
+        return Some("false")
+    }
+    if (v is UInt64) {
+        return Some("${(v as UInt64).getOrThrow()}")
+    }
+    if (v is Float64) {
+        return Some("${(v as Float64).getOrThrow()}")
+    }
+    // JsonNull（上游 null 标签在 prepare 里提前返回、不调 UnmarshalText）/
+    // 映射 / 序列（上游非 ScalarNode 不走 TextUnmarshaler）：交给解码器按类型错处理
+    return None
+}
+
+// precheckEnumKey 按上游 TextUnmarshaler 的语义跑一次枚举解析，非法则返回该异常。
+private func precheckEnumKey(key: String, val: Any): Option<Exception> {
+    if (let Some(s) <- rawEnumText(val)) {
+        try {
+            match (key) {
+                case "mode" =>
+                    let _ = constant.ParseTunnelMode(s)
+                case "log-level" =>
+                    let _ = log.ParseLogLevel(s)
+                case "find-process-mode" =>
+                    let _ = process.ParseFindProcessMode(s)
+                case "enhanced-mode" =>
+                    let _ = constant.ParseDNSMode(s)
+                case "fake-ip-filter-mode" =>
+                    let _ = constant.ParseFilterMode(s)
+                case "stack" =>
+                    let _ = constant.ParseTUNStack(s)
+                case _ =>
+                    ()
+            }
+        } catch (e: Exception) {
+            return Some(e)
+        }
+    }
+    return None
+}
+
+private let PrecheckEnumTopKeys: Array<String> = ["mode", "log-level", "find-process-mode"]
+private let PrecheckEnumDnsKeys: Array<String> = ["enhanced-mode", "fake-ip-filter-mode"]
+private let PrecheckEnumTunKeys: Array<String> = ["stack"]
+
+private func hasKey(table: Array<String>, k: String): Bool {
+    for (name in table) {
+        if (name == k) {
+            return true
+        }
+    }
+    return false
+}
+
+// 按文档键序扫一遍顶层与 dns/tun 两段，命中第一个非法枚举即返回（上游语义）。
+public func PrecheckRawEnums(v: Any): Option<Exception> {
+    if (!IsAnyMap(v)) {
+        return None
+    }
+    for ((k, val) in AnyMapPairs(v)) {
+        if (hasKey(PrecheckEnumTopKeys, k)) {
+            if (let Some(e) <- precheckEnumKey(k, val)) {
+                return Some(e)
+            }
+        } else if (k == "dns" && IsAnyMap(val)) {
+            for ((dk, dv) in AnyMapPairs(val)) {
+                if (hasKey(PrecheckEnumDnsKeys, dk)) {
+                    if (let Some(e) <- precheckEnumKey(dk, dv)) {
+                        return Some(e)
+                    }
+                }
+            }
+        } else if (k == "tun" && IsAnyMap(val)) {
+            for ((tk, tv) in AnyMapPairs(val)) {
+                if (hasKey(PrecheckEnumTunKeys, tk)) {
+                    if (let Some(e) <- precheckEnumKey(tk, tv)) {
+                        return Some(e)
+                    }
+                }
+            }
+        }
+    }
+    return None
+}
+
 // UnmarshalRawConfig 解码 yaml 配置到 RawConfig（带默认值）。
 // 返回 (rawCfg, err)；age armor 配置报 "decrypt config error"。
 public func UnmarshalRawConfig(buf: Array<Byte>): (RawConfig, Option<Exception>) {
@@ -604,6 +710,9 @@ public func UnmarshalRawConfig(buf: Array<Byte>): (RawConfig, Option<Exception>)
     try {
         v = yaml.UnmarshalOrdered(text)
     } catch (e: Exception) {
+        return (rawCfg, Some(e))
+    }
+    if (let Some(e) <- PrecheckRawEnums(v)) {
         return (rawCfg, Some(e))
     }
     // WeaklyTypedInput 对齐 go-yaml v3 标量宽松语义（int 标量可入 String 字段，如

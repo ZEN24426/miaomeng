@@ -58,6 +58,26 @@ public func Fatalln(msg: String): Unit {
     throw Exception(msg)
 }
 
+// FatalLine 对齐上游 logrus `log.Fatalf`（main.go:217 初始装配失败走这条）：
+// 输出 `level=fatal` 行、不受级别过滤、不进事件流；但**不 exit**——退出码由调用方
+// 返回（app 桥里杀进程会带走宿主，坑 412）。
+public func FatalLine(msg: String): Unit {
+    if (ColorsEnabled()) {
+        let sb = StringBuilder()
+        sb.append("\u{1b}[31mFATA\u{1b}[0m[${FormatLogTimestamp(DateTime.now())}]")
+        appendColoredMessage(sb, msg)
+        Console.stdOut.writeln(sb.toString())
+    } else {
+        let sb = StringBuilder()
+        sb.append("time=\"")
+        sb.append(FormatLogTimestamp(DateTime.now()))
+        sb.append("\" level=fatal msg=")
+        appendValue(sb, msg)
+        Console.stdOut.writeln(sb.toString())
+    }
+    Console.stdOut.flush()
+}
+
 public func Subscribe(): observable.Subscription<Event> {
     return logSource.Subscribe()
 }
@@ -82,16 +102,17 @@ public func SetColors(enabled: Bool): Unit {
     colorsForced = enabled
 }
 
+// 对齐 logrus isColored 的 EnvironmentOverrideColors 分支（text_formatter.go:117-130）：
+// CLICOLOR_FORCE 只要被设置且不等于 "0" 就启用（空串也算）；CLICOLOR=="0" 只能关色，
+// 而 Cangjie std 无 isatty、其余情形本就是关，故无需再读 CLICOLOR。
 public func ColorsEnabled(): Bool {
     if (colorsForced) {
         return true
     }
-    match (getVariable("CLICOLOR_FORCE")) {
-        case Some(v) =>
-            return v != "" && v != "0"
-        case None =>
-            return false
+    if (let Some(v) <- getVariable("CLICOLOR_FORCE")) {
+        return v != "0"
     }
+    return false
 }
 
 // ---------------------------------------------------------------------------
@@ -193,27 +214,51 @@ private func appendValue(sb: StringBuilder, text: String): Unit {
     sb.append(out)
 }
 
-// logrus 颜色：debug=gray(37) warning=yellow(33) error=red(31) info=blue(34)
-// levelText = 大写前 4 位（DEBU/INFO/WARN/ERRO）
+// logrus 颜色常量（text_formatter.go:17-20）：red=31 yellow=33 **blue=36** gray=37；
+// InfoLevel 与 default 分支同为 blue(36)，debug/trace=gray(37)，warn=yellow(33)，
+// error/fatal/panic=red(31)。levelText = 大写前 4 位（DEBU/INFO/WARN/ERRO）。
 private func levelColorAndText(l: LogLevel): (Int64, String) {
     match (l) {
         case LogLevel.DEBUG =>
             return (37, "DEBU")
         case LogLevel.INFO =>
-            return (34, "INFO")
+            return (36, "INFO")
         case LogLevel.WARNING =>
             return (33, "WARN")
         case LogLevel.ERROR =>
             return (31, "ERRO")
         case LogLevel.SILENT =>
-            return (37, "SILE")
+            return (36, "SILE")
     }
+}
+
+// 对齐 logrus printColored 的消息段 `[%s]%s %-44s `（caller 恒空）：`]` 后一个空格、
+// 消息去掉末尾单个换行、按字符数左对齐补足 44、末尾再固定一个空格（字段接在其后）。
+private func appendColoredMessage(sb: StringBuilder, msg: String): Unit {
+    let bytes = msg.toArray()
+    var end = bytes.size
+    if (end > 0 && bytes[end - 1] == 0x0a) {
+        end -= 1
+    }
+    // Go 的 %-44s 按码点计宽，Cangjie String.size 是 UTF-8 字节数，故取码点数组长度
+    let body = String.fromUtf8(bytes[0..end])
+    sb.append(" ")
+    sb.append(body)
+    var n = Int64(body.toRuneArray().size)
+    while (n < 44) {
+        sb.append(" ")
+        n += 1
+    }
+    sb.append(" ")
 }
 
 public func FormatEventLine(data: Event): String {
     if (ColorsEnabled()) {
         let (color, levelText) = levelColorAndText(data.LogLevel)
-        return "\u{1b}[${color}m${levelText}\u{1b}[0m[${FormatLogTimestamp(DateTime.now())}] ${data.Payload}"
+        let sb = StringBuilder()
+        sb.append("\u{1b}[${color}m${levelText}\u{1b}[0m[${FormatLogTimestamp(DateTime.now())}]")
+        appendColoredMessage(sb, data.Payload)
+        return sb.toString()
     }
     let sb = StringBuilder()
     sb.append("time=\"")
