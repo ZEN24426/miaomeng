@@ -418,6 +418,21 @@ public class QuicServerConn {
     private var rateTokens: Float64 = 0.0
     private var rateLastMs: Int64 = 0
     private var rateBlocked: Bool = false
+    // 批 157：服务端拥塞控制（与 client.cj 对称）——此前仅靠 flow-control + 速率令牌，
+    // 无 cwnd 约束；批量内联抽干会把在途顶到 UDP 缓冲溢出→丢包→截断（curl rc=18）。
+    private let congestion: Congestion = Congestion()
+    private var cwndBlocked: Bool = false
+
+    // 在途未确认字节（含各 space），与 client.inflightBytes 同口径。
+    private func inflightBytes(): Int64 {
+        var total: Int64 = 0
+        for (space in spaces) {
+            for ((_, sp) in space.sent) {
+                total += sp.size
+            }
+        }
+        return total
+    }
 
     init(listener: QuicServerListener, options: QuicServerOptions, remote: IPSocketAddress,
         localCid: Array<Byte>, peerCid: Array<Byte>, initialDcid: Array<Byte>) {
@@ -601,7 +616,30 @@ public class QuicServerConn {
         for (f in frames) {
             if (f.kind == FramePadding || f.kind == FrameAck || f.kind == FrameAckEcn) {
                 if (f.kind == FrameAck || f.kind == FrameAckEcn) {
+                    // 拥塞控制：OnAckReceived 会清空 sent，需先统计已确认字节与 RTT。
+                    var acked: Int64 = 0
+                    var largestPn: Int64 = -1
+                    var rtt: Int64 = 0
+                    let nowAck = DateTime.now().toUnixTimeStamp().toMilliseconds()
+                    for (r in f.ackRanges) {
+                        var pa = r.start
+                        while (pa <= r.end) {
+                            if (let Some(sp) <- spaces[level].sent.get(pa)) {
+                                acked += sp.size
+                                if (pa > largestPn) {
+                                    largestPn = pa
+                                    if (nowAck >= sp.sentAtMs) {
+                                        rtt = nowAck - sp.sentAtMs
+                                    }
+                                }
+                            }
+                            pa += 1
+                        }
+                    }
                     spaces[level].OnAckReceived(f.ackRanges)
+                    if (acked > 0) {
+                        congestion.OnAck(acked, rtt)
+                    }
                     if (level == 2) {
                         for (r in f.ackRanges) {
                             var pn = r.start
@@ -958,6 +996,7 @@ public class QuicServerConn {
     private func packStreams(frames: ArrayList<Byte>, hadData: Bool,
         refs: ArrayList<SrvSentRef>): Bool {
         var any = hadData
+        let cwndLeft = congestion.cwnd - inflightBytes()
         for ((id, st) in streams) {
             if (st.closed) { continue }
             while (st.sendQueue.size > 0) {
@@ -986,6 +1025,11 @@ public class QuicServerConn {
                 let fin = entry.fin
                 let frame = EncodeStreamFrame(id, offset, chunk, fin, true)
                 if (frame.size + frames.size > 1150 && any) { break }
+                // 拥塞窗口：本包累计字节不得超过剩余 cwnd（预留 ~64B 包头/AEAD）。
+                if (frames.size + frame.size + 64 > cwndLeft) {
+                    cwndBlocked = true
+                    break
+                }
                 if (!rateAllow(Int64(frame.size))) {
                     rateBlocked = true
                     break
@@ -1044,6 +1088,9 @@ public class QuicServerConn {
                 let belowAck = spaces[2].largestAcked >= 0 && pn <= spaces[2].largestAcked - 3
                 if (tooOld || belowAck) { lostPns.add(pn) }
             }
+            if (lostPns.size > 0) {
+                congestion.OnLoss()
+            }
             for (pn in lostPns) {
                 if (let Some(sp) <- spaces[2].sent.get(pn)) {
                     sp.declaredLost = true
@@ -1066,7 +1113,7 @@ public class QuicServerConn {
                 }
             }
             var guard: Int64 = 0
-            while (guard < 8) {
+            while (guard < 512) {
                 var hasQueued = pendingFrames[2].size > 0 || ackPending2
                 if (!hasQueued) {
                     for ((_, st) in streams) {
@@ -1075,10 +1122,11 @@ public class QuicServerConn {
                 }
                 if (!hasQueued) { break }
                 rateBlocked = false
+                cwndBlocked = false
                 sendPending(2, false)
                 guard += 1
-                // 令牌耗尽：本 tick 不再空转（ACK 已随上一包带走）。
-                if (rateBlocked) { break }
+                // 令牌/拥塞窗口耗尽：本 tick 不再空转（ACK 已随上一包带走）。
+                if (rateBlocked || cwndBlocked) { break }
                 if (guard == 1) {
                     var qsum: Int64 = 0
                     for ((_, st) in streams) { qsum += st.sendQueue.size }
@@ -1197,7 +1245,20 @@ public class QuicServerConn {
                 st.sendQueue.add(SrvChunk(Array<Byte>(0, repeat: 0), fin: true))
             }
             try {
-                sendPending(2, false)
+                // 批 157：应用写事件内联抽干本流，不再只发一帧就等下个 Tick
+                // （单包 ~1.1KB × Tick guard 造成 ~4.4MB/s 结构性上限）。
+                // 终止条件：本流队列空 / 令牌耗尽(rateBlocked) / 流控预算耗尽
+                // (connSent 未推进 → 等对端 MAX_DATA/ACK)。
+                var wguard: Int64 = 0
+                while (wguard < 200000 && st.sendQueue.size > 0) {
+                    let before = connSent
+                    rateBlocked = false
+                    cwndBlocked = false
+                    sendPending(2, false)
+                    wguard += 1
+                    if (rateBlocked || cwndBlocked) { break }
+                    if (connSent == before) { break }
+                }
             } catch (e: Exception) {
             }
             return true
