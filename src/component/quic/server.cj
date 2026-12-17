@@ -1013,7 +1013,13 @@ public class QuicServerConn {
                 continue
             }
             let head = st.sendQueue[0]
-            if (!head.retransmit && min(st.peerMax - st.sent, peerMaxData - connSent) <= 0) {
+            // 队头是「只有 FIN、没有数据」的分片时不过流控门：零长 STREAM 帧不占额度
+            // （RFC 9002 §4.5 只计数据字节），拿它去撞已抽干的窗口会把 EOF 一直压到超时，
+            // 对端表现为「数据齐了但 never FIN」。
+            let headLeft = Int64(head.data.size) - head.pos
+            let finOnly = headLeft <= 0 && head.fin
+            if (!finOnly && !head.retransmit
+                && min(st.peerMax - st.sent, peerMaxData - connSent) <= 0) {
                 continue
             }
             // 重传分片整体优先（空洞不补，其后的新数据在对端无处安放），但同档内仍按
@@ -1042,11 +1048,13 @@ public class QuicServerConn {
                 var take = remain
                 if (isNew) {
                     let budget = min(st.peerMax - st.sent, peerMaxData - connSent)
-                    if (budget <= 0) {
+                    // 额度抽干时只有「FIN-only」分片可以插队（零长帧不占额度，见 selectStream）；
+                    // 否则 EOF 会被压在已关闭的窗口里直到对端读超时。
+                    if (budget <= 0 && !(remain <= 0 && entry.fin)) {
                         break
                     }
                     offset = st.sendOffset
-                    take = min(budget, min(remain, Int64(1100)))
+                    take = if (budget > 0) { min(budget, min(remain, Int64(1100))) } else { Int64(0) }
                 } else {
                     take = min(remain, Int64(1100))
                 }

@@ -1100,6 +1100,21 @@ public class QuicClient {
         }
     }
 
+    // StreamFinished 报告该流是否已收到 FIN（且 FIN 覆盖到已连续收到的字节）。批 169 的
+    // 「额度抽干时 EOF 是否仍被送达」门槛要在**不消费数据、不开新额度**的前提下观测，
+    // 而 Read() 会把 EOF 变成「先读完再看」，看不出差异；同样是只读观测。
+    public func StreamFinished(id: Int64): Bool {
+        lock.lock()
+        try {
+            if (let Some(st) <- streams.get(id)) {
+                return st.fin
+            }
+            return false
+        } finally {
+            lock.unlock()
+        }
+    }
+
     private func peekSock(): Option<UdpSocket> {
         lock.lock()
         try {
