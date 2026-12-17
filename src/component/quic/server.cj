@@ -999,12 +999,41 @@ public class QuicServerConn {
         }
     }
 
+    // 本包该服务哪条流。原先固定取 HashMap 顺序里第一条有数据的流：一个 application 包
+    // 只装得下一个 ~1100B 分片，于是排在后面的流要等前面每条流把整块窗口（16MiB）抽干
+    // 才轮到——8 条并发下载时末条流等待 ~8s，越过 HY2 客户端 6s 读超时被截断（#51）。
+    // 改选「累计已送字节最少」的可发送流，重传分片优先（空洞不补，其后续数据在对端无处
+    // 安放）——等价于 max-min 公平，且无需为流维护额外队列。
+    private func selectStream(): Int64 {
+        // 调用方须持锁。返回 -1 表示没有可发送的流。
+        var best: Int64 = -1
+        var bestKey: Int64 = 0
+        for ((id, st) in streams) {
+            if (st.closed || st.sendQueue.size == 0) {
+                continue
+            }
+            let head = st.sendQueue[0]
+            if (!head.retransmit && min(st.peerMax - st.sent, peerMaxData - connSent) <= 0) {
+                continue
+            }
+            // 重传分片整体优先（空洞不补，其后的新数据在对端无处安放），但同档内仍按
+            // 「累计已送最少」排序——否则多条流同时有空洞时又会退化成迭代顺序的隐式优先级。
+            let key = if (head.retransmit) { st.sent - (Int64(1) << 40) } else { st.sent }
+            if (best < 0 || key < bestKey) {
+                best = id
+                bestKey = key
+            }
+        }
+        return best
+    }
+
     private func packStreams(frames: ArrayList<Byte>, hadData: Bool,
         refs: ArrayList<SrvSentRef>): Bool {
         var any = hadData
         let cwndLeft = congestion.cwnd - inflightBytes()
+        let pickId = selectStream()
         for ((id, st) in streams) {
-            if (st.closed) { continue }
+            if (st.closed || id != pickId) { continue }
             while (st.sendQueue.size > 0) {
                 let entry = st.sendQueue[0]
                 let isNew = !entry.retransmit
