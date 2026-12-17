@@ -627,7 +627,7 @@ public class QuicServerConn {
                     var acked: Int64 = 0
                     var largestPn: Int64 = -1
                     var rtt: Int64 = 0
-                    let nowAck = DateTime.now().toUnixTimeStamp().toMilliseconds()
+                    let nowAck = NowUs()
                     for (r in f.ackRanges) {
                         var pa = r.start
                         while (pa <= r.end) {
@@ -635,8 +635,8 @@ public class QuicServerConn {
                                 acked += sp.size
                                 if (pa > largestPn) {
                                     largestPn = pa
-                                    if (nowAck >= sp.sentAtMs) {
-                                        rtt = nowAck - sp.sentAtMs
+                                    if (nowAck >= sp.sentAtUs) {
+                                        rtt = nowAck - sp.sentAtUs
                                     }
                                 }
                             }
@@ -986,7 +986,7 @@ public class QuicServerConn {
         if (packet.size == 0) { return }
         let eliciting = hasData || (level < 2 && !hasAck) || (level == 2 && hasData)
         if (eliciting) {
-            space.sent.add(pn, SentPacket(pn, DateTime.now().toUnixTimeStamp().toMilliseconds(), true,
+            space.sent.add(pn, SentPacket(pn, NowUs(), true,
                 packet.size, frames.toArray()))
             if (level == 2 && refs.size > 0) {
                 sentRefs.add(pn, refs)
@@ -1079,6 +1079,9 @@ public class QuicServerConn {
         try {
             if (closed) { return }
             let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+            let nowUs = NowUs()
+            // 握手期 space 维持保守的 1s 超时（PTO/探针口径另批，任务 #38）。
+            let hsTimeoutUs = 1000000
             let idle = min(options.maxIdleTimeoutMs, peerIdleMs)
             if (lastRecvMs > 0 && ((idle > 0 && now - lastRecvMs > idle) || (now - lastRecvMs > 60000))) {
                 closed = true
@@ -1086,7 +1089,7 @@ public class QuicServerConn {
             }
             var level: Int64 = 0
             while (level < 2) {
-                let lost = spaces[level].RetransmitExpired(now, 1000, 3)
+                let lost = spaces[level].RetransmitExpired(nowUs, hsTimeoutUs, 3)
                 if (lost.size > 0) {
                     for (payload in lost) { pendingFrames[level].add(payload) }
                 }
@@ -1096,11 +1099,16 @@ public class QuicServerConn {
                 level += 1
             }
             // 1-RTT：按 offset 做流级重传（原始帧重放会破坏 MAX_* 单调性）。
+            let lossDelayUs = congestion.LossDelayUs()
             let lostPns = ArrayList<Int64>()
             for ((pn, sp) in spaces[2].sent) {
                 if (sp.declaredLost) { continue }
-                let tooOld = now - sp.sentAtMs >= 400
-                let belowAck = spaces[2].largestAcked >= 0 && pn <= spaces[2].largestAcked - 3
+                // RFC 9002 §6.1.2：时间阈值只作用于"已被更大的已确认包号越过"的包。
+                // 缺这个前提会把窗口尾部那些只是还没轮到 ACK 的包判成丢包，
+                // 每次误判都触发一次 ×0.7 收缩（批 167 首版实测吞吐塌 6~8×、服务端 CPU 翻 3 倍）。
+                let ackedBeyond = spaces[2].largestAcked >= 0 && pn <= spaces[2].largestAcked
+                let tooOld = ackedBeyond && nowUs - sp.sentAtUs >= lossDelayUs
+                let belowAck = pn <= spaces[2].largestAcked - 3
                 if (tooOld || belowAck) { lostPns.add(pn) }
             }
             if (lostPns.size > 0) {

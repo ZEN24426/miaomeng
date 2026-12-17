@@ -528,7 +528,7 @@ public class QuicClient {
                     var acked: Int64 = 0
                     var largestPn: Int64 = -1
                     var rtt: Int64 = 0
-                    let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+                    let now = NowUs()
                     for (r in f.ackRanges) {
                         var pn = r.start
                         while (pn <= r.end) {
@@ -536,8 +536,8 @@ public class QuicClient {
                                 acked += sp.size
                                 if (pn > largestPn) {
                                     largestPn = pn
-                                    if (now >= sp.sentAtMs) {
-                                        rtt = now - sp.sentAtMs
+                                    if (now >= sp.sentAtUs) {
+                                        rtt = now - sp.sentAtUs
                                     }
                                 }
                             }
@@ -854,7 +854,7 @@ public class QuicClient {
         // ACK-only 包不是 ack-eliciting：不计入在途/拥塞窗口，也不等待其 ACK。
         let ackEliciting = hasData || (padInitial && level == 0)
         if (ackEliciting) {
-            space.sent.add(pn, SentPacket(pn, DateTime.now().toUnixTimeStamp().toMilliseconds(), true, packet.size, frames.toArray()))
+            space.sent.add(pn, SentPacket(pn, NowUs(), true, packet.size, frames.toArray()))
         }
         if (level == 2 && hasAck) {
             lastAckSentMs = DateTime.now().toUnixTimeStamp().toMilliseconds()
@@ -1012,10 +1012,16 @@ public class QuicClient {
     }
 
     private func retransmitExpired(): Unit {
-        let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
+        let nowUs = NowUs()
         var level: Int64 = 0
         while (level < 3) {
-            let lost = spaces[level].RetransmitExpired(now, 1000, 3)
+            // 握手期两个 space 维持 1s 保守超时（PTO 口径见任务 #38）；
+            // 1-RTT 数据面按 LossDelay = max(9/8*max(latest,srtt), 25ms)。
+            var timeoutUs = 1000000
+            if (level == 2) {
+                timeoutUs = congestion.LossDelayUs()
+            }
+            let lost = spaces[level].RetransmitExpired(nowUs, timeoutUs, 3)
             if (lost.size > 0) {
                 congestion.OnLoss()
                 for (payload in lost) {
