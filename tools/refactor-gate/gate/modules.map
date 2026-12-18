@@ -8,7 +8,9 @@ mutsumi-core	mihomo.component.resource
 mutsumi-core	mihomo.component.profile
 mortis-ctl	mihomo.component.updater
 mutsumi-base	mihomo.component.memory
-mortis-ctl	mihomo.listener.config
+# listener.config 归 schema（#122 裁决 A）：自己 import common.json 8 行、被 19 个包引、出边仅 6 条
+# ⇒ 配置形状件而非控制面实现体；目标层唯一最小（ctl 侧内只剩 schema）。
+mutsumi-schema	mihomo.listener.config
 mortis-ctl	mihomo.common.convert
 mutsumi-schema	mihomo.common.json
 mutsumi-schema	mihomo.common.structure
@@ -24,13 +26,17 @@ mutsumi-outbound	mihomo.adapter.provider
 mutsumi-inbound	mihomo.listener
 mutsumi-core	mihomo.listener.auth
 mutsumi-inbound	mihomo.adapter.inbound
-mutsumi-resolve	mihomo.dns
+# dns 归 core（#122 裁决 A）：出边 25（含 tunnel/component.tls/quic/http2/iface/dhcp）而入边只有 3
+# ⇒ 它是 DNS 服务器实体、坐在 core 之上；割数上 core/outbound/proto 三并列，选 core 是语义裁。
+mutsumi-core	mihomo.dns
 mutsumi-resolve	mihomo.common.dnsmsg
 mutsumi-resolve	mihomo.component.resolver
 mutsumi-resolve	mihomo.component.fakeip
 mutsumi-geo	mihomo.component.trie
 mutsumi-geo	mihomo.component.cidr
-mutsumi-geo	mihomo.component.geodata
+# geodata 归 core（#122 裁决 A）：越界出边只有 component.resource 一条，被 rules.common(3)/config(2)/hub.*
+# 共用 ⇒ 共享装载服务；geo 层留 trie/mmdb/cidr/wildcard 等纯结构件。目标层唯一最小。
+mutsumi-core	mihomo.component.geodata
 mutsumi-geo	mihomo.component.mmdb
 mutsumi-geo	mihomo.component.wildcard
 mutsumi-core	mihomo

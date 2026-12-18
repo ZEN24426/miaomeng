@@ -4,61 +4,15 @@
   "mutsumi-contract",
   "mutsumi-log",
   "mutsumi-geo",
+  "mutsumi-resolve",
   "mutsumi-schema",
   "mutsumi-core",
-  "mutsumi-resolve",
   "mutsumi-proto",
+  "mutsumi-inbound",
   "mutsumi-outbound",
-  "mortis-ctl",
-  "mutsumi-inbound"
+  "mortis-ctl"
  ],
  "cut": [
-  {
-   "from": "mortis-ctl",
-   "to": "mutsumi-inbound",
-   "n": 6,
-   "pairs": [
-    [
-     "mihomo.config",
-     "mihomo.listener.inbound"
-    ],
-    [
-     "mihomo.hub.executor",
-     "mihomo.adapter.inbound"
-    ],
-    [
-     "mihomo.hub.executor",
-     "mihomo.listener"
-    ],
-    [
-     "mihomo.hub.executor",
-     "mihomo.listener.inner"
-    ],
-    [
-     "mihomo.hub.route",
-     "mihomo.adapter.inbound"
-    ],
-    [
-     "mihomo.hub.route",
-     "mihomo.listener"
-    ]
-   ]
-  },
-  {
-   "from": "mutsumi-core",
-   "to": "mutsumi-resolve",
-   "n": 2,
-   "pairs": [
-    [
-     "mihomo.component.dialer",
-     "mihomo.component.resolver"
-    ],
-    [
-     "mihomo.tunnel",
-     "mihomo.component.resolver"
-    ]
-   ]
-  },
   {
    "from": "mutsumi-proto",
    "to": "mutsumi-inbound",
@@ -67,28 +21,6 @@
     [
      "mihomo.transport.smux",
      "mihomo.adapter.inbound"
-    ]
-   ]
-  },
-  {
-   "from": "mutsumi-geo",
-   "to": "mutsumi-core",
-   "n": 1,
-   "pairs": [
-    [
-     "mihomo.component.geodata",
-     "mihomo.component.resource"
-    ]
-   ]
-  },
-  {
-   "from": "mutsumi-contract",
-   "to": "mutsumi-core",
-   "n": 1,
-   "pairs": [
-    [
-     "mihomo.constant",
-     "mihomo.component.dialer"
     ]
    ]
   }

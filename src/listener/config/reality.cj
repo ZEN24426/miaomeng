@@ -3,11 +3,11 @@ package mihomo.listener.config
 // 对齐 mihomo listener/config/auth.go 里引用的 reality.Config
 // （以及 listener/inbound/reality.go 的 inbound 侧同名字段）。批 150-E4。
 //
-// 差异：无。LimitFallbackUpload/Download 自批 150-E6 起接线（见 component/ratelimit）。
+// 差异：无。LimitFallbackUpload/Download 自批 150-E6 起接线；该值类自 #123 接缝边 2 起在 mihomo.constant。
 
 import std.collection.ArrayList
 
-import mihomo.component.ratelimit as rl
+import mihomo.constant
 
 // RealityConfig：入站 REALITY 服务端配置（未 Build 前的原始字符串形态）。
 public class RealityConfig {
@@ -20,8 +20,8 @@ public class RealityConfig {
     /// dest 拨号走指定代理（Go: inner.HandleTcp(tunnel, address, Proxy)）
     public var Proxy: String = ""
     /// 访客（未通过核验的连接）双向直传限速；BytesPerSec=0 即不启用（上游默认）
-    public var LimitFallbackUpload: rl.LimitFallback = rl.LimitFallback()
-    public var LimitFallbackDownload: rl.LimitFallback = rl.LimitFallback()
+    public var LimitFallbackUpload: constant.LimitFallback = constant.LimitFallback()
+    public var LimitFallbackDownload: constant.LimitFallback = constant.LimitFallback()
 
     public init() {
     }

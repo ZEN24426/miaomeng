@@ -15,12 +15,11 @@ import std.convert.*
 import mihomo.adapter.inbound
 import mihomo.common.io
 import mihomo.common.net
-import mihomo.component.auth
 import mihomo.constant
 import mihomo.log
 import mihomo.transport.socks5
 
-func authStoreAuthenticator(store: Option<auth.AuthStore>): Option<auth.Authenticator> {
+func authStoreAuthenticator(store: Option<constant.AuthStore>): Option<constant.Authenticator> {
     match (store) {
         case Some(s) =>
             return s.Authenticator()
@@ -79,7 +78,7 @@ func badRequest(conn: net.Conn, request: Request): Unit {
 }
 
 // HandleConn：HTTP(S) 代理主入口。
-public func HandleConn(c: net.Conn, tunnel: constant.Tunnel, store: Option<auth.AuthStore>,
+public func HandleConn(c: net.Conn, tunnel: constant.Tunnel, store: Option<constant.AuthStore>,
     additions: Array<inbound.Addition>): Unit {
     let conn = net.NewBufferedConn(c)
 

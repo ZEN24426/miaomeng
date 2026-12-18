@@ -9,7 +9,6 @@ import std.collection.ArrayList
 import mihomo.adapter.inbound
 import mihomo.common.context
 import mihomo.common.net
-import mihomo.component.auth
 import mihomo.constant
 import mihomo.listener.auth as authStore
 import mihomo.listener.config as LC
@@ -113,7 +112,7 @@ public func NewWithConfig(config: LC.AuthServer, lc: constant.InboundListenConfi
     return (Some(sl), None)
 }
 
-func handleSocks(conn: net.Conn, tunnel: constant.Tunnel, store: Option<auth.AuthStore>,
+func handleSocks(conn: net.Conn, tunnel: constant.Tunnel, store: Option<constant.AuthStore>,
     additions: Array<inbound.Addition>): Unit {
     let bufConn = net.NewBufferedConn(conn)
     let (head, err) = bufConn.Peek(1)
@@ -134,7 +133,7 @@ func handleSocks(conn: net.Conn, tunnel: constant.Tunnel, store: Option<auth.Aut
     }
 }
 
-public func HandleSocks4(conn: net.Conn, tunnel: constant.Tunnel, store: Option<auth.AuthStore>,
+public func HandleSocks4(conn: net.Conn, tunnel: constant.Tunnel, store: Option<constant.AuthStore>,
     additions: Array<inbound.Addition>): Unit {
     let authenticator = authStoreAuthenticator(store)
     let (addr, _, user, err) = socks4.ServerHandshake(conn, authenticator)
@@ -154,7 +153,7 @@ public func HandleSocks4(conn: net.Conn, tunnel: constant.Tunnel, store: Option<
     }
 }
 
-public func HandleSocks5(conn: net.Conn, tunnel: constant.Tunnel, store: Option<auth.AuthStore>,
+public func HandleSocks5(conn: net.Conn, tunnel: constant.Tunnel, store: Option<constant.AuthStore>,
     additions: Array<inbound.Addition>): Unit {
     let authenticator = authStoreAuthenticator(store)
     let (targetOpt, command, user, err) = socks5.ServerHandshake(conn, authenticator)
@@ -178,7 +177,7 @@ public func HandleSocks5(conn: net.Conn, tunnel: constant.Tunnel, store: Option<
     }
 }
 
-func authStoreAuthenticator(store: Option<auth.AuthStore>): Option<auth.Authenticator> {
+func authStoreAuthenticator(store: Option<constant.AuthStore>): Option<constant.Authenticator> {
     match (store) {
         case Some(s) =>
             return s.Authenticator()

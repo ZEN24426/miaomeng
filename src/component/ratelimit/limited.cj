@@ -9,34 +9,10 @@ package mihomo.component.ratelimit
 //     Go 的 if/else 也不会把零头分给桶），落到 else 才桶阻塞；Write 原样透传。
 
 import mihomo.common.io as io
+import mihomo.constant
 
-// LimitFallback：对应 utls.RealityLimitFallback（字段名按 inbound yaml 的 kebab-case）。
-public class LimitFallback {
-    /// 传输指定字节后开始限速
-    public var AfterBytes: Int64 = 0
-    /// 基准速率（字节/秒）；0 = 不启用
-    public var BytesPerSec: Int64 = 0
-    /// 突发速率（字节/秒），大于 BytesPerSec 时生效
-    public var BurstBytesPerSec: Int64 = 0
-
-    public init() {
-    }
-
-    public init(afterBytes: Int64, bytesPerSec: Int64, burstBytesPerSec: Int64) {
-        this.AfterBytes = afterBytes
-        this.BytesPerSec = bytesPerSec
-        this.BurstBytesPerSec = burstBytesPerSec
-    }
-
-    public func Enabled(): Bool {
-        this.BytesPerSec != 0
-    }
-
-    /// 配置比较用（入站 Equal 靠它判断 reality-config 是否变化）
-    public func ConfigString(): String {
-        "{after=${AfterBytes},bps=${BytesPerSec},burst=${BurstBytesPerSec}}"
-    }
-}
+// LimitFallback（限速回退值类）已下沉到 mihomo.constant（#123 接缝边 2）：
+// listener.config 只需要这个形状，不该为了它反向引本包的限速实现体。
 
 public class RateLimitedReader <: io.Reader {
     private let inner: io.Reader
@@ -65,12 +41,12 @@ public class RateLimitedReader <: io.Reader {
 
 /// 对照 newRateLimitedConn：不启用时返回原 reader，所以调用方总可以无条件包一层。
 /// bucket 建不出来（rate 为 NaN/负/极大这类 Go 会 panic 的输入）时同样退化为原 reader。
-public func newRateLimitedReader(r: io.Reader, limit: LimitFallback): io.Reader {
+public func newRateLimitedReader(r: io.Reader, limit: constant.LimitFallback): io.Reader {
     newRateLimitedReader(r, limit, RealClock())
 }
 
 /// 注入时钟版（批 150-E6 回归用它把逐 tick 行为钉成确定值）。
-public func newRateLimitedReader(r: io.Reader, limit: LimitFallback, clock: Clock): io.Reader {
+public func newRateLimitedReader(r: io.Reader, limit: constant.LimitFallback, clock: Clock): io.Reader {
     if (!limit.Enabled()) {
         return r
     }

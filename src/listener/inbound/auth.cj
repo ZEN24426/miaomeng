@@ -8,6 +8,7 @@ import std.collection.ArrayList
 
 import mihomo.common.json.Tag
 import mihomo.component.auth
+import mihomo.constant
 import mihomo.listener.auth as authStore
 
 public class AuthUser {
@@ -21,7 +22,7 @@ public class AuthUser {
 }
 
 // GetAuthStore：users → AuthStore（对齐 AuthUsers.GetAuthStore）。
-public func GetAuthStore(a: ArrayList<AuthUser>): auth.AuthStore {
+public func GetAuthStore(a: ArrayList<AuthUser>): constant.AuthStore {
     if (a.size == 0) {
         return authStore.Default
     }

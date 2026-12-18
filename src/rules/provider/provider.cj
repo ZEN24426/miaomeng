@@ -22,8 +22,10 @@ import mihomo.rules.common
 
 // SetTunnel 注入全局 Tunnel（config 层启动时调用一次）。
 // 注意：**当前零调用点**，且不能像上游那样在解析前注入——RuleSet 若在 matchRules 里经
-// tunnel.RuleProviders() 取表，会对同一把 configMux 重入加锁（Cangjie Mutex 不可重入，
-// 实测见任务 #41）⇒ 每条 RULE-SET 连接自死锁。取表口已改走下面的快照，Tunnel 引用只留给
+// tunnel.RuleProviders() 取表，会对同一把 configMux 递归加锁。可重入是真（探针 tools/refactor-gate/stage/mux180.cj 定案，
+// 见 records/MUXREENTER-107.md；批 168 任务 #41 记的"不可重入 ⇒ 自死锁"现场件已不存在，按未证处理），
+// 所以不会挂死；但热路径每条 RULE-SET 连接要在这把锁上多递归一层，跨线程的其它连接全排在它后面
+// ⇒ 取表口仍改走下面的快照，Tunnel 引用只留给
 // 更新回调（provider.cj 里 Emit 那条腿，目前也无人 Subscribe，故保持 None 即空转）。
 // 空转是**定案**而非漏接（任务 #87）：全仓没有任何"以 provider 结果为键的缓存"（grep -i cache
 // src/rules src/tunnel 零命中），我们的判定又是逐连接现算的 ⇒ 没有需要被通知失效的对象。

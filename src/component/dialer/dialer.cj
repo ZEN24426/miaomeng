@@ -28,8 +28,8 @@ import mihomo.component.resolver
 import mihomo.component.mptcp
 import mihomo.log.{Warnln}
 
-public let DefaultTCPTimeout: Duration = Duration.second * 5
-public let DefaultUDPTimeout: Duration = DefaultTCPTimeout
+// DefaultTCPTimeout / DefaultUDPTimeout 的定义已归位 mihomo.constant（#123 接缝边 4）：
+// 原先 constant/adapters.cj 反向 import 本包只为取这两个值，是模块图里唯一一处契约→数据面。
 
 let DualStackFallbackTimeoutMs: Int64 = 300
 

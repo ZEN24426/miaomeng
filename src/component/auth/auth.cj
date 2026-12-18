@@ -6,20 +6,11 @@ package mihomo.component.auth
 // AuthStore 的 Authenticator() 返回 Option<Authenticator>）。
 
 import std.collection.{ArrayList, HashMap}
+import mihomo.constant.Authenticator
 
-public interface Authenticator {
-    func Verify(user: String, pass: String): Bool
-    func Users(): Array<String>
-}
-
-// AuthenticatorT：接口方法名 Authenticator() 与同名类型在接口体内解析冲突
-// （方法名遮蔽类型名），别名供接口签名引用（惯例同 constant.NatTableT）。
-type AuthenticatorT = Authenticator
-
-public interface AuthStore {
-    func Authenticator(): Option<AuthenticatorT>
-    func SetAuthenticator(authenticator: Option<AuthenticatorT>): Unit
-}
+// Authenticator / AuthenticatorT / AuthStore 三个接口声明已下沉到 mihomo.constant
+// （#123 接缝边 1）：配置层与传输层只需要接口形状，实现与工厂（NewAuthenticator /
+// AlwaysValid / AuthUser）留在这里。
 
 public class AuthUser {
     public let User: String

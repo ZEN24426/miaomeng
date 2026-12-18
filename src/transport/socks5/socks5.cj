@@ -6,7 +6,7 @@ package mihomo.transport.socks5
 //     可失败路径（ParseAddr/SplitAddr/ReadAddr/DecodeUDPPacket 等）以 Option<Addr>
 //     表达 nil 语义；
 //   - io.ReadFull/conn 读写错误经元组 err 通道返回（项目惯例）；
-//   - Authenticator 可空 → Option<component.auth.Authenticator>。
+//   - Authenticator 可空 → Option<constant.Authenticator>（接口已下沉契约层，#123 边 1）。
 
 import std.collection.ArrayList
 import std.convert.*
@@ -15,6 +15,7 @@ import mihomo.common.io
 import mihomo.common.net
 import mihomo.common.netip
 import mihomo.component.auth
+import mihomo.constant
 
 // SOCKS error：RFC 1928 section 6。
 public class SocksError <: Exception {
@@ -148,7 +149,7 @@ func connWrite(w: net.Conn, data: Array<Byte>): Option<Exception> {
 }
 
 // ServerHandshake：服务端快速 SOCKS5 初始化，读取目标地址。
-public func ServerHandshake(rw: net.Conn, authenticatorIn: Option<auth.Authenticator>): (Option<Addr>, UInt8, String, Option<Exception>) {
+public func ServerHandshake(rw: net.Conn, authenticatorIn: Option<constant.Authenticator>): (Option<Addr>, UInt8, String, Option<Exception>) {
     var authenticator = authenticatorIn
     // read VER, NMETHODS, METHODS
     let (head0, err0) = readFull(rw, 2)

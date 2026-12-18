@@ -271,3 +271,74 @@ python3 ../gate/evalmap.py   /home/zen/cjtmp/gate/out/facts.full.json "mihomo.X�
 
 **顺手修的口径错**：§五 末行原写"重定 baseline 在 `#116` 的收尾腿里做"——错。`art179.sh` 只做工件，
 基线重定是 **#120** 的独立动作，且必须晚于 #118（已收盘）而早于 commit。
+## 七、边 3（`transport.smux → adapter.inbound`）的实测承重与两条候选改法（批 177 侦察，代码未动）
+
+边 1/2/4 已随批 177 落地，A 版残留只剩这一条，所以下一批的全部工量就是本节。**先纠一处读数**：
+§六·2 的表格把这条写成「4 处（`smux.cj`）」，实测是 **2 处、都在 `transport/smux/server.cj`**
+（`:226` 与 `:294` 的 `additions: Array<inbound.Addition>` 形参）—— 上一批那 4 处是把 `ApplyAdditions`
+与 `With*` 工厂一起点了，而那些站点**不在 smux 侧**。这是坑 550 的同族复发（按包名尾巴 grep 数站点），
+所以本节的数全部走"解析 `import … as X` 后逐别名取值"的口径。
+
+依赖形态（决定改法）：`adapter/inbound/addition.cj` 只 import `mihomo.common.net` 与
+`mihomo.constant`，被引的类型 `Metadata` **本来就在契约层** ⇒ 这条边没有任何逆向支撑，属于纯错位引用。
+
+- **3a 只下沉别名**：`constant` 里定义 `public type Addition`，`addition.cj` 改引它、工厂留在原包。
+  改动最小（2 文件），但 Cangjie 的包不会把 import 进来的类型自动再导出 ⇒ 其余 21 个文件的
+  `inbound.Addition` 是否仍能解析**未经实测**，不许按"应该可以"下结论（坑 536 同族）。
+- **3b 整件搬迁**：`adapter/inbound/addition.cj` → `src/constant/addition.cj`（package 改 `mihomo.constant`），
+  承重实测为 **23 个文件 / 108 处 `Addition` 站点 + 12 处 `ApplyAdditions` + 若干 `With*` 工厂站点**，
+  `import mihomo.adapter.inbound` 共 26 行。纯机械替换、不触碰任何逐包逻辑 ⇒ 生成码等价，但**红线①**
+  要求 A/B 实测背书（G4/G5/G6 同轮），且 `smux` 是逐包路径 ⇒ 本批刻意不做。
+
+下一批开工前置：先跑 3a 的可见性探针（一个 `stage/` 件即可判定 Cangjie 是否允许跨包转引），
+探针结论决定走 3a 还是 3b —— 别一上来就改 108 个站点。
+
+## 八、批 177 落地读数：#122=A 的三条接缝做完，最小割 4 → 1（越界恒 30）
+
+边 1/2/4 已入树，边 3 按 §七 结论留下一批。本节是**收盘凭据**，全部读数出自同一次 `step180.sh` 整链。
+
+- **改动面**：`src` 侧 19 个文件改 + 2 个新入树（`constant/auth.cj`、`constant/limit.cj`），
+  `git diff --stat` 为 **+77 / −106**；删除行只有搬走的定义（`Authenticator` / `AuthStore` /
+  `LimitFallback` 类体 / `DefaultTCPTimeout` / `DefaultUDPTimeout`），新增行全是 `constant.X` 限定名
+  与归位常量 ⇒ **本批无逻辑改动**，这也是不跑性能腿就能出货的理由（红线① 靠"未触碰逐包路径"成立）。
+- **起点件 vs 现值件**（同 map 校验通过，归属差异 0 条）：
+  `facts.cut4base.json` 475 件 / 142 包 / **793** 条包边 / 割 **4**
+  → `facts.full.json` 477 件 / 142 包 / **790** 条包边 / 割 **1**。
+  边数 −3 = 边 1（`listener.config→component.auth`）+ 边 2（`listener.config→component.ratelimit`）
+  + 边 4（`constant→component.dialer`）各消 1 条，**差值与消边数咬平**才算落地，不数 import 行数。
+- **剩下的 1 条**（`mas_cut.json`）：`mutsumi-proto → mutsumi-inbound`，明细恰为
+  `mihomo.transport.smux → mihomo.adapter.inbound` 一条、1 行 import；`recut3.py` 承重 **0 条**
+  ⇒ 这条切边没有替代路径，必须真改代码（§七 的 3a/3b），不许用"再改一行 map"糊过去。
+- **越界归因**（`bound.py --against facts.cut4base.json`）：旧 **30** → 新 **30**（净 **+0**）。
+  这就是 #122 选 A 的代价：A 版只消割不消越界，越界边要等 §71 那四组处置才动得起来。
+- **门禁**：`run_gate.sh facts 180` + `check g1,g2,g3` ⇒ `VERDICT: GREEN legs=3 red=0`；
+  G3 仍有一条既有 WARN（S1 缺口：FQN 向量在 verify 无覆盖 `['OptVal']`）= 结转项 **#70**，非本批新增。
+- **回归**：180A 冒烟 `pass=6 fail=0` ×3 趟；全量 `round1/2/3 rc=0 exc=0 pass=15501 fail=0`
+  （基线由 15495 → **15501**，+6 = 180A 面的六条判据；三份 `AGENTS.md` 已同步改数）。
+  `NC180: OK`，三臂红集合互不覆盖（A 红 1 / B 红 2 / C 红 4，逐字读数见 `records/NC.md` 与
+  `verify/src/t_mutex180.cj` 头部注释）。
+- **复现**（链自身一条命令，root 启动、内部自带 runuser）：
+  `bash tools/refactor-gate/gate/step180.sh`；只想重取割读数则
+  `runuser -u zen -- bash -c '<envsetup + LD_LIBRARY_PATH + TMPDIR>; cd tools/refactor-gate/records && python3 ../gate/gate.py --root ../../.. > facts.full.json && python3 ../gate/mas.py && python3 ../gate/recut3.py && python3 ../gate/bound.py --against facts.cut4base.json'`。
+  `gate.py` 的 map 恒取脚本同目录的 `modules.map`，所以"同 map"由构造保证、不由记忆保证。
+
+**本节复算过程中抓到的三个链缺陷**（都已修，写在这里是因为前两个一度让"4→1"看起来已证，第三个让"链闭合"在仓内根本不可见）：
+① 一开始拿 `facts.map8.json` 当起点件 —— 它是 **8 行改判版 map** 的采集件（§一 那版），与现 map 差 5 条归属，
+同 map 校验直接 FATAL 才拦住（`import.sh` 已把它的角色改注为"历史上限腿"）；起点改用
+`records/facts.cut4base.json` + `records/cut4base.mas_cut.json`。
+起点件本身已复验：拿 `facts.cut4base.json` 重跑 `mas.py`，输出与入树的 `cut4base.mas_cut.json` **逐字节一致**
+（3 组 / 合计 4 条 = `listener.config→{component.auth, component.ratelimit}` 2 条、
+`transport.smux→adapter.inbound` 1 条、`constant→component.dialer` 1 条）⇒ 起点不是手抄的。
+**别拿改动前的 `mas_cut.json`（入树 HEAD 那版）当起点**：它是 #122 改判**前**那个 map 的读数（5 组），
+混用会把起点读成 5、于是"4→1"变成"5→1"。
+② 割断言写在 `python3 - … <<'PY'` 里却引用了 `$REC` —— 单引号 heredoc 不展开变量，Python 拿到字面串直接
+`FileNotFoundError`，而退出码又取到了上一条 `echo` 的 0 ⇒ 判据空跑。**立坑 560**（口径：quoted heredoc
+体内一个 `$` 都不许出现，路径一律走 `sys.argv`；命令替换取码必须紧邻；新判据先故意喂错确认它会红）。
+③ **记录层的标记匹配式写死位数**（收盘跑 `import.sh` 时才发现）：白名单里是
+   `STEP[0-9][A-Z]?: ?(OK|FAIL)`，只吃 1–2 位数字，而批 173 起标记随批号变成三位
+   ⇒ `STEP177: OK` / `STEP179: OK` / `STEP180: OK` **一条都没进过 `records/NC.md`**。
+   仓里能看到 `pass=` 与 `round` 的中间读数，看不到"链闭合"那半条证据 —— 记录层自己在制造
+   "可以自称绿过"的空间（坑 555 同族：`.gitignore` 挡 `*.log` 也是同一个洞的另一半）。
+   已改 `STEP[0-9]+` 并重跑 `import.sh`，三条历史标记一并找回（`grep -n 'STEP1[0-9][0-9]: OK' records/NC.md`）。
+   **立坑 561**（口径：汇总正则的编号位数一律写 `+`；跑完记录腿必须按**本批标记名**反查命中数，
+   光看 `IMPORT ok` 不算；`|| true` 只用于"整条腿可选"，不许用于"这行可能没命中"）。

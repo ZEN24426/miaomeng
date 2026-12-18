@@ -4,12 +4,12 @@ package mihomo.listener.inbound
 // 六个入站（vless/vmess/trojan/socks/mixed/http）共用同一份 inbound 字段集。
 //
 // 差异：limit-fallback-upload/download 自批 150-E6 起接线（Build 落到
-// component/ratelimit 的 LimitFallback，访客直传路径生效），字段名与上游逐一对齐。
+// mihomo.constant 的 LimitFallback（#123 接缝边 2 前在 component/ratelimit），访客直传路径生效），字段名与上游逐一对齐。
 
 import std.collection.ArrayList
 
 import mihomo.common.json.Tag
-import mihomo.component.ratelimit as rl
+import mihomo.constant
 import mihomo.listener.config as LC
 
 // RealityLimitFallbackOption：回退直传限速（inbound tag）。
@@ -24,8 +24,8 @@ public class RealityLimitFallbackOption {
     public init() {
     }
 
-    public func Build(): rl.LimitFallback {
-        rl.LimitFallback(AfterBytes, BytesPerSec, BurstBytesPerSec)
+    public func Build(): constant.LimitFallback {
+        constant.LimitFallback(AfterBytes, BytesPerSec, BurstBytesPerSec)
     }
 
     public func ConfigString(): String {

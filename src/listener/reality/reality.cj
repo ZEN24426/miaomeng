@@ -24,7 +24,6 @@ import std.collection.ArrayList
 import mihomo.common.base64
 import mihomo.common.context
 import mihomo.common.net
-import mihomo.component.ratelimit as rl
 import mihomo.component.tls as ctls
 import mihomo.constant
 import mihomo.listener.config as LC
@@ -101,17 +100,17 @@ public func BuilderForAuth(config: LC.AuthServer, tunnel: constant.Tunnel): (Opt
 // Build 对照 Config.Build(tunnel)：base64url 私钥、hex short-id（零填充到 8）、
 // dest、server-names、max-time-difference(微秒)、以及走 inner.HandleTcp 的拨号器。
 // 无限速的便捷形（测试与默认配置用）：上游是整份 Config 进 Build，本仓拆成位置参数，
-// 少两个参数就少写两处 rl.LimitFallback() 默认值。
+// 少两个参数就少写两处 constant.LimitFallback() 默认值。
 public func Build(tunnel: constant.Tunnel, dest: String, privateKey: String,
     shortIds: Array<String>, serverNames: Array<String>, maxTimeDifference: Int64,
     proxy: String): (Option<Builder>, Option<Exception>) {
     Build(tunnel, dest, privateKey, shortIds, serverNames, maxTimeDifference, proxy,
-        rl.LimitFallback(), rl.LimitFallback())
+        constant.LimitFallback(), constant.LimitFallback())
 }
 
 public func Build(tunnel: constant.Tunnel, dest: String, privateKey: String,
     shortIds: Array<String>, serverNames: Array<String>, maxTimeDifference: Int64,
-    proxy: String, limitUpload: rl.LimitFallback, limitDownload: rl.LimitFallback): (Option<Builder>, Option<Exception>) {
+    proxy: String, limitUpload: constant.LimitFallback, limitDownload: constant.LimitFallback): (Option<Builder>, Option<Exception>) {
     let rc = ctls.RealityServerConfig()
 
     let priv = try {

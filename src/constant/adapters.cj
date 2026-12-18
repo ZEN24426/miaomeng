@@ -7,7 +7,6 @@ import mihomo.common.context
 import mihomo.common.net
 import mihomo.common.netip
 import mihomo.common.utils
-import mihomo.component.dialer
 
 public enum AdapterType {
     Direct | Reject | RejectDrop | Compatible | Pass | PassRule | Rematch | Dns |
@@ -104,8 +103,11 @@ public enum AdapterType {
     }
 }
 
-public let DefaultTCPTimeout: Duration = dialer.DefaultTCPTimeout
-public let DefaultUDPTimeout: Duration = dialer.DefaultUDPTimeout
+// 定义在此、不在 component.dialer：这两个超时是契约层的缺省节律（DefaultDropTime /
+// DefaultTLSTimeout 都从它推），拨号层只是消费者之一。原先 constant → dialer 这条 import
+// 是 11 个模块的图里唯一一处契约反向引数据面（#123 接缝边 4，割 4 条之一）。
+public let DefaultTCPTimeout: Duration = Duration.second * 5
+public let DefaultUDPTimeout: Duration = DefaultTCPTimeout
 public let DefaultDropTime: Duration = DefaultTCPTimeout * 12
 public let DefaultTLSTimeout: Duration = DefaultTCPTimeout
 public let DefaultTestURL: String = "https://www.gstatic.com/generate_204"

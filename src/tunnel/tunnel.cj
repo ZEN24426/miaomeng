@@ -4,14 +4,14 @@ package mihomo.tunnel
 // 差异：
 //   - TCPIn/UDPIn（Deprecated fan-in 队列）[-] 未移植：上游仅剩兼容注释，
 //     无外部调用方；
-//   - Go sync.RWMutex configMux → std.sync.Mutex（实测同线程可重入，
-//     匹配读重入语义；跨线程互斥正常）；
+//   - Go sync.RWMutex configMux → std.sync.Mutex（同线程可重入 + 递归计数、跨线程互斥正常，
+//     匹配读重入语义；仓内探针 tools/refactor-gate/stage/mux180.cj 复验，#107 定案）；
 //   - Go 包级 var 收敛到 tunnelState 实例 + configMux 保护；
 //   - Go match() → matchRules()（match 是 Cangjie 关键字，pitfall #35）；
 //     无标签 continue 的多层规则扫描重构为 ScanOutcome 枚举 + scanRulesLocked；
 //   - Go peekMutex「主线程 lock、嗅探线程 unlock」不可直译（std.sync.Mutex
-//     属主校验 + 同线程重入，跨线程 unlock 抛 IllegalSynchronizationStateException，
-//     /tmp/deveco/probe-multi 实证）→ PeekHandoff 单向交接原语；
+//     属主校验 + 同线程重入，跨线程 unlock 抛 IllegalSynchronizationStateException 且不放锁，
+//     tools/refactor-gate/stage/mux180.cj 实证）→ PeekHandoff 单向交接原语；
 //   - retry 泛型化：ft 返回 (Option<T>, Option<Exception>)（Cangjie 无零值）；
 //   - proxies["DIRECT"]/["GLOBAL"] 未注册时返回错误（Go 依赖 hub 预置，
 //     空值将空指针；MiaoMeng 显式报错防 None 解包）。

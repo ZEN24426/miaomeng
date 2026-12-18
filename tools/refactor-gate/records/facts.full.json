@@ -1,12 +1,12 @@
 {
-  "head": "acbf6dd",
+  "head": "e927c46",
   "branch": "mutsumi",
   "dirty": true,
-  "files": 475,
-  "lines": 127657,
+  "files": 477,
+  "lines": 127688,
   "packages": 142,
   "unmapped_packages": [],
-  "pkg_edges": 793,
+  "pkg_edges": 790,
   "pkg_edge_list": [
     [
       "mihomo.adapter",
@@ -649,6 +649,11 @@
       1
     ],
     [
+      "mihomo.component.auth",
+      "mihomo.constant",
+      1
+    ],
+    [
       "mihomo.component.cidr",
       "mihomo.common.io",
       1
@@ -964,6 +969,11 @@
       1
     ],
     [
+      "mihomo.component.ratelimit",
+      "mihomo.constant",
+      1
+    ],
+    [
       "mihomo.component.resolver",
       "mihomo.common.context",
       4
@@ -1190,6 +1200,11 @@
     ],
     [
       "mihomo.component.tls",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.tls",
       "mihomo.ntp",
       1
     ],
@@ -1407,11 +1422,6 @@
       "mihomo.constant",
       "mihomo.common.utils",
       6
-    ],
-    [
-      "mihomo.constant",
-      "mihomo.component.dialer",
-      1
     ],
     [
       "mihomo.constant",
@@ -2110,7 +2120,7 @@
     ],
     [
       "mihomo.listener.auth",
-      "mihomo.component.auth",
+      "mihomo.constant",
       1
     ],
     [
@@ -2130,18 +2140,8 @@
     ],
     [
       "mihomo.listener.config",
-      "mihomo.component.auth",
-      1
-    ],
-    [
-      "mihomo.listener.config",
-      "mihomo.component.ratelimit",
-      1
-    ],
-    [
-      "mihomo.listener.config",
       "mihomo.constant",
-      1
+      3
     ],
     [
       "mihomo.listener.http",
@@ -2176,7 +2176,7 @@
     [
       "mihomo.listener.http",
       "mihomo.component.auth",
-      2
+      1
     ],
     [
       "mihomo.listener.http",
@@ -2290,13 +2290,8 @@
     ],
     [
       "mihomo.listener.inbound",
-      "mihomo.component.ratelimit",
-      1
-    ],
-    [
-      "mihomo.listener.inbound",
       "mihomo.constant",
-      16
+      18
     ],
     [
       "mihomo.listener.inbound",
@@ -2430,11 +2425,6 @@
     ],
     [
       "mihomo.listener.mixed",
-      "mihomo.component.auth",
-      1
-    ],
-    [
-      "mihomo.listener.mixed",
       "mihomo.constant",
       1
     ],
@@ -2486,11 +2476,6 @@
     [
       "mihomo.listener.reality",
       "mihomo.common.net",
-      1
-    ],
-    [
-      "mihomo.listener.reality",
-      "mihomo.component.ratelimit",
       1
     ],
     [
@@ -2722,11 +2707,6 @@
       "mihomo.listener.socks",
       "mihomo.common.net",
       3
-    ],
-    [
-      "mihomo.listener.socks",
-      "mihomo.component.auth",
-      1
     ],
     [
       "mihomo.listener.socks",
@@ -3590,7 +3570,7 @@
     ],
     [
       "mihomo.transport.socks4",
-      "mihomo.component.auth",
+      "mihomo.constant",
       1
     ],
     [
@@ -3611,6 +3591,11 @@
     [
       "mihomo.transport.socks5",
       "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.constant",
       1
     ],
     [
@@ -4026,9 +4011,9 @@
     "mihomo.component.ech": "mutsumi-core",
     "mihomo.component.ech.echparser": "mutsumi-core",
     "mihomo.component.fakeip": "mutsumi-resolve",
-    "mihomo.component.geodata": "mutsumi-geo",
-    "mihomo.component.geodata.router": "mutsumi-geo",
-    "mihomo.component.geodata.strmatcher": "mutsumi-geo",
+    "mihomo.component.geodata": "mutsumi-core",
+    "mihomo.component.geodata.router": "mutsumi-core",
+    "mihomo.component.geodata.strmatcher": "mutsumi-core",
     "mihomo.component.http": "mutsumi-core",
     "mihomo.component.http2": "mutsumi-core",
     "mihomo.component.iface": "mutsumi-core",
@@ -4060,7 +4045,7 @@
     "mihomo.constant.provider": "mutsumi-contract",
     "mihomo.constant.sniffer": "mutsumi-contract",
     "mihomo.context": "mutsumi-contract",
-    "mihomo.dns": "mutsumi-resolve",
+    "mihomo.dns": "mutsumi-core",
     "mihomo.hub": "mortis-ctl",
     "mihomo.hub.entry": "mortis-ctl",
     "mihomo.hub.executor": "mortis-ctl",
@@ -4068,7 +4053,7 @@
     "mihomo.listener": "mutsumi-inbound",
     "mihomo.listener.anytls": "mutsumi-inbound",
     "mihomo.listener.auth": "mutsumi-core",
-    "mihomo.listener.config": "mortis-ctl",
+    "mihomo.listener.config": "mutsumi-schema",
     "mihomo.listener.http": "mutsumi-inbound",
     "mihomo.listener.hysteria2": "mutsumi-inbound",
     "mihomo.listener.inbound": "mutsumi-inbound",
@@ -4120,7 +4105,7 @@
   },
   "module_edges": {
     "mortis-ctl->mutsumi-base": {
-      "pkg_edges": 47,
+      "pkg_edges": 45,
       "pairs": [
         "mihomo.common.convert->mihomo.common.base64",
         "mihomo.common.convert->mihomo.common.url",
@@ -4140,13 +4125,11 @@
         "mihomo.hub.route->mihomo.common.net",
         "mihomo.hub.route->mihomo.common.netip",
         "mihomo.hub.route->mihomo.common.url",
-        "mihomo.hub.route->mihomo.common.utils",
-        "mihomo.listener.config->mihomo.common.net",
-        "mihomo.listener.config->mihomo.common.netip"
+        "mihomo.hub.route->mihomo.common.utils"
       ]
     },
     "mortis-ctl->mutsumi-contract": {
-      "pkg_edges": 20,
+      "pkg_edges": 19,
       "pairs": [
         "mihomo.config->mihomo.constant",
         "mihomo.config->mihomo.constant.provider",
@@ -4155,22 +4138,25 @@
         "mihomo.hub.executor->mihomo.constant",
         "mihomo.hub.executor->mihomo.constant.provider",
         "mihomo.hub.route->mihomo.constant",
-        "mihomo.hub.route->mihomo.constant.provider",
-        "mihomo.listener.config->mihomo.constant"
+        "mihomo.hub.route->mihomo.constant.provider"
       ]
     },
     "mortis-ctl->mutsumi-core": {
-      "pkg_edges": 39,
+      "pkg_edges": 43,
       "pairs": [
+        "mihomo.config->mihomo.component.geodata",
         "mihomo.config->mihomo.component.process",
         "mihomo.config->mihomo.component.sniffer",
+        "mihomo.config->mihomo.dns",
         "mihomo.config->mihomo.rules",
         "mihomo.config->mihomo.rules.common",
         "mihomo.config->mihomo.rules.provider",
         "mihomo.config->mihomo.rules.wrapper",
+        "mihomo.hub.entry->mihomo.component.geodata",
         "mihomo.hub.executor->mihomo.component.auth",
         "mihomo.hub.executor->mihomo.component.ca",
         "mihomo.hub.executor->mihomo.component.dialer",
+        "mihomo.hub.executor->mihomo.component.geodata",
         "mihomo.hub.executor->mihomo.component.http",
         "mihomo.hub.executor->mihomo.component.iface",
         "mihomo.hub.executor->mihomo.component.keepalive",
@@ -4178,6 +4164,7 @@
         "mihomo.hub.executor->mihomo.component.profile.cachefile",
         "mihomo.hub.executor->mihomo.component.resource",
         "mihomo.hub.executor->mihomo.component.sniffer",
+        "mihomo.hub.executor->mihomo.dns",
         "mihomo.hub.executor->mihomo.listener.auth",
         "mihomo.hub.executor->mihomo.ntp.ntp",
         "mihomo.hub.executor->mihomo.rules.provider",
@@ -4188,19 +4175,14 @@
         "mihomo.hub.route->mihomo.component.tls",
         "mihomo.hub.route->mihomo.rules.provider",
         "mihomo.hub.route->mihomo.tunnel",
-        "mihomo.hub.route->mihomo.tunnel.statistic",
-        "mihomo.listener.config->mihomo.component.auth",
-        "mihomo.listener.config->mihomo.component.ratelimit"
+        "mihomo.hub.route->mihomo.tunnel.statistic"
       ]
     },
     "mortis-ctl->mutsumi-geo": {
-      "pkg_edges": 7,
+      "pkg_edges": 3,
       "pairs": [
         "mihomo.config->mihomo.component.cidr",
-        "mihomo.config->mihomo.component.geodata",
         "mihomo.config->mihomo.component.trie",
-        "mihomo.hub.entry->mihomo.component.geodata",
-        "mihomo.hub.executor->mihomo.component.geodata",
         "mihomo.hub.executor->mihomo.component.trie"
       ]
     },
@@ -4242,26 +4224,26 @@
       ]
     },
     "mortis-ctl->mutsumi-resolve": {
-      "pkg_edges": 9,
+      "pkg_edges": 7,
       "pairs": [
         "mihomo.config->mihomo.component.fakeip",
         "mihomo.config->mihomo.component.resolver",
-        "mihomo.config->mihomo.dns",
         "mihomo.hub.executor->mihomo.component.resolver",
-        "mihomo.hub.executor->mihomo.dns",
         "mihomo.hub.route->mihomo.common.dnsmsg",
         "mihomo.hub.route->mihomo.component.resolver"
       ]
     },
     "mortis-ctl->mutsumi-schema": {
-      "pkg_edges": 23,
+      "pkg_edges": 19,
       "pairs": [
         "mihomo.common.convert->mihomo.common.json",
         "mihomo.config->mihomo.common.json",
         "mihomo.config->mihomo.common.structure",
         "mihomo.config->mihomo.common.yaml",
+        "mihomo.config->mihomo.listener.config",
+        "mihomo.hub.executor->mihomo.listener.config",
         "mihomo.hub.route->mihomo.common.json",
-        "mihomo.listener.config->mihomo.common.json"
+        "mihomo.hub.route->mihomo.listener.config"
       ]
     },
     "mutsumi-contract->mutsumi-base": {
@@ -4281,20 +4263,20 @@
         "mihomo.context->mihomo.common.utils"
       ]
     },
-    "mutsumi-contract->mutsumi-core": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.constant->mihomo.component.dialer"
-      ]
-    },
     "mutsumi-core->mutsumi-base": {
-      "pkg_edges": 132,
+      "pkg_edges": 180,
       "pairs": [
         "mihomo.component.dhcp->mihomo.common.netip",
         "mihomo.component.dialer->mihomo.common.atomic",
         "mihomo.component.dialer->mihomo.common.context",
         "mihomo.component.dialer->mihomo.common.net",
         "mihomo.component.dialer->mihomo.common.netip",
+        "mihomo.component.geodata->mihomo.common.once",
+        "mihomo.component.geodata->mihomo.common.singleflight",
+        "mihomo.component.geodata->mihomo.common.utils",
+        "mihomo.component.geodata.router->mihomo.common.netip",
+        "mihomo.component.geodata.router->mihomo.common.utils",
+        "mihomo.component.geodata.strmatcher->mihomo.common.utils",
         "mihomo.component.http2->mihomo.common.hpack",
         "mihomo.component.http2->mihomo.common.io",
         "mihomo.component.http2->mihomo.common.net",
@@ -4340,6 +4322,17 @@
         "mihomo.component.tun->mihomo.common.io",
         "mihomo.component.tun->mihomo.common.net",
         "mihomo.component.tun->mihomo.common.netip",
+        "mihomo.dns->mihomo.common.arc",
+        "mihomo.dns->mihomo.common.base64",
+        "mihomo.dns->mihomo.common.context",
+        "mihomo.dns->mihomo.common.io",
+        "mihomo.dns->mihomo.common.lru",
+        "mihomo.dns->mihomo.common.net",
+        "mihomo.dns->mihomo.common.netip",
+        "mihomo.dns->mihomo.common.picker",
+        "mihomo.dns->mihomo.common.singleflight",
+        "mihomo.dns->mihomo.common.sockopt",
+        "mihomo.dns->mihomo.common.url",
         "mihomo.rules.common->mihomo.common.netip",
         "mihomo.rules.common->mihomo.common.utils",
         "mihomo.rules.provider->mihomo.common.io",
@@ -4360,17 +4353,24 @@
       ]
     },
     "mutsumi-core->mutsumi-contract": {
-      "pkg_edges": 48,
+      "pkg_edges": 67,
       "pairs": [
+        "mihomo.component.auth->mihomo.constant",
+        "mihomo.component.geodata->mihomo.constant",
         "mihomo.component.loopback->mihomo.common.callback",
         "mihomo.component.loopback->mihomo.constant",
         "mihomo.component.nat->mihomo.constant",
         "mihomo.component.process->mihomo.constant",
         "mihomo.component.proxydialer->mihomo.constant",
+        "mihomo.component.ratelimit->mihomo.constant",
         "mihomo.component.resource->mihomo.constant",
         "mihomo.component.resource->mihomo.constant.provider",
         "mihomo.component.sniffer->mihomo.constant",
         "mihomo.component.sniffer->mihomo.constant.sniffer",
+        "mihomo.component.tls->mihomo.constant",
+        "mihomo.dns->mihomo.constant",
+        "mihomo.dns->mihomo.context",
+        "mihomo.listener.auth->mihomo.constant",
         "mihomo.ntp.ntp->mihomo.constant",
         "mihomo.rules->mihomo.constant",
         "mihomo.rules.common->mihomo.constant",
@@ -4388,8 +4388,10 @@
     "mutsumi-core->mutsumi-geo": {
       "pkg_edges": 11,
       "pairs": [
-        "mihomo.rules.common->mihomo.component.geodata",
-        "mihomo.rules.common->mihomo.component.geodata.router",
+        "mihomo.component.geodata->mihomo.component.mmdb",
+        "mihomo.component.geodata.router->mihomo.component.cidr",
+        "mihomo.component.geodata.router->mihomo.component.trie",
+        "mihomo.dns->mihomo.component.trie",
         "mihomo.rules.common->mihomo.component.mmdb",
         "mihomo.rules.common->mihomo.component.wildcard",
         "mihomo.rules.provider->mihomo.component.cidr",
@@ -4397,11 +4399,13 @@
       ]
     },
     "mutsumi-core->mutsumi-log": {
-      "pkg_edges": 11,
+      "pkg_edges": 20,
       "pairs": [
         "mihomo.component.dialer->mihomo.log",
+        "mihomo.component.geodata->mihomo.log",
         "mihomo.component.resource->mihomo.log",
         "mihomo.component.sniffer->mihomo.log",
+        "mihomo.dns->mihomo.log",
         "mihomo.ntp.ntp->mihomo.log",
         "mihomo.rules.common->mihomo.log",
         "mihomo.rules.provider->mihomo.log",
@@ -4409,9 +4413,12 @@
       ]
     },
     "mutsumi-core->mutsumi-resolve": {
-      "pkg_edges": 4,
+      "pkg_edges": 31,
       "pairs": [
         "mihomo.component.dialer->mihomo.component.resolver",
+        "mihomo.dns->mihomo.common.dnsmsg",
+        "mihomo.dns->mihomo.component.fakeip",
+        "mihomo.dns->mihomo.component.resolver",
         "mihomo.tunnel->mihomo.component.resolver"
       ]
     },
@@ -4424,17 +4431,11 @@
       ]
     },
     "mutsumi-geo->mutsumi-base": {
-      "pkg_edges": 18,
+      "pkg_edges": 9,
       "pairs": [
         "mihomo.component.cidr->mihomo.common.io",
         "mihomo.component.cidr->mihomo.common.netip",
         "mihomo.component.cidr->mihomo.common.utils",
-        "mihomo.component.geodata->mihomo.common.once",
-        "mihomo.component.geodata->mihomo.common.singleflight",
-        "mihomo.component.geodata->mihomo.common.utils",
-        "mihomo.component.geodata.router->mihomo.common.netip",
-        "mihomo.component.geodata.router->mihomo.common.utils",
-        "mihomo.component.geodata.strmatcher->mihomo.common.utils",
         "mihomo.component.mmdb->mihomo.common.once",
         "mihomo.component.trie->mihomo.common.io",
         "mihomo.component.trie->mihomo.common.netip",
@@ -4442,45 +4443,16 @@
       ]
     },
     "mutsumi-geo->mutsumi-contract": {
-      "pkg_edges": 7,
+      "pkg_edges": 2,
       "pairs": [
         "mihomo.component.cidr->mihomo.constant",
-        "mihomo.component.geodata->mihomo.constant",
         "mihomo.component.mmdb->mihomo.constant"
       ]
     },
-    "mutsumi-geo->mutsumi-core": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.component.geodata->mihomo.component.resource"
-      ]
-    },
     "mutsumi-geo->mutsumi-log": {
-      "pkg_edges": 5,
+      "pkg_edges": 2,
       "pairs": [
-        "mihomo.component.geodata->mihomo.log",
         "mihomo.component.mmdb->mihomo.log"
-      ]
-    },
-    "mutsumi-inbound->mortis-ctl": {
-      "pkg_edges": 31,
-      "pairs": [
-        "mihomo.listener->mihomo.listener.config",
-        "mihomo.listener.anytls->mihomo.listener.config",
-        "mihomo.listener.http->mihomo.listener.config",
-        "mihomo.listener.hysteria2->mihomo.listener.config",
-        "mihomo.listener.inbound->mihomo.listener.config",
-        "mihomo.listener.mixed->mihomo.listener.config",
-        "mihomo.listener.reality->mihomo.listener.config",
-        "mihomo.listener.shadowsocks->mihomo.listener.config",
-        "mihomo.listener.shadowtls->mihomo.listener.config",
-        "mihomo.listener.snell->mihomo.listener.config",
-        "mihomo.listener.socks->mihomo.listener.config",
-        "mihomo.listener.trojan->mihomo.listener.config",
-        "mihomo.listener.trusttunnel->mihomo.listener.config",
-        "mihomo.listener.tuic->mihomo.listener.config",
-        "mihomo.listener.vless->mihomo.listener.config",
-        "mihomo.listener.vmess->mihomo.listener.config"
       ]
     },
     "mutsumi-inbound->mutsumi-base": {
@@ -4554,7 +4526,7 @@
       ]
     },
     "mutsumi-inbound->mutsumi-contract": {
-      "pkg_edges": 53,
+      "pkg_edges": 55,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.constant",
         "mihomo.listener->mihomo.constant",
@@ -4579,23 +4551,20 @@
       ]
     },
     "mutsumi-inbound->mutsumi-core": {
-      "pkg_edges": 27,
+      "pkg_edges": 23,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.component.dialer",
         "mihomo.listener->mihomo.component.dialer",
         "mihomo.listener->mihomo.component.tun",
+        "mihomo.listener->mihomo.dns",
         "mihomo.listener.anytls->mihomo.component.tls",
         "mihomo.listener.http->mihomo.component.auth",
         "mihomo.listener.http->mihomo.listener.auth",
         "mihomo.listener.hysteria2->mihomo.component.quic",
         "mihomo.listener.inbound->mihomo.component.auth",
-        "mihomo.listener.inbound->mihomo.component.ratelimit",
         "mihomo.listener.inbound->mihomo.listener.auth",
-        "mihomo.listener.mixed->mihomo.component.auth",
         "mihomo.listener.mixed->mihomo.listener.auth",
-        "mihomo.listener.reality->mihomo.component.ratelimit",
         "mihomo.listener.reality->mihomo.component.tls",
-        "mihomo.listener.socks->mihomo.component.auth",
         "mihomo.listener.socks->mihomo.listener.auth",
         "mihomo.listener.trojan->mihomo.component.http2",
         "mihomo.listener.trojan->mihomo.component.tls",
@@ -4668,19 +4637,34 @@
       ]
     },
     "mutsumi-inbound->mutsumi-resolve": {
-      "pkg_edges": 3,
+      "pkg_edges": 2,
       "pairs": [
         "mihomo.listener->mihomo.component.resolver",
-        "mihomo.listener->mihomo.dns",
         "mihomo.listener.trojan->mihomo.component.resolver"
       ]
     },
     "mutsumi-inbound->mutsumi-schema": {
-      "pkg_edges": 19,
+      "pkg_edges": 50,
       "pairs": [
         "mihomo.listener->mihomo.common.structure",
+        "mihomo.listener->mihomo.listener.config",
+        "mihomo.listener.anytls->mihomo.listener.config",
+        "mihomo.listener.http->mihomo.listener.config",
+        "mihomo.listener.hysteria2->mihomo.listener.config",
         "mihomo.listener.inbound->mihomo.common.json",
-        "mihomo.listener.inbound->mihomo.common.structure"
+        "mihomo.listener.inbound->mihomo.common.structure",
+        "mihomo.listener.inbound->mihomo.listener.config",
+        "mihomo.listener.mixed->mihomo.listener.config",
+        "mihomo.listener.reality->mihomo.listener.config",
+        "mihomo.listener.shadowsocks->mihomo.listener.config",
+        "mihomo.listener.shadowtls->mihomo.listener.config",
+        "mihomo.listener.snell->mihomo.listener.config",
+        "mihomo.listener.socks->mihomo.listener.config",
+        "mihomo.listener.trojan->mihomo.listener.config",
+        "mihomo.listener.trusttunnel->mihomo.listener.config",
+        "mihomo.listener.tuic->mihomo.listener.config",
+        "mihomo.listener.vless->mihomo.listener.config",
+        "mihomo.listener.vmess->mihomo.listener.config"
       ]
     },
     "mutsumi-log->mutsumi-base": {
@@ -4890,21 +4874,22 @@
       ]
     },
     "mutsumi-proto->mutsumi-contract": {
-      "pkg_edges": 2,
+      "pkg_edges": 4,
       "pairs": [
         "mihomo.transport.smux->mihomo.constant",
+        "mihomo.transport.socks4->mihomo.constant",
+        "mihomo.transport.socks5->mihomo.constant",
         "mihomo.transport.tuic->mihomo.constant"
       ]
     },
     "mutsumi-proto->mutsumi-core": {
-      "pkg_edges": 14,
+      "pkg_edges": 13,
       "pairs": [
         "mihomo.transport.gun->mihomo.component.http2",
         "mihomo.transport.gun->mihomo.component.tls",
         "mihomo.transport.hysteria2->mihomo.component.quic",
         "mihomo.transport.shadowtls->mihomo.component.tls",
         "mihomo.transport.smux->mihomo.component.http2",
-        "mihomo.transport.socks4->mihomo.component.auth",
         "mihomo.transport.socks5->mihomo.component.auth",
         "mihomo.transport.trusttunnel->mihomo.component.http2",
         "mihomo.transport.trusttunnel->mihomo.component.tls",
@@ -4931,7 +4916,7 @@
       ]
     },
     "mutsumi-resolve->mutsumi-base": {
-      "pkg_edges": 62,
+      "pkg_edges": 23,
       "pairs": [
         "mihomo.common.dnsmsg->mihomo.common.base64",
         "mihomo.common.dnsmsg->mihomo.common.netip",
@@ -4944,60 +4929,41 @@
         "mihomo.component.resolver->mihomo.common.netip",
         "mihomo.component.resolver->mihomo.common.pool",
         "mihomo.component.resolver->mihomo.common.utils",
-        "mihomo.component.resolver.hosts->mihomo.common.netip",
-        "mihomo.dns->mihomo.common.arc",
-        "mihomo.dns->mihomo.common.base64",
-        "mihomo.dns->mihomo.common.context",
-        "mihomo.dns->mihomo.common.io",
-        "mihomo.dns->mihomo.common.lru",
-        "mihomo.dns->mihomo.common.net",
-        "mihomo.dns->mihomo.common.netip",
-        "mihomo.dns->mihomo.common.picker",
-        "mihomo.dns->mihomo.common.singleflight",
-        "mihomo.dns->mihomo.common.sockopt",
-        "mihomo.dns->mihomo.common.url"
+        "mihomo.component.resolver.hosts->mihomo.common.netip"
       ]
     },
     "mutsumi-resolve->mutsumi-contract": {
-      "pkg_edges": 11,
+      "pkg_edges": 1,
       "pairs": [
-        "mihomo.component.fakeip->mihomo.constant",
-        "mihomo.dns->mihomo.constant",
-        "mihomo.dns->mihomo.context"
-      ]
-    },
-    "mutsumi-resolve->mutsumi-core": {
-      "pkg_edges": 10,
-      "pairs": [
-        "mihomo.dns->mihomo.component.dhcp",
-        "mihomo.dns->mihomo.component.ech.echparser",
-        "mihomo.dns->mihomo.component.http2",
-        "mihomo.dns->mihomo.component.iface",
-        "mihomo.dns->mihomo.component.quic",
-        "mihomo.dns->mihomo.component.tls",
-        "mihomo.dns->mihomo.tunnel"
+        "mihomo.component.fakeip->mihomo.constant"
       ]
     },
     "mutsumi-resolve->mutsumi-geo": {
-      "pkg_edges": 4,
+      "pkg_edges": 2,
       "pairs": [
-        "mihomo.component.resolver->mihomo.component.trie",
-        "mihomo.dns->mihomo.component.trie"
+        "mihomo.component.resolver->mihomo.component.trie"
       ]
     },
     "mutsumi-resolve->mutsumi-log": {
-      "pkg_edges": 7,
+      "pkg_edges": 1,
       "pairs": [
-        "mihomo.component.resolver->mihomo.log",
-        "mihomo.dns->mihomo.log"
+        "mihomo.component.resolver->mihomo.log"
       ]
     },
     "mutsumi-schema->mutsumi-base": {
-      "pkg_edges": 3,
+      "pkg_edges": 5,
       "pairs": [
         "mihomo.common.structure->mihomo.common.orderedmap",
         "mihomo.common.structure->mihomo.common.utils",
-        "mihomo.common.yaml->mihomo.common.utils"
+        "mihomo.common.yaml->mihomo.common.utils",
+        "mihomo.listener.config->mihomo.common.net",
+        "mihomo.listener.config->mihomo.common.netip"
+      ]
+    },
+    "mutsumi-schema->mutsumi-contract": {
+      "pkg_edges": 3,
+      "pairs": [
+        "mihomo.listener.config->mihomo.constant"
       ]
     }
   },
@@ -5035,13 +5001,12 @@
   ],
   "lock_total": 730,
   "lock_by_module": {
-    "mutsumi-core": 267,
+    "mutsumi-core": 296,
     "mutsumi-proto": 213,
     "mutsumi-base": 142,
     "mutsumi-inbound": 40,
-    "mutsumi-resolve": 34,
     "mutsumi-outbound": 25,
-    "mutsumi-geo": 5,
+    "mutsumi-resolve": 10,
     "mutsumi-schema": 2,
     "mortis-ctl": 2
   },
@@ -6702,10 +6667,10 @@
     "src/component/tls/reality.cj:230:base[k] = raw[REALITY_SID_OFF + k]",
     "src/component/tls/reality.cj:237:raw[i] = 0",
     "src/component/tls/reality.cj:257:raw[REALITY_SID_OFF + j] = sealed[j]",
-    "src/component/tls/reality_server.cj:287:aad[at + i] = UInt8(0)",
-    "src/component/tls/reality_server.cj:436:state.lens[RS_EE] = handshakeLen",
-    "src/component/tls/reality_server.cj:441:state.lens[RS_NST] = handshakeLen",
-    "src/component/tls/reality_server.cj:460:state.lens[i] = handshakeLen",
+    "src/component/tls/reality_server.cj:288:aad[at + i] = UInt8(0)",
+    "src/component/tls/reality_server.cj:437:state.lens[RS_EE] = handshakeLen",
+    "src/component/tls/reality_server.cj:442:state.lens[RS_NST] = handshakeLen",
+    "src/component/tls/reality_server.cj:461:state.lens[i] = handshakeLen",
     "src/component/tls/record13.cj:44:out[i] = iv[i]",
     "src/component/tls/record13.cj:50:out[n - 8 + k] = UInt8(out[n - 8 + k] ^ b)",
     "src/component/tls/record13.cj:172:out[i] = inner[i]",
@@ -7544,10 +7509,11 @@
     "mutsumi-core->mihomo.common.yaml",
     "mutsumi-inbound->mihomo.common.json",
     "mutsumi-inbound->mihomo.common.structure",
+    "mutsumi-inbound->mihomo.listener.config",
     "mutsumi-outbound->mihomo.common.json",
     "mutsumi-outbound->mihomo.common.structure"
   ],
-  "schema_import_sites_from_data": 62,
+  "schema_import_sites_from_data": 93,
   "schema_files_from_data": [
     "src/adapter/adapter.cj",
     "src/adapter/outbound/anytls.cj",
@@ -7579,6 +7545,9 @@
     "src/adapter/parser.cj",
     "src/adapter/provider/override.cj",
     "src/adapter/provider/parser.cj",
+    "src/listener/anytls/server.cj",
+    "src/listener/http/server.cj",
+    "src/listener/hysteria2/server.cj",
     "src/listener/inbound/anytls.cj",
     "src/listener/inbound/auth.cj",
     "src/listener/inbound/base.cj",
@@ -7598,6 +7567,20 @@
     "src/listener/inbound/vless.cj",
     "src/listener/inbound/vmess.cj",
     "src/listener/listener.cj",
+    "src/listener/mixed/mixed.cj",
+    "src/listener/reality/reality.cj",
+    "src/listener/shadowsocks/server.cj",
+    "src/listener/shadowtls/listener.cj",
+    "src/listener/snell/server.cj",
+    "src/listener/socks/tcp.cj",
+    "src/listener/socks/udp.cj",
+    "src/listener/socks/utils.cj",
+    "src/listener/trojan/server.cj",
+    "src/listener/trusttunnel/server.cj",
+    "src/listener/tuic/server.cj",
+    "src/listener/tun_impl.cj",
+    "src/listener/vless/server.cj",
+    "src/listener/vmess/server.cj",
     "src/rules/provider/parse.cj",
     "src/rules/provider/provider.cj"
   ],

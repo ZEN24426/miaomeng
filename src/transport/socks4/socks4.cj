@@ -2,7 +2,7 @@ package mihomo.transport.socks4
 
 // 对齐 mihomo transport/socks4/socks4.go。
 // 差异：rw 参数类型用项目 io.Reader & io.Writer（Go io.ReadWriter）；
-// ServerHandshake 的 Authenticator 可空 → Option<component.auth.Authenticator>。
+// ServerHandshake 的 Authenticator 可空 → Option<constant.Authenticator>（接口已下沉契约层，#123 边 1）。
 
 import std.collection.ArrayList
 import std.convert.*
@@ -10,7 +10,7 @@ import std.convert.*
 import mihomo.common.io
 import mihomo.common.net
 import mihomo.common.netip
-import mihomo.component.auth
+import mihomo.constant
 
 public let Version: UInt8 = 0x04
 
@@ -64,7 +64,7 @@ func readUntilNull(r: io.Reader): (Array<Byte>, Option<Exception>) {
 }
 
 // ServerHandshake：服务端 SOCKS4/4A 握手，返回 (addr 文本, command, user, err)。
-public func ServerHandshake(rw: io.ReadWriter, authenticator: Option<auth.Authenticator>): (String, UInt8, String, Option<Exception>) {
+public func ServerHandshake(rw: io.ReadWriter, authenticator: Option<constant.Authenticator>): (String, UInt8, String, Option<Exception>) {
     // 读 8 字节请求头
     let req = Array<Byte>(8, repeat: 0)
     let (_, err0) = io.ReadFull(rw, req, 0, 8)

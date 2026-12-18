@@ -7,7 +7,6 @@ package mihomo.listener.mixed
 import mihomo.adapter.inbound
 import mihomo.common.context
 import mihomo.common.net
-import mihomo.component.auth
 import mihomo.constant
 import mihomo.listener.auth as authStore
 import mihomo.listener.config as LC
@@ -115,7 +114,7 @@ public func NewWithConfig(config: LC.AuthServer, lc: constant.InboundListenConfi
     return (Some(ml), None)
 }
 
-func handleConn(conn: net.Conn, tunnel: constant.Tunnel, store: Option<auth.AuthStore>,
+func handleConn(conn: net.Conn, tunnel: constant.Tunnel, store: Option<constant.AuthStore>,
     additions: Array<inbound.Addition>): Unit {
     let bufConn = net.NewBufferedConn(conn)
     let (head, err) = bufConn.Peek(1)

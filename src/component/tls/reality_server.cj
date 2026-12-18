@@ -40,6 +40,7 @@ import mihomo.common.buf
 import mihomo.common.crypto.{AES, GCM, ed25519Public, hkdfSHA256, x25519Shared}
 import mihomo.common.net
 import mihomo.component.ratelimit as rl
+import mihomo.constant
 import mihomo.ntp
 
 /// reality.go:79 `const realitySize uint16 = 16384`。
@@ -122,8 +123,8 @@ public class RealityServerConfig {
     public var log: (String) -> Unit = { _ => () }
     /// 访客直传限速（utls.RealityConfig.LimitFallbackUpload/Download，批 150-E6）。
     /// BytesPerSec=0 = 不启用（上游默认，也是上游推荐的形态——回落限速本身是一种特征）。
-    public var limitFallbackUpload = rl.LimitFallback()
-    public var limitFallbackDownload = rl.LimitFallback()
+    public var limitFallbackUpload = constant.LimitFallback()
+    public var limitFallbackDownload = constant.LimitFallback()
 
     public init() {}
 }

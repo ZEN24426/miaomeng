@@ -53,6 +53,14 @@ OVERRIDES = {
     # mihomo.listener.inbound 是 18 个入站的实现体 —— 都剥成 mutsumi.inbound 会撞车。
     "mihomo.adapter.inbound": "mutsumi.inbound.api",
     "mihomo.listener.inbound": "mutsumi.inbound.impl",
+    # #122 复算时新撞出的一条（不是笔误，是 map 改判的连带成本）：批 173 把 `mihomo.adapter`
+    # 从 mortis-ctl 改判进 mutsumi-outbound 之后，机械规则里
+    # `len(tail)==1 and tail[0]==leaf`（"与模块同名的子包即模块主包"）这条特例让
+    # mihomo.adapter（出站 Proxy 抽象 + ParseProxy 工厂，2 文件）与
+    # mihomo.adapter.outbound（23 个协议实现体）**同时**剥成 mutsumi.outbound。
+    # 定名：实现体占模块根名（文件数与语义都是主体），抽象/工厂取 .api —— 与 mutsumi.inbound.api
+    # 同形，机检时"api = 契约层"只有一种读法。
+    "mihomo.adapter": "mutsumi.outbound.api",
 }
 RE_PKG = re.compile(r"^package\s+([A-Za-z0-9_.]+)\s*$")
 RE_IMPORT = re.compile(r"^\s*(?:public\s+)?import\s+(?:only\s+)?([A-Za-z0-9_.]+)")

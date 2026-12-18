@@ -1,5 +1,5 @@
 {
- "head": "acbf6dd",
+ "head": "e927c46",
  "packages": 142,
  "viol_total": 30,
  "viol_lines": 93,
@@ -91,7 +91,7 @@
    "from": "mihomo.listener",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 2,
    "key": "mihomo.listener -> mihomo.listener.config"
   },
@@ -99,7 +99,7 @@
    "from": "mihomo.listener.anytls",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.anytls -> mihomo.listener.config"
   },
@@ -107,7 +107,7 @@
    "from": "mihomo.listener.http",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.http -> mihomo.listener.config"
   },
@@ -115,7 +115,7 @@
    "from": "mihomo.listener.hysteria2",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.hysteria2 -> mihomo.listener.config"
   },
@@ -139,7 +139,7 @@
    "from": "mihomo.listener.inbound",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 13,
    "key": "mihomo.listener.inbound -> mihomo.listener.config"
   },
@@ -147,7 +147,7 @@
    "from": "mihomo.listener.mixed",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.mixed -> mihomo.listener.config"
   },
@@ -155,7 +155,7 @@
    "from": "mihomo.listener.reality",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.reality -> mihomo.listener.config"
   },
@@ -163,7 +163,7 @@
    "from": "mihomo.listener.shadowsocks",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.shadowsocks -> mihomo.listener.config"
   },
@@ -171,7 +171,7 @@
    "from": "mihomo.listener.shadowtls",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.shadowtls -> mihomo.listener.config"
   },
@@ -179,7 +179,7 @@
    "from": "mihomo.listener.snell",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.snell -> mihomo.listener.config"
   },
@@ -187,7 +187,7 @@
    "from": "mihomo.listener.socks",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 3,
    "key": "mihomo.listener.socks -> mihomo.listener.config"
   },
@@ -195,7 +195,7 @@
    "from": "mihomo.listener.trojan",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.trojan -> mihomo.listener.config"
   },
@@ -203,7 +203,7 @@
    "from": "mihomo.listener.trusttunnel",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.trusttunnel -> mihomo.listener.config"
   },
@@ -211,7 +211,7 @@
    "from": "mihomo.listener.tuic",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.tuic -> mihomo.listener.config"
   },
@@ -219,7 +219,7 @@
    "from": "mihomo.listener.vless",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.vless -> mihomo.listener.config"
   },
@@ -227,7 +227,7 @@
    "from": "mihomo.listener.vmess",
    "to": "mihomo.listener.config",
    "mod_from": "mutsumi-inbound",
-   "mod_to": "mortis-ctl",
+   "mod_to": "mutsumi-schema",
    "import_lines": 1,
    "key": "mihomo.listener.vmess -> mihomo.listener.config"
   },
@@ -257,21 +257,11 @@
   }
  ],
  "diff": {
-  "against_head": "43a5612",
-  "against_total": 34,
-  "added": [
-   "mihomo.adapter -> mihomo.common.json",
-   "mihomo.adapter -> mihomo.common.structure"
-  ],
-  "removed": [
-   "mihomo.adapter.provider -> mihomo.adapter",
-   "mihomo.adapter.provider -> mihomo.component.resource",
-   "mihomo.common.convert -> mihomo.common.json",
-   "mihomo.component.geodata -> mihomo.component.resource",
-   "mihomo.rules.provider -> mihomo.component.resource",
-   "mihomo.tunnel.statistic -> mihomo.component.memory"
-  ],
-  "pkg_pairs_identical": true,
-  "edge_lines_identical": true
+  "against_head": "",
+  "against_total": 30,
+  "added": [],
+  "removed": [],
+  "pkg_pairs_identical": false,
+  "edge_lines_identical": false
  }
 }

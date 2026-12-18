@@ -74,8 +74,14 @@ mkdir -p "$HERE/records"
 # bound.json：#71 的越界边逐条归因（数据面 → mortis-ctl|mutsumi-schema）。归属改判把它从 34 条
 # 改成 30 条，其中 2 条是"尺子变了"型新增（adapter 挪出 ctl 后，它自己 import schema 就成越界）——
 # 这直接决定 baseline.json 什么时候能重定，见 STEP3-cut-edges.md 第五节。
+# facts.map8.json：**8 行改判版 map**（#119 那版全部 8 行落地）下的采集件，比现 map 多 5 条归属差异
+# （geodata 三件套 + dns + listener.config）⇒ 它是"如果当初裁 B/C"的历史上限腿，**不能当割 4→1 的起点**：
+# 拿它做同 map 校验会直接 FATAL（批 177 的 step180 第一版就选错过它，被校验挡下）。
+# 现值起点是 facts.cut4base.json + cut4base.mas_cut.json：同一份现 modules.map、但代码取 git HEAD 的旧 src
+# （475 件 / 793 边 / 割 4）采的——与重采的 facts.full.json 归属差异 0、只差 import 改动，
+# 这才是"割 4→1 纯由接缝带来"的同源对照（坑 549）。
 for j in baseline.json perf.noise.json perf85.noise.json facts.nc.json \
-         facts.full.json facts.map1.json mas_cut.json recut3.json bound.json g10ghost.118.json; do
+         facts.full.json facts.map1.json facts.map8.json mas_cut.json recut3.json bound.json g10ghost.118.json; do
   [ -f "$BENCH/gate/out/$j" ] && cp -p "$BENCH/gate/out/$j" "$HERE/records/$j" || true
 done
 {
@@ -101,6 +107,9 @@ done
   # 含「两条面各冒烟 ×3 + 全量三轮 pass=15495 fail=0 + STEP179: OK」这半条链，缺它就只剩脚本没有读数。
   # Step 3 的割复算同理：mas.log 是"最终 map 下的最优层序 + 最小割"，mas_abl.log 是"8 行改判各消几条、
   # 合并消几条"。没有这两份，STEP3-cut-edges.md 里的 20→11 与逐行归因就只是抄来的数（坑 544/545）。
+  # mas*.log 是通配（含 mas.refresh.log 与后续批次的 mas<NNN>.log）：每批复算都换新名，别覆盖上一批的
+  # 读数——覆盖之后"4→1"就只剩当前值、没有起点（坑 528）。step180*.log 是批 177 的入树链
+  # （#123 边 1/2/4 + #107 哨兵面：含「全量三轮 pass=… + NC180: OK + STEP180: OK」这半条链）。
   for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
            "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log \
            "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step177*.log \
@@ -109,7 +118,7 @@ done
            "$BENCH"/gate/out/g10.173ab.log "$BENCH"/gate/out/gperf.173ab.judge*.log \
            "$BENCH"/gate/out/gperf.173ab.fp.log "$BENCH"/gate/out/chain173g10.log \
            "$BENCH"/gate/out/chain173perf.log "$BENCH"/gate/out/g10ghost.118.log \
-           "$BENCH"/gate/out/mas.log "$BENCH"/gate/out/mas_abl.log; do
+           "$BENCH"/gate/out/mas*.log "$BENCH"/gate/out/step180*.log; do
     [ -f "$f" ] || continue
     # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
     # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
@@ -117,7 +126,7 @@ done
     case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log|g10.gh118-*.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9][A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条' "$f" \
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9]+[A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条' "$f" \
       | tail -20 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"
