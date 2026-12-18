@@ -47,6 +47,12 @@ clean(){
 
 # 有产物的步骤：rc!=0 是「腿判红＝发现」，产物在就算跑成；无产物的步骤只看退出码。
 run(){ key=$1; shift
+# 坑 529 处置：本腿自带 runuser ⇒ 必须 root 启动，非 root 时 run() 只吐
+# `runuser: may not be used by non-root users`（无 error 字样），会被下游判据读成假裁决。
+if [ "$(id -u)" != 0 ]; then
+  echo "FATAL 本脚本内部自带 runuser，必须以 root 启动（坑 529）uid=$(id -u)"; exit 1
+fi
+run "true" >/dev/null 2>&1 || { echo "FATAL runuser -u zen 通道不通（坑 529）"; exit 1; }
   local art=$1; shift
   clean "$key" || say "WARN $key 开工前端口未清空"
   say ">>> START $key  cmd: $*"

@@ -18,6 +18,10 @@ private let levelRef: AtomicUInt32 = AtomicUInt32(UInt32(LogLevelValue(LogLevel.
 // 颜色开关（对照 logrus EnvironmentOverrideColors：Cangjie std 无 isatty 检测，
 // 默认关闭；SetColors(true) 或环境变量 CLICOLOR_FORCE 非 0 时启用）
 private let colorsRef: AtomicBool = AtomicBool(false)
+// #84：CLICOLOR_FORCE 的探测结果缓存（0=未决 1=开 2=关）。环境变量在进程生命周期内基本不变，
+// 原实现却在"每条已输出的日志"上重跑一次 getenv + Option<String> 装箱——printLog 的级别门
+// 已经挡掉不输出的那条路径，剩下的这份纯属重复劳动（红线①：热路径禁逐条堆分配）。
+private let envColorRef: AtomicUInt32 = AtomicUInt32(0)
 
 // 序数→枚举：写侧只有 SetLevel 一个入口，正常不会落到 case _；兜底给 INFO，
 // 与「从没设置过级别」的默认行为一致。
@@ -129,14 +133,27 @@ public func SetColors(enabled: Bool): Unit {
 // 对齐 logrus isColored 的 EnvironmentOverrideColors 分支（text_formatter.go:117-130）：
 // CLICOLOR_FORCE 只要被设置且不等于 "0" 就启用（空串也算）；CLICOLOR=="0" 只能关色，
 // 而 Cangjie std 无 isatty、其余情形本就是关，故无需再读 CLICOLOR。
+// 语义边界：探测结果进程内只算一次 ⇒ 启动后再 setenv("CLICOLOR_FORCE") 不会被观测到。
+// 对齐 logrus（EnvironmentOverrideColors 也是 formatter 装配期读一次），且仓内无一处运行期改这个量
+// （SetColors 走 colorsRef 那条独立通道，优先级更高，行为不变）。
 public func ColorsEnabled(): Bool {
     if (colorsRef.load()) {
         return true
     }
-    if (let Some(v) <- getVariable("CLICOLOR_FORCE")) {
-        return v != "0"
+    // 惰性求值一次后走纯原子读。竞态只是多个线程各算一遍同一个值，所以不引锁（红线①），
+    // 也不用 CAS——缓存的是幂等结果，覆盖写无害。
+    let cached = envColorRef.load()
+    if (cached != 0) {
+        return cached == 1
     }
-    return false
+    var resolved: UInt32 = 2
+    if (let Some(v) <- getVariable("CLICOLOR_FORCE")) {
+        if (v != "0") {
+            resolved = 1
+        }
+    }
+    envColorRef.store(resolved)
+    return resolved == 1
 }
 
 // ---------------------------------------------------------------------------

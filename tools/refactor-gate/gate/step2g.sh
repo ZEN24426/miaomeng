@@ -15,6 +15,12 @@ D=/home/zen/cjtmp/stage
 ENV='source /home/zen/cangjie/cangjie/envsetup.sh >/dev/null 2>&1; export LD_LIBRARY_PATH=/home/zen/cangjie/cangjie/runtime/lib/linux_x86_64_cjnative; export TMPDIR=/home/zen/cjtmp'
 BAK=$O/step2g.bak
 run(){ runuser -u zen -- bash -c "$ENV; $1"; }
+# 坑 529 处置：本腿自带 runuser ⇒ 必须 root 启动，非 root 时 run() 只吐
+# `runuser: may not be used by non-root users`（无 error 字样），会被下游判据读成假裁决。
+if [ "$(id -u)" != 0 ]; then
+  echo "FATAL 本脚本内部自带 runuser，必须以 root 启动（坑 529）uid=$(id -u)"; exit 1
+fi
+run "true" >/dev/null 2>&1 || { echo "FATAL runuser -u zen 通道不通（坑 529）"; exit 1; }
 
 echo "== 等待前序套跑/性能腿/入树链退出（坑 435）=="
 while pgrep -f 'run_gate\.sh g0$' >/dev/null || pgrep -f 'nc17[0-9]\.sh$' >/dev/null \

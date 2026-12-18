@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-18 12:08:02
+生成时间：2026-12-18 14:18:57
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -71,6 +71,19 @@
       pass=24 fail=0   fail行=0
     NC175: OK
 
+## nc176.build.log　(mtime 2026-12-18 12:33:18)
+
+## nc176.log　(mtime 2026-12-18 12:33:19)
+      pass=14 fail=0  fail行=0
+    == NC-A：删缓存退回每条 getenv ⇒ cache-ignores-force-1/-0/-remove 必须红 ==
+      pass=13 fail=1  fail行=1
+    == NC-B：短路显式开关通道 ⇒ set-true-wins / set-true-beats-force-0 必须红 ==
+      pass=11 fail=3  fail行=3
+    == NC-C：未决兜底 2=关 写成 1=开 ⇒ env-absent-default-off 必须红 ==
+      pass=6 fail=8  fail行=8
+      pass=14 fail=0  fail行=0
+    NC176: OK
+
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     NC85: OK
 
@@ -93,7 +106,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-18 11:58:56)
+## g0_build.log　(mtime 2026-12-18 12:34:33)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -106,10 +119,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-18 12:07:11)
-    round1 rc=0 exc=0 pass=15228 fail=0 12:01:42
-    round2 rc=0 exc=0 pass=15228 fail=0 12:04:27
-    round3 rc=0 exc=0 pass=15228 fail=0 12:07:11
+## g0.log　(mtime 2026-12-18 12:42:50)
+    round1 rc=0 exc=0 pass=15242 fail=0 12:37:19
+    round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
+    round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -117,8 +130,8 @@
 ## g0_r1.15228.log　(mtime 2026-12-18 09:38:50)
     pass=15228 fail=0
 
-## g0_r1.log　(mtime 2026-12-18 12:01:42)
-    pass=15228 fail=0
+## g0_r1.log　(mtime 2026-12-18 12:37:19)
+    pass=15242 fail=0
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -126,8 +139,8 @@
 ## g0_r2.15228.log　(mtime 2026-12-18 09:41:35)
     pass=15228 fail=0
 
-## g0_r2.log　(mtime 2026-12-18 12:04:27)
-    pass=15228 fail=0
+## g0_r2.log　(mtime 2026-12-18 12:40:04)
+    pass=15242 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
     pass=15198 fail=0
@@ -135,8 +148,8 @@
 ## g0_r3.15228.log　(mtime 2026-12-18 09:44:21)
     pass=15228 fail=0
 
-## g0_r3.log　(mtime 2026-12-18 12:07:11)
-    pass=15228 fail=0
+## g0_r3.log　(mtime 2026-12-18 12:42:50)
+    pass=15242 fail=0
 
 ## face175.x3.log　(mtime 2026-12-18 08:00:28)
     pass=24 fail=0 RESULT: PASS 
@@ -144,7 +157,6 @@
     pass=24 fail=0 RESULT: PASS 
 
 ## step2d.171b.log　(mtime 2026-12-18 12:07:11)
-      173A pass=30 fail=0
       173A pass=30 fail=0
       pass=30 fail=0  fail行=0
     == NC-A：扫描区间错到小写段 ⇒ all-upper/boundary-* 必须红 ==
@@ -160,6 +172,7 @@
     round2 rc=0 exc=0 pass=15228 fail=0 12:04:27
     round2 rc=0 exc=0 pass=15228 fail=0 12:04:27
     round3 rc=0 exc=0 pass=15228 fail=0 12:07:11
+    STEP2D: OK
 
 ## step2d.171.log　(mtime 2026-12-18 09:44:21)
       173A pass=30 fail=0
@@ -178,3 +191,21 @@
     round3 rc=0 exc=0 pass=15228 fail=0 09:44:21
 
 ## step2d-build.log　(mtime 2026-12-18 11:48:39)
+
+## step2e.172.log　(mtime 2026-12-18 12:42:50)
+      176A pass=14 fail=0
+      pass=14 fail=0  fail行=0
+    == NC-A：删缓存退回每条 getenv ⇒ cache-ignores-force-1/-0/-remove 必须红 ==
+      pass=13 fail=1  fail行=1
+    == NC-B：短路显式开关通道 ⇒ set-true-wins / set-true-beats-force-0 必须红 ==
+      pass=11 fail=3  fail行=3
+    == NC-C：未决兜底 2=关 写成 1=开 ⇒ env-absent-default-off 必须红 ==
+      pass=6 fail=8  fail行=8
+      pass=14 fail=0  fail行=0
+    NC176: OK
+    round1 rc=0 exc=0 pass=15242 fail=0 12:37:19
+    round1 rc=0 exc=0 pass=15242 fail=0 12:37:19
+    round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
+    round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
+    round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
+    STEP2E: OK

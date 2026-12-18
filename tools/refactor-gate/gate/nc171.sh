@@ -12,6 +12,12 @@ ENV='source /home/zen/cangjie/cangjie/envsetup.sh >/dev/null 2>&1; export LD_LIB
 BAK=$O/src171.bak
 
 run(){ runuser -u zen -- bash -c "$ENV; $1"; }
+# 坑 529 处置：本腿自带 runuser ⇒ 必须 root 启动，非 root 时 run() 只吐
+# `runuser: may not be used by non-root users`（无 error 字样），会被下游判据读成假裁决。
+if [ "$(id -u)" != 0 ]; then
+  echo "FATAL 本脚本内部自带 runuser，必须以 root 启动（坑 529）uid=$(id -u)"; exit 1
+fi
+run "true" >/dev/null 2>&1 || { echo "FATAL runuser -u zen 通道不通（坑 529）"; exit 1; }
 
 build(){
   local n
