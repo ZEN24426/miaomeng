@@ -57,15 +57,17 @@ patch(){
 import os
 p, mode = os.environ['DNS'], os.environ['MODE']
 s = open(p, encoding='utf-8').read()
-def sub(old, new):
+def sub(s, old, new):
     assert s.count(old) == 1, '锚点不唯一或丢了：%s' % old.strip()[:70]
     return s.replace(old, new)
 if mode == 'A':      # DNSHosts 与 DNSNormal 撞成同一个 ordinal ⇒ 两成员被判相等
     s = sub(s, 'case DNSMode.DNSHosts =>\n                return 3',
                'case DNSMode.DNSHosts =>\n                return 0')
 elif mode == 'B':    # 两个成员的 toString 撞成同一个字面量（ordinal 仍不同）
-    s = sub(s, 'case DNSMode.DNSMapping =>\n                return "redir-host"',
-               'case DNSMode.DNSMapping =>\n                return "hosts"')
+    # 同 nc173：字面量的双引号不能直写，payload 外层是双引号 shell 串会被吃掉（坑 516/525）
+    q = chr(34)
+    s = sub(s, 'case DNSMode.DNSMapping =>\n                return ' + q + 'redir-host' + q,
+               'case DNSMode.DNSMapping =>\n                return ' + q + 'hosts' + q)
 else:                # C：删掉 DNSMapping 的 ordinal 臂 ⇒ 应触发 match 不穷尽
     s = sub(s, '            case DNSMode.DNSMapping =>\n                return 2\n', '')
 open(p, 'w', encoding='utf-8').write(s)

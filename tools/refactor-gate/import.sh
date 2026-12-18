@@ -37,11 +37,19 @@ done
   echo "# 门禁记录（由 import.sh 从 $BENCH/gate/out 摘要，判定行勿手改）"
   echo
   echo "生成时间：$(date '+%F %T')"
-  for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log "$BENCH"/gate/out/face175*.log; do
+  echo
+  echo '> 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；'
+  echo '> 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。'
+  for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
+           "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log; do
     [ -f "$f" ] || continue
+    # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
+    # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
+    # 留在验证机 out/ 里、坑账也已引用绝对路径（坑 526）。
+    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK' "$f" \
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK' "$f" \
       | tail -16 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"

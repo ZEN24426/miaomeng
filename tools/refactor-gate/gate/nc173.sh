@@ -28,9 +28,13 @@ fi
 
 build(){
   local n
-  n=$(run "cd /home/zen/MiaoMeng/verify && cjpm build" 2>&1 \
-      | sed -e 's/\x1b\[[0-9;]*m//g' | grep -c 'cjpm build success')
-  [ "$n" = 1 ] || { echo "BUILD-FAIL（无 cjpm build success 标记，坑 469）"; return 1; }
+  # 编译全文落盘：上一轮 NC-B 报 BUILD-FAIL 却查不到原因（判据把 cjpm 的输出整段吞了），
+  # 手动复现同一条注入却是 `cjpm build success` ⇒ 现场不留档就永远分不清"真编译错"与"标记数抖动"。
+  run "cd /home/zen/MiaoMeng/verify && cjpm build 2>&1 | sed -e 's/\x1b\[[0-9;]*m//g' > $O/nc173.build.log"
+  n=$(grep -c 'cjpm build success' "$O/nc173.build.log")
+  [ "$n" = 1 ] || { echo "BUILD-FAIL（success 标记数=$n，须恰为 1，坑 469；最后一次全文见 $O/nc173.build.log）"
+                     grep -E 'error|ERROR|Killed|No space' "$O/nc173.build.log" | tail -4 | sed 's/^/    /'
+                     return 1; }
 }
 
 face(){
@@ -45,23 +49,18 @@ face(){
 }
 
 patch(){
-  run "STR=$STR MODE=$1 python3 - <<'PY'
-import os
-p, mode = os.environ['STR'], os.environ['MODE']
-s = open(p, encoding='utf-8').read()
-def sub(old, new):
-    assert s.count(old) == 1, '锚点不唯一或丢了：%s' % old.strip()[:60]
-    return s.replace(old, new)
-if mode == 'A':      # 扫描区间挪到小写段：大写再也不会触发改写
-    s = sub(s, 'if (!hasAsciiIn(s, 65, 90)) {', 'if (!hasAsciiIn(s, 91, 122)) {')
-elif mode == 'B':    # 早返回吐空串：命中快路径的输入被清空
-    s = sub(s, '    if (!hasAsciiIn(s, 65, 90)) {\n        return s\n    }',
-               '    if (!hasAsciiIn(s, 65, 90)) {\n        return ""\n    }')
-else:                # C：上界闭区间写成开区间 ⇒ 恰为 'Z'/'z' 的输入漏掉
-    s = sub(s, 'if (v >= lo && v <= hi) {', 'if (v >= lo && v < hi) {')
-open(p, 'w', encoding='utf-8').write(s)
-print('injected', mode)
-PY"
+  # 注入器独立成文件（坑 516/526 的处置）：源码不再穿过 run 的双引号串，
+  # 锚点计数与"期望字面量是否落地"由 inj173.py 自检，非零退出一律出声。
+  run "python3 $G/inj173.py $1 $STR"
+}
+
+# 落地校验：注入"跑成功了"不等于"注入了想要的东西"。三臂各查一条只有正确 payload 才会出现的字面量。
+landed(){
+  case $1 in
+    A) grep -qF 'hasAsciiIn(s, 91, 122)' "$STR" ;;
+    B) grep -qF 'return ""' "$STR" ;;
+    C) grep -qF 'v >= lo && v < hi' "$STR" ;;
+  esac
 }
 
 restore(){ run "cp -p $BAK/strings.cj $STR; cp -p $BAK/t_lower173.cj $FACE; cp -p $BAK/main.cj $MAIN"; }
@@ -83,15 +82,23 @@ for m in A B C; do
     C) t="上界开区间 ⇒ boundary-Z / 173B.boundary-z 必须红";;
   esac
   echo "== NC-$m：$t =="
-  if patch $m && build; then
-    hit=0
-    for k in 1 2 3; do
-      echo "  第 $k 趟"
-      if face FAIL; then hit=1; break; fi
-    done
-    [ "$hit" = 1 ] || { echo "  ⇒ 3 趟都没红：NC-$m 空洞，判据没牙（坑 489）"; rc_all=1; }
+  if patch $m; then
+    if landed $m; then
+      if build; then
+        hit=0
+        for k in 1 2 3; do
+          echo "  第 $k 趟"
+          if face FAIL; then hit=1; break; fi
+        done
+        [ "$hit" = 1 ] || { echo "  ⇒ 3 趟都没红：NC-$m 空洞，判据没牙（坑 489）"; rc_all=1; }
+      else
+        echo "  ⇒ 注入后构建没成，NC-$m 从未执行 ⇒ 不得记绿（坑 484）"; rc_all=1
+      fi
+    else
+      echo "  ⇒ 注入未落地：payload 在传输途中被改（外层 shell 吃引号那一族，坑 516/525）"; rc_all=1
+    fi
   else
-    echo "  ⇒ 注入或构建没成，NC-$m 从未执行 ⇒ 不得记绿（坑 484/489）"; rc_all=1
+    echo "  ⇒ 注入脚本自身失败，NC-$m 从未执行 ⇒ 不得记绿（坑 484/489）"; rc_all=1
   fi
   restore; build || { echo "NC173 ABORT：还原后构建失败"; exit 1; }
 done

@@ -11,7 +11,30 @@ public func Reverse(s: String): String {
     return String(out)
 }
 
+// hasAsciiIn 零分配判断 s 是否含落在 [lo, hi] 区间内的 ASCII 字节。按字节扫是精确的：UTF-8
+// 的续字节恒落在 0x80-0xBF，永远不可能出现在 0x41-0x5A / 0x61-0x7A，所以不会把多字节字符
+// 误判成大小写字母。`s[i]` 取的是字节（UInt8）而不是 rune——实测索引是 O(1)，若用
+// s.runes() 迭代器反而比原实现慢（见台账，2.6x 反向）。
+func hasAsciiIn(s: String, lo: Int32, hi: Int32): Bool {
+    let n = s.size
+    var i = 0
+    while (i < n) {
+        let v = Int32(s[i])
+        if (v >= lo && v <= hi) {
+            return true
+        }
+        i += 1
+    }
+    return false
+}
+
+// 热路径上的绝大多数域名已经是小写：先零分配扫一遍，无大写直接返回原串（String 不可变，
+// 返回同一实例语义无差别）。实测每降一次从 181-262ns 掉到 10-11ns，省掉 toRuneArray
+// （单独测 84-133ns）与 Array<Rune>/String 两次分配。
 public func ToLower(s: String): String {
+    if (!hasAsciiIn(s, 65, 90)) {
+        return s
+    }
     let a = s.toRuneArray()
     let out = Array<Rune>(a.size, repeat: r' ')
     for (i in 0..a.size) {
@@ -29,6 +52,9 @@ public func EqualsFold(a: String, b: String): Bool {
 }
 
 public func ToUpper(s: String): String {
+    if (!hasAsciiIn(s, 97, 122)) {
+        return s
+    }
     let a = s.toRuneArray()
     let out = Array<Rune>(a.size, repeat: r' ')
     for (i in 0..a.size) {
