@@ -72,18 +72,29 @@ done
   echo '> 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。'
   # step2e.17*.log 是批 172 的入树链日志（脚本已改名 step2f.sh，日志按坑 528 不改写，见坑 530）：
   # 没有它，NC.md 里就只有 nc176 的三臂反向对照，缺"全量三轮 pass=15242 fail=0 + STEP2E: OK"这半条链。
+  # step177*.log 是批 173 的入树链（含「全量三轮 pass=15470 + STEP177: OK」这半条链），
+  # bench95.*.log 是任务 #95 的每行单价归因腿（eqcheck/同轮读数/SINK 防死代码消除）——两者都必须进记录层，
+  # 否则后来人只看到脚本、看不到"这条判据曾经真的有牙"（坑 466/489 同族）。
+  # 批 173 的性能栏同理：主证 g10.173ab.log（逐臂均值/噪声带/裁决）、旁证 gperf.173ab.judge*.log、
+  # 两条链的驱动日志，以及 gperf.173ab.fp.log（collect 起跑期的两侧指纹——驱动顶部那两行打在工件替换之前，
+  # 同值≠A/B 用了同一件，没有这份补记就会出现"自己骗自己"的读法）。逐轮原始件 -rN-{base,cand} 不进仓，
+  # 它们是同一条腿的中间量，进仓只会让人分不清结论（与上面 nc173 三轮同理）。
   for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
            "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log \
-           "$BENCH"/gate/out/step2e.17*.log; do
+           "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step177*.log \
+           "$BENCH"/gate/out/bench95.*.log \
+           "$BENCH"/gate/out/g10.173ab.log "$BENCH"/gate/out/gperf.173ab.judge*.log \
+           "$BENCH"/gate/out/gperf.173ab.fp.log "$BENCH"/gate/out/chain173g10.log \
+           "$BENCH"/gate/out/chain173perf.log; do
     [ -f "$f" ] || continue
     # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
     # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
     # 留在验证机 out/ 里、坑账也已引用绝对路径（坑 526）。
-    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log) continue ;; esac
+    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9][A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK' "$f" \
-      | tail -16 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9][A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|rc=[0-9]+ ' "$f" \
+      | tail -20 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"
 

@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-18 14:18:57
+生成时间：2026-12-18 17:37:02
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -84,7 +84,21 @@
       pass=14 fail=0  fail行=0
     NC176: OK
 
+## nc177.build.log　(mtime 2026-12-18 15:23:07)
+
+## nc177.log　(mtime 2026-12-18 15:23:07)
+      pass=228 fail=0  fail行=0
+    == NC-A：补零循环恒假（不补零）⇒ 凡前导 0 的样本必须红 ==
+      pass=9 fail=219  fail行=219
+    == NC-B：纳秒宽度 9 写成 6 ⇒ 纳秒段必须红 ==
+      pass=111 fail=117  fail行=117
+    == NC-C：先写数字再补零（顺序反）⇒ 全红 ==
+      pass=18 fail=210  fail行=210
+      pass=228 fail=0  fail行=0
+    NC177: OK
+
 ## nc85.out　(mtime 2026-12-18 08:26:21)
+    aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
     NC85: OK
 
 ## g0.15198.log　(mtime 2026-12-18 08:43:46)
@@ -97,6 +111,11 @@
     round2 rc=0 exc=0 pass=15228 fail=0 09:41:35
     round3 rc=0 exc=0 pass=15228 fail=0 09:44:21
 
+## g0.15242.log　(mtime 2026-12-18 12:42:50)
+    round1 rc=0 exc=0 pass=15242 fail=0 12:37:19
+    round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
+    round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -106,7 +125,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-18 12:34:33)
+## g0_build.log　(mtime 2026-12-18 15:24:24)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -119,10 +138,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-18 12:42:50)
-    round1 rc=0 exc=0 pass=15242 fail=0 12:37:19
-    round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
-    round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
+## g0.log　(mtime 2026-12-18 15:32:40)
+    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
+    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
+    round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -130,8 +149,11 @@
 ## g0_r1.15228.log　(mtime 2026-12-18 09:38:50)
     pass=15228 fail=0
 
-## g0_r1.log　(mtime 2026-12-18 12:37:19)
+## g0_r1.15242.log　(mtime 2026-12-18 12:37:19)
     pass=15242 fail=0
+
+## g0_r1.log　(mtime 2026-12-18 15:27:08)
+    pass=15470 fail=0
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -139,8 +161,11 @@
 ## g0_r2.15228.log　(mtime 2026-12-18 09:41:35)
     pass=15228 fail=0
 
-## g0_r2.log　(mtime 2026-12-18 12:40:04)
+## g0_r2.15242.log　(mtime 2026-12-18 12:40:04)
     pass=15242 fail=0
+
+## g0_r2.log　(mtime 2026-12-18 15:29:54)
+    pass=15470 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
     pass=15198 fail=0
@@ -148,8 +173,11 @@
 ## g0_r3.15228.log　(mtime 2026-12-18 09:44:21)
     pass=15228 fail=0
 
-## g0_r3.log　(mtime 2026-12-18 12:42:50)
+## g0_r3.15242.log　(mtime 2026-12-18 12:42:50)
     pass=15242 fail=0
+
+## g0_r3.log　(mtime 2026-12-18 15:32:40)
+    pass=15470 fail=0
 
 ## face175.x3.log　(mtime 2026-12-18 08:00:28)
     pass=24 fail=0 RESULT: PASS 
@@ -157,6 +185,8 @@
     pass=24 fail=0 RESULT: PASS 
 
 ## step2d.171b.log　(mtime 2026-12-18 12:07:11)
+      173A pass=30 fail=0
+      173A pass=30 fail=0
       173A pass=30 fail=0
       pass=30 fail=0  fail行=0
     == NC-A：扫描区间错到小写段 ⇒ all-upper/boundary-* 必须红 ==
@@ -194,6 +224,8 @@
 
 ## step2e.172.log　(mtime 2026-12-18 12:42:50)
       176A pass=14 fail=0
+      176A pass=14 fail=0
+      176A pass=14 fail=0
       pass=14 fail=0  fail行=0
     == NC-A：删缓存退回每条 getenv ⇒ cache-ignores-force-1/-0/-remove 必须红 ==
       pass=13 fail=1  fail行=1
@@ -209,3 +241,65 @@
     round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
     round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
     STEP2E: OK
+
+## step177-build.log　(mtime 2026-12-18 15:14:09)
+
+## step177.log　(mtime 2026-12-18 15:32:40)
+      177A pass=228 fail=0
+      177A pass=228 fail=0
+      pass=228 fail=0  fail行=0
+    == NC-A：补零循环恒假（不补零）⇒ 凡前导 0 的样本必须红 ==
+      pass=9 fail=219  fail行=219
+    == NC-B：纳秒宽度 9 写成 6 ⇒ 纳秒段必须红 ==
+      pass=111 fail=117  fail行=117
+    == NC-C：先写数字再补零（顺序反）⇒ 全红 ==
+      pass=18 fail=210  fail行=210
+      pass=228 fail=0  fail行=0
+    NC177: OK
+    VERDICT: GREEN  legs=3 red=0  head=43a5612 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
+    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
+    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
+    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
+    round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
+    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
+    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
+    round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
+
+## bench95.172.log　(mtime 2026-12-18 15:02:41)
+    eqcheck mismatches=0 SINK=
+    SINK=1530000000
+    eqcheck mismatches=0 SINK=
+    SINK=1694400000
+
+## g10.173ab.log　(mtime 2026-12-18 16:26:46)
+    info/none：WARN 分母（log_lines）两侧/轮间不一致 [9972, 9991, 9999, 10000] vs [10000] ⇒ 比值不可比
+    info/none：base [994.1, 1093.1, 1044.9, 1125.0, 1037.0]  cand [1117.0, 1123.0, 1121.0, 1007.0, 1059.0]
+      配对差(%,正=更快) [-12.36, -2.74, -7.28, 10.49, -2.12]  均值 -2.80%  噪声带 ±12.36%  ⇒ INCONCLUSIVE
+    debug/none：WARN 分母（log_lines）两侧/轮间不一致 [11000] vs [10961, 10992, 11000] ⇒ 比值不可比
+    debug/none：base [1020.9, 979.1, 976.4, 913.6, 954.5]  cand [992.7, 1026.2, 1017.3, 882.2, 1016.4]
+      配对差(%,正=更快) [2.76, -4.81, -4.19, 3.44, -6.49]  均值 -1.86%  噪声带 ±14.86%  ⇒ INCONCLUSIVE
+    G10AB 汇总：红/作废臂=0（REGRESSED 或配对不足都算）
+    G10AB rc=0 16:26:46
+
+## gperf.173ab.judge.log　(mtime 2026-12-18 17:35:39)
+    PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=2 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
+
+## gperf.173ab.fp.log　(mtime 2026-12-18 17:06:07)
+    gperf 173ab 两侧指纹（collect 进行期实测，12-18 17:05:11）
+    注：chain173perf.log 顶部那两行同值指纹是 15:35:28 打的（当时 art173.sh 还没把 beta1 换成新件，15:36:28 才落），
+        而 BASE/CAND 是按路径在 16:26:51 collect 起跑时才展开 ⇒ 腿本身有效，只是那两行不能当指纹证据。
+    驱动 chain173perf.sh 点火时刻 = 15:35:28（pid 3069804，取自 /proc；这两行指纹打在等待式之前，故早于工件替换）
+
+## chain173g10.log　(mtime 2026-12-18 16:26:46)
+    G10 两侧指纹 base=92811891cceafccb cand=1b6947e580b94d3b
+    g10ab rc=0 16:26:46
+    info/none：WARN 分母（log_lines）两侧/轮间不一致 [9972, 9991, 9999, 10000] vs [10000] ⇒ 比值不可比
+      配对差(%,正=更快) [-12.36, -2.74, -7.28, 10.49, -2.12]  均值 -2.80%  噪声带 ±12.36%  ⇒ INCONCLUSIVE
+    debug/none：WARN 分母（log_lines）两侧/轮间不一致 [11000] vs [10961, 10992, 11000] ⇒ 比值不可比
+      配对差(%,正=更快) [2.76, -4.81, -4.19, 3.44, -6.49]  均值 -1.86%  噪声带 ±14.86%  ⇒ INCONCLUSIVE
+    G10AB 汇总：红/作废臂=0（REGRESSED 或配对不足都算）
+
+## chain173perf.log　(mtime 2026-12-18 17:35:39)
+    collect rc=0 17:35:39（124=到达总时限，按 partial 判读，不冒充完整）
+    PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=2 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）

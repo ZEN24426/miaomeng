@@ -163,13 +163,22 @@ public func ColorsEnabled(): Bool {
 // ---------------------------------------------------------------------------
 
 private func padTo(sb: StringBuilder, v: Int64, width: Int64): Unit {
-    let s = v.toString()
-    var i = Int64(s.size)
-    while (i < width) {
-        sb.append("0")
-        i += 1
+    // 零装箱：位数用除法算出，前导补 "0"，末了走 StringBuilder 的原生整数 append。
+    // 旧写法先 `v.toString()` 再按其长度补零，每条日志要装箱 9 次（撞红线①的逐条堆分配）；
+    // 改写后输出逐字节相同（面 177A 在「瞬时 × 时区 × 纳秒」矩阵上对拍旧算法，bench95 亦为 0 差异）。
+    // 域名内 v 非负：年月日时分秒与纳秒皆非负，时区偏移取过绝对值。
+    var digits: Int64 = 1
+    var t = v
+    while (t >= 10) {
+        t = t / 10
+        digits += 1
     }
-    sb.append(s)
+    var z = width - digits
+    while (z > 0) {
+        sb.append("0")
+        z -= 1
+    }
+    sb.append(v)
 }
 
 public func FormatLogTimestamp(dt: DateTime): String {
