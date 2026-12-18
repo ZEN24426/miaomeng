@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# 把验证机上的门禁台架拉平进仓库（单向：bench -> repo）。
+#
+# 为什么这里不做路径参数化：脚本体里的绝对路径是**已跑通证据的一部分**（本轮所有 NC/性能结论
+# 都由这些字节产生）。改一处引号形态就可能把一条腿改成从没验证过的样子，而单引号字符串里的
+# ${VAR} 压根不展开（坑 487/499 同族）⇒ 重写放到 install.sh，在目标机落地时做一次纯文本替换。
+#
+# 用法：MM_BENCH=/home/zen/cjtmp bash import.sh     # 从台架目录同步
+# 拉完必须自己看一遍 git diff 再提交（本脚本不碰 git，也不替你 commit）。
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BENCH="${MM_BENCH:-$HOME/cjtmp}"
+[ -d "$BENCH/gate" ] && [ -d "$BENCH/stage" ] || { echo "ABORT：$BENCH 下没有 gate/ 与 stage/（设 MM_BENCH）"; exit 1; }
+case "$HERE" in "$BENCH"*) echo "ABORT：台架目录套着仓库目录，会把 out/ 吸进 git"; exit 1;; esac
+
+# 入库清单（只收文本工装）：
+#   gate/*.sh  腿；  gate/*.py  驱动与判定；  gate/*.c  GC 探针源码（.so 现场重编，不收二进制）
+#   gate/*.txt/.map/.tsv  G1 白名单、模块映射、改名表；  gate/cfg/  各腿的输入配置
+# 排除：out/（411MB 产物）、*.so/*.bin/*.cjo、__pycache__、*.bak、*.cerr、*.err、一次性探针 json
+rm -rf "$HERE/gate" "$HERE/stage"
+mkdir -p "$HERE/gate/cfg" "$HERE/stage"
+shopt -s nullglob
+cp -p "$BENCH"/gate/*.sh "$BENCH"/gate/*.py "$BENCH"/gate/*.c "$HERE/gate/"
+cp -p "$BENCH"/gate/*.txt "$BENCH"/gate/*.map "$BENCH"/gate/*.tsv "$HERE/gate/" 2>/dev/null || true
+cp -a "$BENCH"/gate/cfg/. "$HERE/gate/cfg/"
+cp -p "$BENCH"/stage/*.cj "$HERE/stage/"
+shopt -u nullglob
+
+# 记录层：仓库的 .gitignore 挡掉了 *.log，所以 NC 的结论必须摘要成 .md，
+# 否则"第一批交付物"只有脚本没有反向对照证据 ⇒ 门禁等于可以自称绿过（坑 466/489 同族）。
+mkdir -p "$HERE/records"
+for j in baseline.json perf.noise.json perf85.noise.json facts.nc.json; do
+  [ -f "$BENCH/gate/out/$j" ] && cp -p "$BENCH/gate/out/$j" "$HERE/records/$j" || true
+done
+{
+  echo "# 门禁记录（由 import.sh 从 $BENCH/gate/out 摘要，判定行勿手改）"
+  echo
+  echo "生成时间：$(date '+%F %T')"
+  for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log "$BENCH"/gate/out/face175*.log; do
+    [ -f "$f" ] || continue
+    echo
+    echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK' "$f" \
+      | tail -16 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
+  done
+} > "$HERE/records/NC.md"
+
+# 语法自检：能解释 ≠ 能跑，但解释都过不去就是抓到了半截文件（坑 487）
+n=0
+for f in "$HERE"/gate/*.sh; do bash -n "$f" || { echo "SYNTAX FAIL $f"; exit 1; }; n=$((n + 1)); done
+for f in "$HERE"/gate/*.py; do python3 -m compileall -q "$f" >/dev/null || { echo "SYNTAX FAIL $f"; exit 1; }; done
+rm -rf "$HERE/gate/__pycache__" "$HERE"/stage/__pycache__
+echo "IMPORT ok：腿 $n 条、py $(ls -1 "$HERE"/gate/*.py | wc -l) 件、stage $(ls -1 "$HERE"/stage/*.cj | wc -l) 件、cfg $(ls -1 "$HERE"/gate/cfg | wc -l) 份、records $(ls -1 "$HERE"/records | wc -l) 件"
+echo "体积：$(du -sh "$HERE" | cut -f1)　下一步 git diff 看一眼再提交"

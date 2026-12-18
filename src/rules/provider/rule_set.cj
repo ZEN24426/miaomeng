@@ -74,10 +74,6 @@ public class RuleSet <: constant.Rule & constant.DomainMatcher & constant.IpMatc
     }
 
     private func getProvider(): Option<P.RuleProvider> {
-        let tOpt = GetTunnel()
-        if (let Some(t) <- tOpt) {
-            return t.RuleProviders().get(ruleProviderName)
-        }
-        return None
+        return LookupRuleProvider(ruleProviderName)
     }
 }

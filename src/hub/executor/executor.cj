@@ -51,6 +51,7 @@ import mihomo.listener.config as LC
 import mihomo.listener.inner
 import mihomo.log
 import mihomo.ntp.ntp
+import mihomo.rules.provider as RP
 import mihomo.tunnel
 
 let applyMux = Mutex()
@@ -352,8 +353,12 @@ func updateProxies(proxies: HashMap<String, constant.Proxy>, providers: HashMap<
 }
 
 // updateRules 注入规则与规则 provider 到 tunnel（上游 updateRules）。
+// RP.SetRuleProviders：RuleSet 的取表口。上游经 Tunnel 拿，本仓不能照抄——matchRules 全程持
+// configMux，而 tunnel.RuleProviders() 也要这把锁（Cangjie Mutex 不可重入）⇒ 每条 RULE-SET
+// 连接自死锁。故在**同一个发布点**把 providers 交给 rules/provider 的无锁快照槽。
 func updateRules(rules: Array<constant.Rule>, subRules: HashMap<String, Array<constant.Rule>>,
     ruleProviders: HashMap<String, P.RuleProvider>): Unit {
+    RP.SetRuleProviders(ruleProviders)
     tunnel.UpdateRules(rules, subRules, ruleProviders)
 }
 

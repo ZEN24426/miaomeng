@@ -1,0 +1,27 @@
+mixed-port: 18902
+allow-lan: false
+log-level: info
+unified-delay: true
+external-controller: 127.0.0.1:19090
+proxies:
+  - name: ss-1
+    type: ss
+    server: 127.0.0.1
+    port: 18971
+    cipher: aes-256-gcm
+    password: gate
+  - name: ss-2
+    type: ss
+    server: 127.0.0.1
+    port: 18972
+    cipher: aes-256-gcm
+    password: gate
+proxy-groups:
+  - name: G1
+    type: select
+    proxies: [ss-1, ss-2, DIRECT]
+  - name: G2
+    type: select
+    proxies: [G1, REJECT]
+rules:
+  - MATCH,G1

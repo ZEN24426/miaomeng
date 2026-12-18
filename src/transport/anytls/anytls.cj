@@ -656,7 +656,7 @@ public class Session {
                 // 显式 32 位绕回（对齐 Go atomic.Uint32.Add 的自然溢出），不依赖函数级 wrapping 属性。
                 pktCounter = UInt32((UInt64(pktCounter) + UInt64(1)) & UInt64(0xffffffff))
                 let pkt = pktCounter
-                // Pointer 自带的锁是叶锁（Load/Store 内不再取别的锁），所以在 writeMux 内取安全。
+                // Pointer 已无锁（底是 AtomicOptionReference），在 writeMux 内取不引入任何叶锁。
                 let pad = paddingPtr.Load().getOrThrow()
                 if (Int64(pkt) < pad.stop) {
                     let sizes = pad.Generate(pkt)

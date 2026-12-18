@@ -9,6 +9,7 @@ package mihomo.rules.provider
 // 3. MarshalJSON（RESTFUL API）暂不实现（api 层未移植）。
 
 import std.collection.{ArrayList, HashMap}
+import std.sync.AtomicReference
 import std.time.DateTime
 
 import mihomo.common.io
@@ -20,6 +21,16 @@ import mihomo.constant.provider as P
 import mihomo.rules.common
 
 // SetTunnel 注入全局 Tunnel（config 层启动时调用一次）。
+// 注意：**当前零调用点**，且不能像上游那样在解析前注入——RuleSet 若在 matchRules 里经
+// tunnel.RuleProviders() 取表，会对同一把 configMux 重入加锁（Cangjie Mutex 不可重入，
+// 实测见任务 #41）⇒ 每条 RULE-SET 连接自死锁。取表口已改走下面的快照，Tunnel 引用只留给
+// 更新回调（provider.cj 里 Emit 那条腿，目前也无人 Subscribe，故保持 None 即空转）。
+// 空转是**定案**而非漏接（任务 #87）：全仓没有任何"以 provider 结果为键的缓存"（grep -i cache
+// src/rules src/tunnel 零命中），我们的判定又是逐连接现算的 ⇒ 没有需要被通知失效的对象。
+// 将来若真要接订阅者，先认清两条代价：① utils.Callback.Emit 每次都锁一把全局 Mutex、新建一个
+// ArrayList，再为每个订阅者 spawn 协程 ⇒ 只许留在 fetcher 线程，绝不允许挪进判定路径；
+// ② 下面的 tunnelRef 是裸 var，写侧（config 发布）与读侧（fetcher）不同线程 ⇒ 接线时必须换
+// AtomicOptionReference，不能沿用现在的裸赋值。
 private var tunnelRef: Option<P.Tunnel> = None
 
 public func SetTunnel(t: P.Tunnel): Unit {
@@ -30,6 +41,21 @@ public func GetTunnel(): Option<P.Tunnel> {
     return tunnelRef
 }
 
+// rule-providers 快照槽：写侧只在配置发布点（hub/executor.updateRules）整体替换一次，
+// 读侧在每次 RULE-SET 求值时做一次原子 load —— 无锁、无重入风险，也不逐包分配。
+// map 交出后不得再改（快照语义靠"只换不写"成立），所以初值给空表而不是 None。
+let providersRef = AtomicReference<HashMap<String, P.RuleProvider>>(HashMap<String, P.RuleProvider>())
+
+// SetRuleProviders 注入本轮 rule-providers。
+public func SetRuleProviders(m: HashMap<String, P.RuleProvider>): Unit {
+    providersRef.store(m)
+}
+
+// LookupRuleProvider 按名取 provider；未注入/未注册一律 None（调用方按"不命中"处理）。
+public func LookupRuleProvider(name: String): Option<P.RuleProvider> {
+    return providersRef.load().get(name)
+}
+
 public let ErrNoPayloadMsg: String = "file must have a `payload` field"
 public let ErrInvalidFormatMsg: String = "invalid format"
 
@@ -38,12 +64,37 @@ public let MrsMagicBytes: Array<Byte> = [b'M', b'R', b'S', 0x01]
 
 // === RuleSetProvider ===
 
-// StrategyHolder：onUpdate 回调中可变策略的持有者（绕开闭包捕获 this 字段限制）。
-class StrategyHolder {
-    var v: RuleStrategy
+// StrategyNode：策略的不可变快照。之所以多包一层，是因为 Cangjie 的原子引用类型
+// 约束是 `T <: Object`，接口值不能直接作实参——实测 AtomicReference<RuleStrategy>、
+// AtomicOptionReference<RuleStrategy>、AtomicReference<Any> 三种写法都被编译器拒掉
+// （`'Interface-...' is not a subtype of 'Class-Object'`）。
+class StrategyNode {
+    let v: RuleStrategy
 
     init(v: RuleStrategy) {
         this.v = v
+    }
+}
+
+// StrategyHolder：onUpdate 回调中可变策略的持有者（绕开闭包捕获 this 字段限制）。
+// 重构 Step2-③（任务 #81）：原先是裸 `var v: RuleStrategy`——写侧在 fetcher 线程
+// （init 的 payload 分支与 onUpdate 回调），读侧在数据面（Count/Match/Strategy），
+// 跨线程却零同步：既可能读到半构造的策略对象，也可能被合法地把旧值缓存在寄存器里
+// 永远看不到刷新。改成「不可变节点 + 原子指针」后，单次读必得到一个构造完整的节点，
+// 且换指针本身是原子的（AtomicReference.load/store，实测 load 返回 T 而非 Option）。
+class StrategyHolder {
+    private let ref: AtomicReference<StrategyNode>
+
+    init(v: RuleStrategy) {
+        this.ref = AtomicReference<StrategyNode>(StrategyNode(v))
+    }
+
+    func get(): RuleStrategy {
+        return ref.load().v
+    }
+
+    func set(v: RuleStrategy): Unit {
+        ref.store(StrategyNode(v))
     }
 }
 
@@ -64,7 +115,7 @@ public class RuleSetProvider <: P.RuleProvider {
         this.formatV = format
         let holderLocal = StrategyHolder(NewStrategy(behavior, parse))
         if (payload.size > 0) { // using as fallback rules
-            holderLocal.v = RulesParseInline(payload, holderLocal.v)
+            holderLocal.set(RulesParseInline(payload, holderLocal.get()))
         }
         this.holder = holderLocal
         let selfHolder = SelfHolder()
@@ -73,7 +124,7 @@ public class RuleSetProvider <: P.RuleProvider {
                 RulesParse(buf, NewStrategy(behavior, parse), format)
             },
             { strategy: RuleStrategy =>
-                holderLocal.v = strategy
+                holderLocal.set(strategy)
                 if (let Some(t) <- GetTunnel()) {
                     if (let Some(p) <- selfHolder.v) {
                         t.RuleUpdateCallback().Emit(p)
@@ -101,15 +152,15 @@ public class RuleSetProvider <: P.RuleProvider {
     }
 
     public func Count(): Int64 {
-        return holder.v.Count()
+        return holder.get().Count()
     }
 
     public func Match(metadata: constant.Metadata, helper: constant.RuleMatchHelper): Bool {
-        return holder.v.Match(metadata, helper)
+        return holder.get().Match(metadata, helper)
     }
 
     public func Strategy(): Any {
-        return holder.v
+        return holder.get()
     }
 
     public func Format(): P.RuleFormat {

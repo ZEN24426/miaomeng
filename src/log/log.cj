@@ -1,6 +1,7 @@
 package mihomo.log
 
 import std.console.Console
+import std.sync.{AtomicBool, AtomicUInt32}
 import mihomo.common.observable
 import std.time.{DateTime, TimeZone}
 import std.env.getVariable
@@ -10,10 +11,32 @@ type LogLevelT = LogLevel
 
 private let logIterable: observable.Iterable<Event> = observable.Iterable<Event>()
 private let logSource: observable.Observable<Event> = observable.Observable<Event>(logIterable)
-private var level: LogLevel = LogLevel.INFO
+// level 与颜色开关都是「控制面写、数据面每条日志读」的跨线程量。放原子量而不是 Mutex：
+// 热路径不许取锁（规范 §1 红线①），而裸 var 编译器可以合法地把旧值缓存在寄存器里，
+// 换 AtomicUInt32 存 LogLevelValue 的序数，读侧是一次原子读 + 整数比较。
+private let levelRef: AtomicUInt32 = AtomicUInt32(UInt32(LogLevelValue(LogLevel.INFO)))
 // 颜色开关（对照 logrus EnvironmentOverrideColors：Cangjie std 无 isatty 检测，
 // 默认关闭；SetColors(true) 或环境变量 CLICOLOR_FORCE 非 0 时启用）
-private var colorsForced: Bool = false
+private let colorsRef: AtomicBool = AtomicBool(false)
+
+// 序数→枚举：写侧只有 SetLevel 一个入口，正常不会落到 case _；兜底给 INFO，
+// 与「从没设置过级别」的默认行为一致。
+private func levelFromOrd(ord: UInt32): LogLevel {
+    match (ord) {
+        case 0 =>
+            return LogLevel.DEBUG
+        case 1 =>
+            return LogLevel.INFO
+        case 2 =>
+            return LogLevel.WARNING
+        case 3 =>
+            return LogLevel.ERROR
+        case 4 =>
+            return LogLevel.SILENT
+        case _ =>
+            return LogLevel.INFO
+    }
+}
 
 public struct Event {
     public let LogLevel: LogLevelT
@@ -88,11 +111,11 @@ public func UnSubscribe(sub: observable.Subscription<Event>): Unit {
 }
 
 public func Level(): LogLevelT {
-    return level
+    return levelFromOrd(levelRef.load())
 }
 
 public func SetLevel(newLevel: LogLevelT): Unit {
-    level = newLevel
+    levelRef.store(UInt32(LogLevelValue(newLevel)))
 }
 
 // ---------------------------------------------------------------------------
@@ -100,14 +123,14 @@ public func SetLevel(newLevel: LogLevelT): Unit {
 // ---------------------------------------------------------------------------
 
 public func SetColors(enabled: Bool): Unit {
-    colorsForced = enabled
+    colorsRef.store(enabled)
 }
 
 // 对齐 logrus isColored 的 EnvironmentOverrideColors 分支（text_formatter.go:117-130）：
 // CLICOLOR_FORCE 只要被设置且不等于 "0" 就启用（空串也算）；CLICOLOR=="0" 只能关色，
 // 而 Cangjie std 无 isatty、其余情形本就是关，故无需再读 CLICOLOR。
 public func ColorsEnabled(): Bool {
-    if (colorsForced) {
+    if (colorsRef.load()) {
         return true
     }
     if (let Some(v) <- getVariable("CLICOLOR_FORCE")) {
@@ -249,7 +272,7 @@ public func FormatEventLine(data: Event): String {
 }
 
 private func printLog(data: Event): Unit {
-    if (LogLevelValue(data.LogLevel) < LogLevelValue(level)) {
+    if (LogLevelValue(data.LogLevel) < Int64(levelRef.load())) {
         return
     }
     // println 走缓冲写：重定向到文件时 tail 有延迟、进程被 kill 还会丢日志。

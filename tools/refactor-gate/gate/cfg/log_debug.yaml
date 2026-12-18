@@ -1,0 +1,9 @@
+port: 18999
+mixed-port: 18902
+allow-lan: false
+log-level: debug
+external-controller: 127.0.0.1:19090
+profile:
+  store-selections: true
+rules:
+  - MATCH,DIRECT

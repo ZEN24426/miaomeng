@@ -1,0 +1,1408 @@
+mixed-port: 18902
+allow-lan: false
+log-level: info
+external-controller: 127.0.0.1:19090
+proxies:
+  - name: p0_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p0_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p0_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p0_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p1_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p1_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p1_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p1_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p2_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p2_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p2_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p2_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p3_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p3_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p3_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p3_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p4_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p4_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p4_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p4_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p5_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p5_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p5_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p5_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p6_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p6_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p6_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p6_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p7_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p7_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p7_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p7_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p8_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p8_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p8_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p8_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p9_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p9_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p9_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p9_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p10_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p10_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p10_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p10_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p11_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p11_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p11_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p11_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p12_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p12_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p12_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p12_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p13_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p13_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p13_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p13_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p14_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p14_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p14_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p14_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p15_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p15_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p15_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p15_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p16_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p16_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p16_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p16_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p17_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p17_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p17_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p17_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p18_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p18_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p18_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p18_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p19_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p19_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p19_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p19_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p20_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p20_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p20_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p20_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p21_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p21_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p21_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p21_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p22_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p22_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p22_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p22_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p23_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p23_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p23_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p23_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p24_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p24_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p24_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p24_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p25_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p25_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p25_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p25_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p26_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p26_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p26_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p26_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p27_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p27_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p27_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p27_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p28_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p28_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p28_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p28_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p29_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p29_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p29_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p29_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p30_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p30_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p30_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p30_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p31_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p31_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p31_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p31_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p32_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p32_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p32_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p32_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p33_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p33_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p33_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p33_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p34_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p34_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p34_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p34_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p35_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p35_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p35_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p35_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p36_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p36_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p36_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p36_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p37_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p37_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p37_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p37_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p38_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p38_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p38_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p38_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p39_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p39_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p39_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p39_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p40_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p40_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p40_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p40_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p41_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p41_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p41_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p41_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p42_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p42_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p42_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p42_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p43_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p43_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p43_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p43_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p44_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p44_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p44_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p44_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p45_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p45_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p45_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p45_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p46_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p46_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p46_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p46_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p47_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p47_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p47_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p47_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p48_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p48_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p48_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p48_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p49_0
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p49_1
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p49_2
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+  - name: p49_3
+    type: socks5
+    server: 127.0.0.1
+    port: 18981
+    udp: false
+proxy-groups:
+  - name: grp0
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p0_0, p0_1, p0_2, p0_3]
+  - name: grp1
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p1_0, p1_1, p1_2, p1_3]
+  - name: grp2
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p2_0, p2_1, p2_2, p2_3]
+  - name: grp3
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p3_0, p3_1, p3_2, p3_3]
+  - name: grp4
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p4_0, p4_1, p4_2, p4_3]
+  - name: grp5
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p5_0, p5_1, p5_2, p5_3]
+  - name: grp6
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p6_0, p6_1, p6_2, p6_3]
+  - name: grp7
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p7_0, p7_1, p7_2, p7_3]
+  - name: grp8
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p8_0, p8_1, p8_2, p8_3]
+  - name: grp9
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p9_0, p9_1, p9_2, p9_3]
+  - name: grp10
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p10_0, p10_1, p10_2, p10_3]
+  - name: grp11
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p11_0, p11_1, p11_2, p11_3]
+  - name: grp12
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p12_0, p12_1, p12_2, p12_3]
+  - name: grp13
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p13_0, p13_1, p13_2, p13_3]
+  - name: grp14
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p14_0, p14_1, p14_2, p14_3]
+  - name: grp15
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p15_0, p15_1, p15_2, p15_3]
+  - name: grp16
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p16_0, p16_1, p16_2, p16_3]
+  - name: grp17
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p17_0, p17_1, p17_2, p17_3]
+  - name: grp18
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p18_0, p18_1, p18_2, p18_3]
+  - name: grp19
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p19_0, p19_1, p19_2, p19_3]
+  - name: grp20
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p20_0, p20_1, p20_2, p20_3]
+  - name: grp21
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p21_0, p21_1, p21_2, p21_3]
+  - name: grp22
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p22_0, p22_1, p22_2, p22_3]
+  - name: grp23
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p23_0, p23_1, p23_2, p23_3]
+  - name: grp24
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p24_0, p24_1, p24_2, p24_3]
+  - name: grp25
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p25_0, p25_1, p25_2, p25_3]
+  - name: grp26
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p26_0, p26_1, p26_2, p26_3]
+  - name: grp27
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p27_0, p27_1, p27_2, p27_3]
+  - name: grp28
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p28_0, p28_1, p28_2, p28_3]
+  - name: grp29
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p29_0, p29_1, p29_2, p29_3]
+  - name: grp30
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p30_0, p30_1, p30_2, p30_3]
+  - name: grp31
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p31_0, p31_1, p31_2, p31_3]
+  - name: grp32
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p32_0, p32_1, p32_2, p32_3]
+  - name: grp33
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p33_0, p33_1, p33_2, p33_3]
+  - name: grp34
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p34_0, p34_1, p34_2, p34_3]
+  - name: grp35
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p35_0, p35_1, p35_2, p35_3]
+  - name: grp36
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p36_0, p36_1, p36_2, p36_3]
+  - name: grp37
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p37_0, p37_1, p37_2, p37_3]
+  - name: grp38
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p38_0, p38_1, p38_2, p38_3]
+  - name: grp39
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p39_0, p39_1, p39_2, p39_3]
+  - name: grp40
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p40_0, p40_1, p40_2, p40_3]
+  - name: grp41
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p41_0, p41_1, p41_2, p41_3]
+  - name: grp42
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p42_0, p42_1, p42_2, p42_3]
+  - name: grp43
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p43_0, p43_1, p43_2, p43_3]
+  - name: grp44
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p44_0, p44_1, p44_2, p44_3]
+  - name: grp45
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p45_0, p45_1, p45_2, p45_3]
+  - name: grp46
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p46_0, p46_1, p46_2, p46_3]
+  - name: grp47
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p47_0, p47_1, p47_2, p47_3]
+  - name: grp48
+    type: url-test
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p48_0, p48_1, p48_2, p48_3]
+  - name: grp49
+    type: fallback
+    url: http://127.0.0.1:18911/
+    interval: 5
+    lazy: false
+    tolerance: 30
+    proxies: [p49_0, p49_1, p49_2, p49_3]
+rules:
+  - DST-PORT,7000,grp0
+  - DST-PORT,7001,grp1
+  - DST-PORT,7002,grp2
+  - DST-PORT,7003,grp3
+  - DST-PORT,7004,grp4
+  - DST-PORT,7005,grp5
+  - DST-PORT,7006,grp6
+  - DST-PORT,7007,grp7
+  - DST-PORT,7008,grp8
+  - DST-PORT,7009,grp9
+  - DST-PORT,7010,grp10
+  - DST-PORT,7011,grp11
+  - DST-PORT,7012,grp12
+  - DST-PORT,7013,grp13
+  - DST-PORT,7014,grp14
+  - DST-PORT,7015,grp15
+  - DST-PORT,7016,grp16
+  - DST-PORT,7017,grp17
+  - DST-PORT,7018,grp18
+  - DST-PORT,7019,grp19
+  - DST-PORT,7020,grp20
+  - DST-PORT,7021,grp21
+  - DST-PORT,7022,grp22
+  - DST-PORT,7023,grp23
+  - DST-PORT,7024,grp24
+  - DST-PORT,7025,grp25
+  - DST-PORT,7026,grp26
+  - DST-PORT,7027,grp27
+  - DST-PORT,7028,grp28
+  - DST-PORT,7029,grp29
+  - DST-PORT,7030,grp30
+  - DST-PORT,7031,grp31
+  - DST-PORT,7032,grp32
+  - DST-PORT,7033,grp33
+  - DST-PORT,7034,grp34
+  - DST-PORT,7035,grp35
+  - DST-PORT,7036,grp36
+  - DST-PORT,7037,grp37
+  - DST-PORT,7038,grp38
+  - DST-PORT,7039,grp39
+  - DST-PORT,7040,grp40
+  - DST-PORT,7041,grp41
+  - DST-PORT,7042,grp42
+  - DST-PORT,7043,grp43
+  - DST-PORT,7044,grp44
+  - DST-PORT,7045,grp45
+  - DST-PORT,7046,grp46
+  - DST-PORT,7047,grp47
+  - DST-PORT,7048,grp48
+  - DST-PORT,7049,grp49
+  - MATCH,DIRECT

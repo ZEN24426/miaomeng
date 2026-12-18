@@ -1,13 +1,26 @@
 package mihomo.common.observable
 
 import std.collection.ArrayList
-import std.sync.{MultiConditionMonitor, ConditionID}
+import std.sync.{AtomicInt64, MultiConditionMonitor, ConditionID}
 
 public class Iterable<T> {
     private let mon: MultiConditionMonitor = MultiConditionMonitor()
     private let cid: ConditionID
     private let items: ArrayList<T> = ArrayList<T>()
     private var closed: Bool = false
+    // 订阅者计数：Add 只在确实有人听的时候才进 monitor。无订阅者的日志热路径由
+    // 「取锁 + 入队 + 唤醒泵线程」降为一次原子读（规范 §3.3 零锁遥测）。
+    // 增减都在 Observable 的 listeners 临界区内完成，所以 Subscribe 返回之后的任何
+    // Add 必然看到计数 >=1；与订阅并发的 Add 最多少投「订阅开始之前」那一条。
+    private let subs: AtomicInt64 = AtomicInt64(0)
+
+    func Retain(): Unit {
+        subs.fetchAdd(1)
+    }
+
+    func Release(): Unit {
+        subs.fetchSub(1)
+    }
 
     public init() {
         mon.lock()
@@ -16,6 +29,10 @@ public class Iterable<T> {
     }
 
     public func Add(item: T): Unit {
+        // 判 == 0 而非 < 1：计数万一被多减成负数，宁可退回原路径（慢但不丢事件）。
+        if (subs.load() == 0) {
+            return
+        }
         mon.lock()
         if (closed) {
             mon.unlock()
@@ -180,6 +197,7 @@ public class Observable<T> {
         }
         let subscriber = Subscriber<T>()
         listeners.add(subscriber)
+        iterable.Retain()
         mutex.unlock()
         return Subscription<T>(subscriber)
     }
@@ -187,9 +205,13 @@ public class Observable<T> {
     public func UnSubscribe(sub: Subscription<T>): Unit {
         mutex.lock()
         let subber = sub.subscriber
-        subber.retired = true
-        listeners.removeIf { s =>
-            s.retired
+        // 幂等守卫：removeIf 会把所有 retired 的一次清掉，重复 UnSubscribe 不许再减计数。
+        if (!subber.retired) {
+            subber.retired = true
+            listeners.removeIf { s =>
+                s.retired
+            }
+            iterable.Release()
         }
         mutex.unlock()
         subber.Close()
