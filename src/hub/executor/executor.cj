@@ -99,6 +99,11 @@ public func ApplyConfig(cfg: config.Config, force: Bool): Unit {
     try {
         log.SetLevel(cfg.General.LogLevel)
 
+        // 旧 provider 快照：必须在 updateProxies/updateRules 覆盖 state 之前取
+        // （任务 #109/#114，关动作挪到函数末尾）。
+        let staleProviders = tunnel.Providers()
+        let staleRuleProviders = tunnel.RuleProviders()
+
         tunnel.OnSuspend()
 
         ca.ResetCertificate()
@@ -133,8 +138,36 @@ public func ApplyConfig(cfg: config.Config, force: Bool): Unit {
         updateUpdater(cfg)
 
         resolver.ResetConnection()
+
+        // 关掉被本次 reload 替换掉的 provider：机制（ctx 取消）早就齐了，缺的是接口声明与调用点。
+        // 位置要求：① 在新对象发布并且 OnRunning 之后，别夹在中间，否则短暂出现"新旧都停"的空窗；
+        // ② 绝不移进任何持 configMux 的函数里——fetcher/healthcheck 的收尾路径可能回头要这把锁。
+        closeStale(staleProviders, cfg.Providers)
+        closeStale(staleRuleProviders, cfg.RuleProviders)
     } finally {
         applyMux.unlock()
+    }
+}
+
+// closeStale 关闭本次 reload 后被替换/删除的 provider 的后台纤程（healthcheck 轮询循环、
+// fetcher 拉取循环）。判定用 Serial 而非名字：同名换了新对象 ⇒ 关旧的；同一个对象又被原样
+// 应用一遍 ⇒ 一个都不关（本 SDK 没有引用恒等比较，故用身份戳，见 Provider.Serial 注释）。
+func closeStale<T>(stale: HashMap<String, T>, current: HashMap<String, T>): Unit where T <: P.Provider {
+    var closed = 0
+    for ((name, oldPv) in stale) {
+        match (current.get(name)) {
+            case Some(newPv) =>
+                if (oldPv.Serial() != newPv.Serial()) {
+                    oldPv.Close()
+                    closed += 1
+                }
+            case None =>
+                oldPv.Close()
+                closed += 1
+        }
+    }
+    if (closed > 0) {
+        log.Debugln("closed ${closed} stale provider(s) after reload")
     }
 }
 

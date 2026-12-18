@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-18 17:37:02
+生成时间：2026-12-18 20:12:28
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -97,6 +97,42 @@
       pass=228 fail=0  fail行=0
     NC177: OK
 
+## nc178.build.log　(mtime 2026-12-18 18:39:30)
+
+## nc178c.log　(mtime 2026-12-18 18:27:13)
+      pass=17 fail=0  fail行=0
+    == NC-A：注释掉 ApplyConfig 里两处 closeStale 调用 ⇒ 旧的没被关，B 腿必须红 ==
+              '        // NC-A: closeStale call removed\n'
+              '        // NC-A: closeStale call removed')
+      ⇒ 注入脚本自身失败，NC-A 从未执行 ⇒ 不得记绿（坑 484/489）
+      FATAL 还原命令失败（身份或通道问题，坑 529）⇒ 树状态未知，别当已还原
+    NC178 ABORT：臂间还原不自证，后续读数不可信
+      FATAL 还原命令失败（身份或通道问题，坑 529）⇒ 树状态未知，别当已还原
+
+## nc178d.log　(mtime 2026-12-18 18:39:30)
+      pass=17 fail=0  fail行=0
+    == NC-A：注释掉 ApplyConfig 里两处 closeStale 调用 ⇒ 旧的没被关，B 腿必须红 ==
+      pass=13 fail=4  fail行=4
+    == NC-B：把身份判定写成同名就关 ⇒ 在用的也被杀，C 腿必须红 ==
+      pass=15 fail=2  fail行=2
+    == NC-C：身份戳恒发 0（新旧同号）⇒ 该关的不关，B 腿必须红 ==
+      pass=14 fail=3  fail行=3
+      pass=17 fail=0  fail行=0
+    NC178: OK
+
+## nc179a.log　(mtime 2026-12-18 18:56:45)
+      pass=8 fail=0  fail行=0
+    == NC-A：把 UnSubscribe 从 finally 挪回 try 之后（= 修前形态）⇒ 抛出路径跳过收尾，B/C 腿必须红 ==
+      pass=5 fail=3  fail行=3
+    == NC-B：UnSubscribe 里摘掉 iterable.Release() ⇒ 摘了 listener 却不减计数，A 对照腿与 B/C 全红 ==
+      pass=4 fail=4  fail行=4
+    == NC-C：Subscribe 里摘掉 iterable.Retain() ⇒ 计数根本不涨，A 对照腿必须红（钉对照组有牙） ==
+      pass=2 fail=6  fail行=6
+      pass=8 fail=0  fail行=0
+    NC179: OK
+
+## nc179.build.log　(mtime 2026-12-18 18:56:45)
+
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
     NC85: OK
@@ -116,6 +152,11 @@
     round2 rc=0 exc=0 pass=15242 fail=0 12:40:04
     round3 rc=0 exc=0 pass=15242 fail=0 12:42:50
 
+## g0.15470.log　(mtime 2026-12-18 15:32:40)
+    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
+    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
+    round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -125,7 +166,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-18 15:24:24)
+## g0_build.log　(mtime 2026-12-18 19:01:05)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -138,10 +179,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-18 15:32:40)
-    round1 rc=0 exc=0 pass=15470 fail=0 15:27:08
-    round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
-    round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
+## g0.log　(mtime 2026-12-18 19:09:27)
+    round1 rc=0 exc=0 pass=15495 fail=0 19:03:51
+    round2 rc=0 exc=0 pass=15495 fail=0 19:06:36
+    round3 rc=0 exc=0 pass=15495 fail=0 19:09:27
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -152,8 +193,11 @@
 ## g0_r1.15242.log　(mtime 2026-12-18 12:37:19)
     pass=15242 fail=0
 
-## g0_r1.log　(mtime 2026-12-18 15:27:08)
+## g0_r1.15470.log　(mtime 2026-12-18 15:27:08)
     pass=15470 fail=0
+
+## g0_r1.log　(mtime 2026-12-18 19:03:51)
+    pass=15495 fail=0
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -164,8 +208,11 @@
 ## g0_r2.15242.log　(mtime 2026-12-18 12:40:04)
     pass=15242 fail=0
 
-## g0_r2.log　(mtime 2026-12-18 15:29:54)
+## g0_r2.15470.log　(mtime 2026-12-18 15:29:54)
     pass=15470 fail=0
+
+## g0_r2.log　(mtime 2026-12-18 19:06:36)
+    pass=15495 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
     pass=15198 fail=0
@@ -176,8 +223,11 @@
 ## g0_r3.15242.log　(mtime 2026-12-18 12:42:50)
     pass=15242 fail=0
 
-## g0_r3.log　(mtime 2026-12-18 15:32:40)
+## g0_r3.15470.log　(mtime 2026-12-18 15:32:40)
     pass=15470 fail=0
+
+## g0_r3.log　(mtime 2026-12-18 19:09:27)
+    pass=15495 fail=0
 
 ## face175.x3.log　(mtime 2026-12-18 08:00:28)
     pass=24 fail=0 RESULT: PASS 
@@ -266,6 +316,25 @@
     round2 rc=0 exc=0 pass=15470 fail=0 15:29:54
     round3 rc=0 exc=0 pass=15470 fail=0 15:32:40
 
+## step179-build.log　(mtime 2026-12-18 18:59:46)
+
+## step179.log　(mtime 2026-12-18 19:09:27)
+      178A pass=17 fail=0
+      179A pass=8 fail=0
+      178A pass=17 fail=0
+      179A pass=8 fail=0
+      178A pass=17 fail=0
+      179A pass=8 fail=0
+    VERDICT: GREEN  legs=3 red=0  head=acbf6dd branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15495 fail=0 19:03:51
+    round1 rc=0 exc=0 pass=15495 fail=0 19:03:51
+    round2 rc=0 exc=0 pass=15495 fail=0 19:06:36
+    round2 rc=0 exc=0 pass=15495 fail=0 19:06:36
+    round3 rc=0 exc=0 pass=15495 fail=0 19:09:27
+    round1 rc=0 exc=0 pass=15495 fail=0 19:03:51
+    round2 rc=0 exc=0 pass=15495 fail=0 19:06:36
+    round3 rc=0 exc=0 pass=15495 fail=0 19:09:27
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -303,3 +372,28 @@
 ## chain173perf.log　(mtime 2026-12-18 17:35:39)
     collect rc=0 17:35:39（124=到达总时限，按 partial 判读，不冒充完整）
     PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=2 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
+
+## g10ghost.118.log　(mtime 2026-12-18 19:48:10)
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r1.json
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r2.json
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r3.json
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-brk118-r1.json
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-brk118-r2.json
+        rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-brk118-r3.json
+    fix118：none/ghost/ws 均值 = 859.6 / 890.9 / 971.7 us/行   噪声带 ±2.82%
+    brk118：none/ghost/ws 均值 = 955.6 / 1013.6 / 1146.5 us/行   噪声带 ±16.33%
+      ⇒ NO-TEETH：修前态 ghost 与 none 无差 ⇒ ghost 臂根本没测到东西，整腿作废
+    G10GHOST 结论：本刀恢复的日志单价开销 = +2.44 个百分点（ghost 残差 修前 +6.08% → 修后 +3.64%）
+    G10GHOST rc=2
+    G10GHOST done rc=2 19:48:10　⇒ commit/写文档前再确认一次树无 NC 残留（坑 543）
+
+## mas.log　(mtime 2026-12-18 19:27:38)
+    模块间包边总数 = 636；可保留（顺向）= 625；⇒ 必须切断/换向的最少边数 = 11（1.7%）
+    最优层序： mutsumi-base < mutsumi-contract < mutsumi-log < mutsumi-geo < mutsumi-schema < mutsumi-core < mutsumi-resolve < mutsumi-proto < mutsumi-outbound < mortis-ctl < mutsumi-inbound
+    合计 11 条
+
+## mas_abl.log　(mtime 2026-12-18 19:27:44)
+    基线（8 行改判之前）：跨模块包边 631，最小割 20
+    单行归因（各自独立，从同一基线出发）：
+    八行合并落地（基线边集）：跨模块边 636（+5），最小割 11（-9）
+    ⇒ 单行归因相加 ≠ 合并数：一条边可被两行同时消掉，挪包还会新增跨模块边，账以合并数为准。

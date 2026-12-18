@@ -1,0 +1,75 @@
+# #120 基线重定（Step 3 归属改判之后）—— 2026-12-18 20:07
+
+## 为什么必须重定，又为什么不能"顺手"重定
+
+`judge.py` 的 G1 首判是「`facts.boundary_violations` 相对基线有没有**新增**」。
+而 `boundary_violations` 的定义是 `mod[a] ∉ CTL_SIDE ∧ mod[b] ∈ CTL_SIDE`（`bound.py:34`）——
+**它随 `modules.map` 变，不随代码变**。本批 `modules.map` 改了 10 个包的归属，于是：
+
+- 拿 Step 1 的 `baseline.json`（de040cf，越界 34）比现树 ⇒ 报 2 条"新增越界"，但代码一行没退步（**假红**）；
+- 反过来若不写本件就重定基线 ⇒ 把"越界数下降 4 条"当成进展入账（**假绿**，坑 466/499 同族）。
+
+⇒ 顺序固定为：**先算清"尺子账"，再重定基线**，两份判定日志都留档（坑 528/551）。
+
+## 一、三份读数（同一棵树 / 同一把尺子 两个轴分开取）
+
+| 读数 | 代码树 | map | G1 越界 |
+|---|---|---|---|
+| Step 1 基线 | de040cf | HEAD（改判前） | 34 |
+| 现码树 + 旧 map | acbf6dd + 工作树 | HEAD（`git show HEAD:…/modules.map` 复算） | **34** |
+| 现码树 + 新 map | acbf6dd + 工作树 | 工作树（本批） | **30** |
+
+**关键结论：批 174（provider 关旧）+ 批 175（/logs 摘订阅）这两刀，在 G1 越界判据上减了 0 条。**
+34 → 30 的净 −4 **全部来自 map 改判**。这两刀的性质是"资源泄漏闭合"，本来就不动跨层边，
+所以这不是缺陷而是事实——但台账若写成"越界 34 → 30"而不注明尺子效应，就是给下一次改判开了抹账的口子。
+
+## 二、尺子账（逐条，`bound.py --against` 同口径）
+
+本批改判的 10 个包：`adapter`→outbound、`common.callback`→contract、`common.convert`→mortis-ctl、
+`component.memory`→base、`component.profile[.cachefile]`→core、`component.resource`→core、
+`listener.auth`→core、`ntp[.ntp]`→core。
+
+消失 6 条（**没有一条是代码还债**）：
+
+| 消失的越界边 | 机制 |
+|---|---|
+| `adapter.provider → adapter` | 被引包 `adapter` 由 `mortis-ctl` 划到 `mutsumi-outbound` ⇒ 出了 ctl 侧，不再算越界 |
+| `adapter.provider → component.resource` | 被引包 `component.resource` 由 `mortis-ctl` 划到 `mutsumi-core` ⇒ 同上 |
+| `rules.provider → component.resource` | 同上 |
+| `component.geodata → component.resource` | 同上 |
+| `tunnel.statistic → component.memory` | 被引包 `component.memory` 由 `mortis-ctl` 划到 `mutsumi-base` ⇒ 同上 |
+| `common.convert → common.json` | 引用方 `common.convert` 划进 `mortis-ctl` ⇒ 与 `common.json` 同侧，越界定义不再覆盖"控制面内部"的这条边 |
+
+新增 2 条（**也不是代码退步**，是尺子在另一头变紧）：
+
+| 新增的越界边 | 机制 |
+|---|---|
+| `adapter → common.json` | 引用方 `adapter` 从 `mortis-ctl`（其出边不计）搬到 `mutsumi-outbound`（数据面）⇒ 它指向 ctl 侧 `mutsumi-schema` 的边开始计数 |
+| `adapter → common.structure` | 同上 |
+
+⇒ 改判把 `adapter` 承认为数据面件，代价是它原有的 2 条出边进入台账；收益是 4 个"控制面成员"
+（`adapter`/`resource`/`memory`/`profile`）承认为数据面件后，指向它们的 5 条边不再计数。
+**这两侧都是重划边界，不是消边**。真正消边要等 Step 3 的接缝改造（工单 §二 11 条 / §六 2 条）。
+
+## 三、重定动作与留档
+
+```sh
+runuser -u zen -- /home/zen/cjtmp/gate/run_gate.sh baseline    # 连采 2 次自洽 → out/baseline.json → check
+```
+
+- `facts[b1]`/`facts[b2]` 两次采集 `SELF-CHECK diff keys: none`（head=acbf6dd、142 包、locks=730、viol=30）；
+- 新基线下的 `check g1,g2,g3`：**VERDICT: GREEN**（G1 PASS、G2 PASS、G3 仍 WARN=`OptVal` 未覆盖，属 #70 结转，与本批无关）
+  → 留档 `check.baseline120.log`；
+- 旧基线下的 `check`：**VERDICT: RED（G1 那 2 条假红）** → 留档 `check.vs-step1-baseline.log`，
+  本文第二节就是它的逐条说明；
+- 旧基线本体另存 `baseline.step1-de040cf.json`（Step 1 验收凭据，不覆盖、不改写），
+  `baseline.json` 换成本次的 30 条版。此后各批的 G1 下降都以新基线为起点，且**任何再次改 `modules.map`
+  都必须重走本件**（先算尺子账，再重定，两份日志分别留档）。
+
+## 四、本件顺带修掉的门禁自身缺陷（坑 553）
+
+`run_gate.sh` 的 `check` 分支以前是 `python3 judge.py … | tee log`：管道退出码取自 `tee`，
+于是 **`run_gate.sh check` 恒返回 0**，而 `baseline` 分支里唯一的闸门
+`"$G/run_gate.sh" check g1,g2,g3 || exit 1` 就从来没咬过——RED 也能落基线。
+现改为传 `${PIPESTATUS[0]}` 并额外要求日志里有 `^VERDICT: GREEN` 标记行，二者缺一即 rc=1。
+复验：拿旧基线跑 `check` → `rc=1`（修前是 rc=0）；拿新基线跑 `baseline` → rc=0 且日志 GREEN。

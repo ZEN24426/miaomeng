@@ -40,6 +40,13 @@ public class baseProvider {
     protected var proxiesV: Array<constant.Proxy>
     private let healthCheckV: HealthCheckT
     private var versionV: UInt32
+    // serialV：对象身份戳，供 reload 时区分"换对象"与"同对象重复应用"（接口注释见
+    // constant/provider/interface.cj 的 Provider.Serial）。
+    private let serialV: UInt64 = P.NextProviderSerial()
+
+    public func Serial(): UInt64 {
+        return serialV
+    }
 
     public init(name: String, proxies: Array<constant.Proxy>, healthCheck: HealthCheckT) {
         this.mu = Mutex()
@@ -129,6 +136,10 @@ public class baseProvider {
 
     public func Close(): Unit {
         healthCheckV.close()
+    }
+
+    public func Closed(): Bool {
+        return healthCheckV.closed()
     }
 }
 
@@ -276,6 +287,14 @@ public class ProxySetProvider <: P.ProxyProvider {
         bp.Close()
         fetcher.Close()
     }
+
+    public func Closed(): Bool {
+        return bp.Closed() && fetcher.Closed()
+    }
+
+    public func Serial(): UInt64 {
+        return bp.Serial()
+    }
 }
 
 // payloadToAny：typed payload 列表规范为 yaml canonical 形态 ArrayList<Any>。
@@ -395,6 +414,14 @@ public class InlineProvider <: P.ProxyProvider {
     public func Close(): Unit {
         bp.Close()
     }
+
+    public func Closed(): Bool {
+        return bp.Closed()
+    }
+
+    public func Serial(): UInt64 {
+        return bp.Serial()
+    }
 }
 
 // NewInlineProvider：构造内联提供者（对照 Go；解析失败 throw）。
@@ -488,6 +515,14 @@ public class CompatibleProvider <: P.ProxyProvider {
 
     public func Close(): Unit {
         bp.Close()
+    }
+
+    public func Closed(): Bool {
+        return bp.Closed()
+    }
+
+    public func Serial(): UInt64 {
+        return bp.Serial()
     }
 }
 

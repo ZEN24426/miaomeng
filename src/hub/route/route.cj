@@ -721,38 +721,46 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
     }
     let sub = log.Subscribe()
     let levelValue = log.LogLevelValue(level)
-    while (true) {
-        let evOpt = sub.Take()
-        if (evOpt.isNone()) {
-            break
-        }
-        let logM = evOpt.getOrThrow()
-        if (log.LogLevelValue(logM.LogLevel) < levelValue) {
-            continue
-        }
-        let data = if (!isStructured) {
-            json.Marshal(Log(logM.Type(), logM.Payload))
-        } else {
-            var newLevel = logM.Type()
-            if (newLevel == "warning") {
-                newLevel = "warn"
+    // 收尾必须走 finally：非 WS 分支的 w.WriteString / w.Flush 在连接已断时 throw
+    // WriteError（httpserver.cj:260-269），异常从循环中间逸出就会跳过顺序写在后面的
+    // UnSubscribe——它是 observable.UnSubscribe 在全仓的唯一调用点，跳过一次就永久多一个
+    // listener：之后 process() 每条日志都在 mutex 内对它 Emit，而它的 items 再无人 Take
+    // ⇒ 只增不减。面板开过一次 /logs 并异常断开，#80 的 subs==0 零锁短路就永久失效。
+    try {
+        while (true) {
+            let evOpt = sub.Take()
+            if (evOpt.isNone()) {
+                break
             }
-            json.Marshal(LogStructured(timeOnlyNow(), newLevel, logM.Payload))
+            let logM = evOpt.getOrThrow()
+            if (log.LogLevelValue(logM.LogLevel) < levelValue) {
+                continue
+            }
+            let data = if (!isStructured) {
+                json.Marshal(Log(logM.Type(), logM.Payload))
+            } else {
+                var newLevel = logM.Type()
+                if (newLevel == "warning") {
+                    newLevel = "warn"
+                }
+                json.Marshal(LogStructured(timeOnlyNow(), newLevel, logM.Payload))
+            }
+            let err = if (wsConn.isNone()) {
+                w.WriteString(data)
+                w.Flush()
+                None<Exception>
+            } else {
+                wsWriteServerText(wsConn.getOrThrow(), data.toArray())
+            }
+            if (err.isSome()) {
+                break
+            }
         }
-        let err = if (wsConn.isNone()) {
-            w.WriteString(data)
-            w.Flush()
-            None<Exception>
-        } else {
-            wsWriteServerText(wsConn.getOrThrow(), data.toArray())
+    } finally {
+        log.UnSubscribe(sub)
+        if (wsConn.isSome()) {
+            wsConn.getOrThrow().Close()
         }
-        if (err.isSome()) {
-            break
-        }
-    }
-    log.UnSubscribe(sub)
-    if (wsConn.isSome()) {
-        wsConn.getOrThrow().Close()
     }
 }
 

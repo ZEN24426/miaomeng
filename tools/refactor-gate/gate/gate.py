@@ -13,13 +13,18 @@ import sys
 GATE = os.path.dirname(os.path.abspath(__file__))
 SRC_DEFAULT = "/home/zen/MiaoMeng/miaomeng"
 
+# 包根前缀。为什么必须可参数化（工单 #112①）：下面 RE_IMPORT 的 startswith 与 RE_FQN 都吃这个前缀，
+# Step 4 改名后若仍写死 "mihomo"，包边图与 FQN 反射站点会**静默归零**——G1/边/越界类字段是"归零即绿"，
+# 门禁会假装一切正常（坑 466/489 同族）。用法：改名那一刀起，`--prefix mutsumi`（或 mortis）。
+PREFIX = "mihomo"
+
 CTL_SIDE = {"mortis-ctl", "mutsumi-schema"}
 
 RE_PKG = re.compile(r"^\s*package\s+([A-Za-z_][\w.]*)\s*$")
 RE_IMPORT = re.compile(r"^\s*import\s+((?:[\w_]+\.)*[\w_]+)(?:\{[^}]*\})?")
 RE_LOCK = re.compile(r"\.lock\s*\(")
 RE_MUTEX = re.compile(r"\b(?:Mutex|RwLock|SpinLock)\s*\(")
-RE_FQN = re.compile(r'"(mihomo\.[\w.<>, ]+?)"')
+RE_FQN = re.compile(r'"(mihomo\.[\w.<>, ]+?)"')   # 由 main() 按 --prefix 重编译
 RE_ENUM = re.compile(r"^\s*(?:public|private)?\s*enum\s+(\w+)\s*\{", re.M)
 RE_MEMBER = re.compile(r"^\s*([A-Z][\w]*)\s*(?:\([^)]*\))?\s*(\||$)")
 
@@ -51,7 +56,11 @@ def read(path):
 
 
 def main():
+    global PREFIX, RE_FQN
     root = sys.argv[sys.argv.index("--root") + 1] if "--root" in sys.argv else SRC_DEFAULT
+    if "--prefix" in sys.argv:
+        PREFIX = sys.argv[sys.argv.index("--prefix") + 1]
+        RE_FQN = re.compile('"(' + re.escape(PREFIX) + r'\.[\w.<>, ]+?)"')
     mp = load_map(os.path.join(GATE, "modules.map"))
     pkgs = {}          # pkg -> [files]
     files = []
@@ -102,7 +111,7 @@ def main():
             m = RE_IMPORT.match(line)
             if m:
                 t = m.group(1)
-                if t.startswith("mihomo"):
+                if t == PREFIX or t.startswith(PREFIX + "."):
                     dep = resolve_import(t)
                     if dep and dep != pkg:
                         edges[(pkg, dep)] = edges.get((pkg, dep), 0) + 1
@@ -301,11 +310,24 @@ def main():
     else:
         fqn_cov = {"_error": f"verify src not found: {verify_src}"}
 
+    # 下界断言（工单 #112①）：改名后若忘了传 --prefix，包数/包边会**归零**，而 judge 里
+    # 「pkg_edges 不得增加」「boundary_violations 必须为空」这类判据一遇到 0 就自动通过 ⇒ 假绿。
+    # 宁可在这里响亮地死掉，也不让 0 进 facts。
+    if not files:
+        sys.exit(f"FATAL {root} 下没扫到任何 .cj ⇒ 路径/分支不对，不许出 facts")
+    if len(known) == 0 or len(edges) == 0:
+        sys.exit(f"FATAL packages={len(known)} pkg_edges={len(edges)}（源文件 {len(files)} 个）"
+                 f"：前缀 {PREFIX!r} 下采不到包边 ⇒ 多半是改名没带 --prefix（#112①）")
+
     out = {
         "head": head, "branch": branch, "dirty": dirty,
         "files": len(files), "lines": total_lines, "packages": len(known),
         "unmapped_packages": sorted(p for p in known if module_of(p) == "UNMAPPED"),
         "pkg_edges": len(edges),
+        # Step 3 割求解器（mas.py / mas_abl.py / recut3.py）的唯一输入。此前这两键靠一次性 heredoc
+        # 补进 facts.full.json，换个人按工单重跑会直接 KeyError ⇒ 归位到采集层（坑 544）。
+        "pkg_edge_list": [[a, b, c] for (a, b), c in sorted(edges.items())],
+        "pkg_module": {p: module_of(p) for p in sorted(known)},
         "module_edges": {f"{a}->{b}": v for (a, b), v in sorted(mod_edges.items())},
         "boundary_violations": sorted(violations),
         "lock_total": lock_total,

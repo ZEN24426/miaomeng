@@ -106,6 +106,13 @@ public func FatalLine(msg: String): Unit {
     Console.stdOut.flush()
 }
 
+// SubscriberCount：当前控制器日志订阅者数量（与 #80 零锁短路判的 subs 同一个数）。
+// 探针为 t_logs179 面而设（机制同 #114 的 Closed()）：没有它，"断连必须摘订阅"就只能 sleep+翻日志，
+// 反向对照 NC 永远红不了。
+public func SubscriberCount(): Int64 {
+    return logSource.SubscriberCount()
+}
+
 public func Subscribe(): observable.Subscription<Event> {
     return logSource.Subscribe()
 }

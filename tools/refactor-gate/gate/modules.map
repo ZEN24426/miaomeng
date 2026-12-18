@@ -3,27 +3,29 @@
 # 左侧=模块名，右侧=mihomo 包前缀。同一模块可多行。
 mortis-ctl	mihomo.hub
 mortis-ctl	mihomo.config
-mortis-ctl	mihomo.adapter
-mortis-ctl	mihomo.component.resource
-mortis-ctl	mihomo.component.profile
+mutsumi-outbound	mihomo.adapter
+mutsumi-core	mihomo.component.resource
+mutsumi-core	mihomo.component.profile
 mortis-ctl	mihomo.component.updater
-mortis-ctl	mihomo.component.memory
+mutsumi-base	mihomo.component.memory
 mortis-ctl	mihomo.listener.config
+mortis-ctl	mihomo.common.convert
 mutsumi-schema	mihomo.common.json
 mutsumi-schema	mihomo.common.structure
 mutsumi-schema	mihomo.common.yaml
 mutsumi-log	mihomo.log
 mutsumi-contract	mihomo.constant
 mutsumi-contract	mihomo.context
+mutsumi-contract	mihomo.common.callback
 mutsumi-proto	mihomo.transport
 mutsumi-outbound	mihomo.adapter.outbound
 mutsumi-outbound	mihomo.adapter.outboundgroup
 mutsumi-outbound	mihomo.adapter.provider
 mutsumi-inbound	mihomo.listener
+mutsumi-core	mihomo.listener.auth
 mutsumi-inbound	mihomo.adapter.inbound
 mutsumi-resolve	mihomo.dns
 mutsumi-resolve	mihomo.common.dnsmsg
-mutsumi-resolve	mihomo.ntp
 mutsumi-resolve	mihomo.component.resolver
 mutsumi-resolve	mihomo.component.fakeip
 mutsumi-geo	mihomo.component.trie
@@ -37,6 +39,9 @@ mutsumi-core	mihomo.rules
 mutsumi-core	mihomo.component.dialer
 mutsumi-core	mihomo.component.proxydialer
 mutsumi-core	mihomo.component.tls
+# ntp 不能落 base：ntp.ntp 自己 import log 与 constant，放最底层必生两条逆向边（割 11→13）；
+# 它的消费者正是 component.tls（时钟源）与 hub.executor，归 core 后两条逆向都转顺。
+mutsumi-core	mihomo.ntp
 mutsumi-core	mihomo.component.quic
 mutsumi-core	mihomo.component.sniffer
 mutsumi-core	mihomo.component.tun

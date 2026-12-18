@@ -1,0 +1,127 @@
+{
+ "baseline_cut": 11,
+ "pkg_graph_is_dag": true,
+ "rows": [
+  {
+   "pkg_from": "mihomo.config",
+   "pkg_to": "mihomo.listener.inbound",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.hub.executor",
+   "pkg_to": "mihomo.adapter.inbound",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.hub.executor",
+   "pkg_to": "mihomo.listener",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.hub.executor",
+   "pkg_to": "mihomo.listener.inner",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.hub.route",
+   "pkg_to": "mihomo.adapter.inbound",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 2,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.hub.route",
+   "pkg_to": "mihomo.listener",
+   "mod_from": "mortis-ctl",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.component.dialer",
+   "pkg_to": "mihomo.component.resolver",
+   "mod_from": "mutsumi-core",
+   "mod_to": "mutsumi-resolve",
+   "import_lines": 2,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.tunnel",
+   "pkg_to": "mihomo.component.resolver",
+   "mod_from": "mutsumi-core",
+   "mod_to": "mutsumi-resolve",
+   "import_lines": 2,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.transport.smux",
+   "pkg_to": "mihomo.adapter.inbound",
+   "mod_from": "mutsumi-proto",
+   "mod_to": "mutsumi-inbound",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.component.geodata",
+   "pkg_to": "mihomo.component.resource",
+   "mod_from": "mutsumi-geo",
+   "mod_to": "mutsumi-core",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  },
+  {
+   "pkg_from": "mihomo.constant",
+   "pkg_to": "mihomo.component.dialer",
+   "mod_from": "mutsumi-contract",
+   "mod_to": "mutsumi-core",
+   "import_lines": 1,
+   "cut_if_removed": 10,
+   "gain": -1,
+   "load_bearing": false,
+   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
+  }
+ ]
+}

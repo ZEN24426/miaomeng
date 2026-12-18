@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -157,10 +158,18 @@ def arm(level, sub, args, W):
     idle_cores = (ticks(core.pid) - c0) / HZ / max(1e-6, time.perf_counter() - t0)
     rss_idle = rss_mb(core.pid)
     ws = None
-    if sub == "ws":
+    if sub in ("ws", "ghost"):
         ws, hs = open_ws_logs()
         if not hs:
             print(f"[{level}/{sub}] WARN WS 握手未 101，这一臂口径不成立")
+    if sub == "ghost" and ws is not None:
+        # 硬关闭：SO_LINGER(1,0) ⇒ 发 RST 而非 FIN，贴近面板掉线；随后必须把写失败"叫醒"，
+        # 因为服务端只有在下一次向该连接写的时候才知道对端已死（见模块 docstring）。
+        ws.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        ws.close()
+        ws = None
+        burst(args.ghost_probe, args.workers)
+        time.sleep(args.ghost_settle)
     lines0 = sum(1 for _ in open(logf, "rb"))
     fd0 = fds(core.pid)
     c1, t1 = ticks(core.pid), time.perf_counter()
@@ -170,6 +179,8 @@ def arm(level, sub, args, W):
     lines = sum(1 for _ in open(logf, "rb")) - lines0
     rec = {
         "level": level, "sub": sub, "k": args.k, "done": done, "wall_s": wall,
+        "ghost_probe": args.ghost_probe if sub == "ghost" else 0,
+        "ghost_settle": args.ghost_settle if sub == "ghost" else 0.0,
         "idle_cores": round(idle_cores, 4), "idle_seconds": args.idle,
         "burst_cores": round((c2 - c1) / HZ, 3), "burst_wall_s": round(t2 - t1, 2),
         "burst_load_cores": round((c2 - c1) / HZ / max(1e-6, t2 - t1), 3),
@@ -194,6 +205,13 @@ def main():
     a.add_argument("--k", type=int, default=2000)
     a.add_argument("--workers", type=int, default=24)
     a.add_argument("--arms", default="none,ws")
+    # 默认值刻意不动：173ab 那条腿的口径已按 none,ws 实弹验证过，改默认等于把旧腿改成没测过的样子。
+    a.add_argument("--ghost-probe", type=int, default=300,
+                   help="ghost 臂：硬断开后用来叫醒服务端的探针请求数（必须 > 0，否则 WriteError 不发生）")
+    a.add_argument("--ghost-settle", type=float, default=4.0,
+                   help="ghost 臂：探针之后的静置秒数（等 UnSubscribe/Release 落地再计量）")
+    a.add_argument("--levels", default="info,debug",
+                   help="#118 只跑 debug（短路成本与级别无关，砍一半时长）；默认仍保持 info,debug")
     a.add_argument("--idle-cores-red", type=float, default=0.05, help="NC/红线：空载核数上限")
     a.add_argument("--lines-min", type=int, default=0, help="NC/红线：每臂至少要产生这么多行日志")
     args = a.parse_args()
@@ -202,7 +220,7 @@ def main():
     os.makedirs(os.path.join(W, "home"), exist_ok=True)
 
     recs = []
-    for level in ("info", "debug"):
+    for level in [x.strip() for x in args.levels.split(",") if x.strip()]:
         for sub in args.arms.split(","):
             r = arm(level, sub.strip(), args, W)
             if r:
@@ -232,6 +250,17 @@ def main():
         if d["rss_after_mb"] - d["rss_idle_mb"] > 2 * max(1, i["rss_after_mb"] - i["rss_idle_mb"]) + 20:
             warns.append(f"订阅者不消费时 RSS 多涨 {d['rss_after_mb'] - d['rss_idle_mb']}MB"
                          f"（无订阅 {i['rss_after_mb'] - i['rss_idle_mb']}MB）⇒ 事件队列无界堆积")
+    if ("debug", "ghost") in by and ("debug", "none") in by:
+        g, i = by[("debug", "ghost")], by[("debug", "none")]
+        gg = g["rss_after_mb"] - g["rss_idle_mb"]
+        ii = i["rss_after_mb"] - i["rss_idle_mb"]
+        if i["burst_cores"] > 0 and i["log_lines"] > 0 and g["log_lines"] > 0:
+            g["ghost_us_ratio_vs_none"] = round(
+                (g["burst_cores"] / g["log_lines"]) /
+                max(1e-9, i["burst_cores"] / i["log_lines"]), 3)
+        if gg > 2 * max(1, ii) + 20:
+            reds.append(f"ghost/debug 断连后 RSS 仍涨 {gg}MB（无订阅 {ii}MB）"
+                        f"⇒ 订阅没摘，事件队列无界堆积（#117① 回归）")
     verdict = "RED" if reds else "GREEN"
     json.dump({"tag": args.tag, "arms": [f"{k[0]}/{k[1]}" for k in by], "recs": recs,
                "reds": reds, "warns": warns, "verdict": verdict},

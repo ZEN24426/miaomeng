@@ -43,6 +43,12 @@ public class Iterable<T> {
         mon.unlock()
     }
 
+    // 只读探针：当前"有人在听"的计数。原子读、不取 mon 锁 ⇒ 探针本身不会新增持锁站点。
+    // 语义是"已订阅且未摘除"，不是"已收到事件"；与 Add 的零锁短路判的是同一个数。
+    public func Retained(): Int64 {
+        return subs.load()
+    }
+
     public func Close(): Unit {
         mon.lock()
         closed = true
@@ -187,6 +193,12 @@ public class Observable<T> {
             sub.Close()
         }
         mutex.unlock()
+    }
+
+    // SubscriberCount：live 订阅者数（经由 iterable 的原子计数，见 Iterable.Retained）。
+    // 为 verify 面 t_logs179 而设——/logs 断连回收的判据必须是这个数回落，而不是"纤程变少"。
+    public func SubscriberCount(): Int64 {
+        return iterable.Retained()
     }
 
     public func Subscribe(): Subscription<T> {

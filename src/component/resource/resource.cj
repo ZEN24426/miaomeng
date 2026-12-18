@@ -289,6 +289,12 @@ public class Fetcher<V> {
         ctxCancel()
     }
 
+    // Closed：只读探针，供 Provider.Closed() 转发（任务 #114）。语义同 HealthCheck.closed——
+    // true 表示 pullLoop 已被请求终止（它在下一轮 ctx.Done() 检查时退出），不等于"纤程已回收"。
+    public func Closed(): Bool {
+        return ctx.Done()
+    }
+
     // loadBuf 解析并按需回写（互斥）；None 表示 hash 未变（same）；失败抛异常。
     private func loadBuf(buf: Array<Byte>, hash: HashType, updateFile: Bool): Option<V> {
         loadBufMutex.lock()

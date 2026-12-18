@@ -1,37 +1,4136 @@
 {
-  "head": "de040cf",
+  "head": "acbf6dd",
   "branch": "mutsumi",
-  "dirty": false,
+  "dirty": true,
   "files": 475,
-  "lines": 127353,
+  "lines": 127657,
   "packages": 142,
   "unmapped_packages": [],
-  "pkg_edges": 792,
+  "pkg_edges": 793,
+  "pkg_edge_list": [
+    [
+      "mihomo.adapter",
+      "mihomo.adapter.outbound",
+      2
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.json",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.queue",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.url",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.common.xsync",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.adapter",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.common.net",
+      8
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.common.netip",
+      4
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.constant",
+      8
+    ],
+    [
+      "mihomo.adapter.inbound",
+      "mihomo.transport.socks5",
+      4
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.base64",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.buf",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.context",
+      21
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.json",
+      23
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.net",
+      20
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.netip",
+      10
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.pool",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.dialer",
+      15
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.http2",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.loopback",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.proxydialer",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.resolver",
+      6
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.component.tls",
+      7
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.constant",
+      21
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.log",
+      3
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.anytls",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.gost",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.gun",
+      3
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.hysteria2",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.shadowsocks",
+      3
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.shadowsocksr",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.shadowtls",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.simpleobfs",
+      2
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.smux",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.snell",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.ssh",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.trojan",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.trusttunnel",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.tuic",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.uot",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.v2rayplugin",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.vless",
+      1
+    ],
+    [
+      "mihomo.adapter.outbound",
+      "mihomo.transport.vmess",
+      3
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.adapter.outbound",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.adapter.provider",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.callback",
+      3
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.context",
+      6
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.json",
+      8
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.lru",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.singledo",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.common.utils",
+      6
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.constant",
+      7
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.constant.provider",
+      7
+    ],
+    [
+      "mihomo.adapter.outboundgroup",
+      "mihomo.log",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.adapter",
+      1
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common",
+      1
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common.json",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common.singledo",
+      1
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common.structure",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.component.resource",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.constant.provider",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.log",
+      2
+    ],
+    [
+      "mihomo.adapter.provider",
+      "mihomo.tunnel.statistic",
+      1
+    ],
+    [
+      "mihomo.common.arc",
+      "mihomo.common.list",
+      1
+    ],
+    [
+      "mihomo.common.buf",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.common.callback",
+      "mihomo.common.buf",
+      1
+    ],
+    [
+      "mihomo.common.callback",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.common.callback",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.common.callback",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.common.contextutils",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.common.convert",
+      "mihomo.common.base64",
+      8
+    ],
+    [
+      "mihomo.common.convert",
+      "mihomo.common.json",
+      2
+    ],
+    [
+      "mihomo.common.convert",
+      "mihomo.common.url",
+      2
+    ],
+    [
+      "mihomo.common.convert",
+      "mihomo.common.utils",
+      6
+    ],
+    [
+      "mihomo.common.convert",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.common.crypto",
+      "mihomo.common.md5",
+      2
+    ],
+    [
+      "mihomo.common.crypto",
+      "mihomo.common.sha1",
+      2
+    ],
+    [
+      "mihomo.common.dnsmsg",
+      "mihomo.common.base64",
+      2
+    ],
+    [
+      "mihomo.common.dnsmsg",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.common.dnsmsg",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.common.lru",
+      "mihomo.common.list",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.buf",
+      7
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.contextutils",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.once",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.pool",
+      2
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.sha1",
+      1
+    ],
+    [
+      "mihomo.common.net",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.orderedmap",
+      "mihomo.common.list",
+      1
+    ],
+    [
+      "mihomo.common.picker",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.common.picker",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.singledo",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.singleflight",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.sockopt",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.common.structure",
+      "mihomo.common.json",
+      1
+    ],
+    [
+      "mihomo.common.structure",
+      "mihomo.common.orderedmap",
+      1
+    ],
+    [
+      "mihomo.common.structure",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.structure",
+      "mihomo.common.yaml",
+      1
+    ],
+    [
+      "mihomo.common.url",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.common.utils",
+      "mihomo.common.md5",
+      3
+    ],
+    [
+      "mihomo.common.utils",
+      "mihomo.common.orderedmap",
+      1
+    ],
+    [
+      "mihomo.common.utils",
+      "mihomo.common.sha1",
+      1
+    ],
+    [
+      "mihomo.common.yaml",
+      "mihomo.common.json",
+      1
+    ],
+    [
+      "mihomo.common.yaml",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.cidr",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.cidr",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.cidr",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.cidr",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.dhcp",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.dhcp",
+      "mihomo.component.iface",
+      1
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.component.iface",
+      1
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.component.mptcp",
+      1
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.component.resolver",
+      2
+    ],
+    [
+      "mihomo.component.dialer",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.component.fakeip",
+      "mihomo.common.lru",
+      1
+    ],
+    [
+      "mihomo.component.fakeip",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.component.fakeip",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.common.once",
+      1
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.common.singleflight",
+      1
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.common.utils",
+      4
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.component.geodata.router",
+      5
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.component.mmdb",
+      1
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.component.resource",
+      1
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.constant",
+      5
+    ],
+    [
+      "mihomo.component.geodata",
+      "mihomo.log",
+      3
+    ],
+    [
+      "mihomo.component.geodata.router",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.geodata.router",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.geodata.router",
+      "mihomo.component.cidr",
+      1
+    ],
+    [
+      "mihomo.component.geodata.router",
+      "mihomo.component.geodata.strmatcher",
+      1
+    ],
+    [
+      "mihomo.component.geodata.router",
+      "mihomo.component.trie",
+      1
+    ],
+    [
+      "mihomo.component.geodata.strmatcher",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.http2",
+      "mihomo.common.hpack",
+      3
+    ],
+    [
+      "mihomo.component.http2",
+      "mihomo.common.io",
+      4
+    ],
+    [
+      "mihomo.component.http2",
+      "mihomo.common.net",
+      4
+    ],
+    [
+      "mihomo.component.iface",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.iface",
+      "mihomo.common.singledo",
+      1
+    ],
+    [
+      "mihomo.component.loopback",
+      "mihomo.common.callback",
+      1
+    ],
+    [
+      "mihomo.component.loopback",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.loopback",
+      "mihomo.common.xsync",
+      1
+    ],
+    [
+      "mihomo.component.loopback",
+      "mihomo.component.iface",
+      1
+    ],
+    [
+      "mihomo.component.loopback",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.mmdb",
+      "mihomo.common.once",
+      1
+    ],
+    [
+      "mihomo.component.mmdb",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.mmdb",
+      "mihomo.log",
+      2
+    ],
+    [
+      "mihomo.component.nat",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.component.nat",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.component.nat",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.nat",
+      "mihomo.common.xsync",
+      1
+    ],
+    [
+      "mihomo.component.nat",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.component.process",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.process",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.component.process",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.profile.cachefile",
+      "mihomo.common.once",
+      1
+    ],
+    [
+      "mihomo.component.profile.cachefile",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.common.context",
+      3
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.component.slowdown",
+      1
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.component.proxydialer",
+      "mihomo.tunnel.statistic",
+      1
+    ],
+    [
+      "mihomo.component.quic",
+      "mihomo.common.crypto",
+      7
+    ],
+    [
+      "mihomo.component.quic",
+      "mihomo.common.hpack",
+      1
+    ],
+    [
+      "mihomo.component.ratelimit",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.context",
+      4
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.dnsmsg",
+      4
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.netip",
+      5
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.pool",
+      1
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.component.resolver.hosts",
+      1
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.component.trie",
+      2
+    ],
+    [
+      "mihomo.component.resolver",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.component.resolver.hosts",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.common.url",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.component.profile.cachefile",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.component.proxydialer",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.component.slowdown",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.constant.provider",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.component.resource",
+      "mihomo.tunnel",
+      1
+    ],
+    [
+      "mihomo.component.slowdown",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.lru",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.common.utils",
+      5
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.constant",
+      6
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.constant.sniffer",
+      5
+    ],
+    [
+      "mihomo.component.sniffer",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.buf",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.crypto",
+      9
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.component.ratelimit",
+      1
+    ],
+    [
+      "mihomo.component.tls",
+      "mihomo.ntp",
+      1
+    ],
+    [
+      "mihomo.component.trie",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.component.trie",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.component.trie",
+      "mihomo.common.utils",
+      3
+    ],
+    [
+      "mihomo.component.tun",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.component.tun",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.component.tun",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.component.tun",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.component.updater",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.adapter",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.adapter.outbound",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.adapter.outboundgroup",
+      2
+    ],
+    [
+      "mihomo.config",
+      "mihomo.adapter.provider",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.json",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.orderedmap",
+      2
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.url",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.utils",
+      3
+    ],
+    [
+      "mihomo.config",
+      "mihomo.common.yaml",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.cidr",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.fakeip",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.geodata",
+      2
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.process",
+      3
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.resolver",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.sniffer",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.component.trie",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.constant",
+      5
+    ],
+    [
+      "mihomo.config",
+      "mihomo.constant.provider",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.constant.sniffer",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.dns",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.listener.config",
+      2
+    ],
+    [
+      "mihomo.config",
+      "mihomo.listener.inbound",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.log",
+      4
+    ],
+    [
+      "mihomo.config",
+      "mihomo.rules",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.rules.common",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.rules.provider",
+      1
+    ],
+    [
+      "mihomo.config",
+      "mihomo.rules.wrapper",
+      1
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.common.netip",
+      3
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.common.utils",
+      6
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.constant",
+      "mihomo.constant.features",
+      1
+    ],
+    [
+      "mihomo.constant.provider",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.constant.provider",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.constant.provider",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.constant.sniffer",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.context",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.context",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.context",
+      "mihomo.common.utils",
+      3
+    ],
+    [
+      "mihomo.context",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.arc",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.context",
+      13
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.dnsmsg",
+      15
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.lru",
+      3
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.net",
+      6
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.netip",
+      8
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.picker",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.singleflight",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.sockopt",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.common.url",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.dhcp",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.ech.echparser",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.fakeip",
+      2
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.iface",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.quic",
+      1
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.resolver",
+      10
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.tls",
+      2
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.component.trie",
+      2
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.constant",
+      8
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.context",
+      2
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.log",
+      6
+    ],
+    [
+      "mihomo.dns",
+      "mihomo.tunnel",
+      3
+    ],
+    [
+      "mihomo.hub",
+      "mihomo.config",
+      1
+    ],
+    [
+      "mihomo.hub",
+      "mihomo.hub.executor",
+      1
+    ],
+    [
+      "mihomo.hub",
+      "mihomo.hub.route",
+      1
+    ],
+    [
+      "mihomo.hub",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.common.convert",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.common.signal",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.component.geodata",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.component.updater",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.config",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.hub",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.hub.executor",
+      1
+    ],
+    [
+      "mihomo.hub.entry",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.adapter",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.adapter.outboundgroup",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.ca",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.geodata",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.http",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.iface",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.keepalive",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.profile",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.profile.cachefile",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.resolver",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.resource",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.sniffer",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.trie",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.component.updater",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.config",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.constant.provider",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.dns",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.listener",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.listener.auth",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.listener.inner",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.ntp.ntp",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.rules.provider",
+      1
+    ],
+    [
+      "mihomo.hub.executor",
+      "mihomo.tunnel",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.adapter",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.adapter.outboundgroup",
+      2
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.adapter.provider",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.context",
+      4
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.dnsmsg",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.json",
+      10
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.net",
+      4
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.url",
+      2
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.component.process",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.component.profile.cachefile",
+      3
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.component.resolver",
+      3
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.config",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.constant",
+      8
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.constant.provider",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.hub.executor",
+      2
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.listener",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.log",
+      7
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.rules.provider",
+      1
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.tunnel",
+      6
+    ],
+    [
+      "mihomo.hub.route",
+      "mihomo.tunnel.statistic",
+      2
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.component.resolver",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.component.tun",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.dns",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.config",
+      2
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.http",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.mixed",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.redir",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.shadowsocks",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.socks",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.tuic",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.listener.tunnel",
+      1
+    ],
+    [
+      "mihomo.listener",
+      "mihomo.log",
+      2
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.transport.anytls",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.anytls",
+      "mihomo.transport.uot",
+      1
+    ],
+    [
+      "mihomo.listener.auth",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.common.json",
+      8
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.component.ratelimit",
+      1
+    ],
+    [
+      "mihomo.listener.config",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.common.io",
+      2
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.component.auth",
+      2
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.listener.auth",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.http",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.component.quic",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.hysteria2",
+      "mihomo.transport.hysteria2",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.common.json",
+      17
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.component.ratelimit",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.constant",
+      16
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.anytls",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.auth",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.config",
+      13
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.http",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.hysteria2",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.mixed",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.redir",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.shadowsocks",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.snell",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.socks",
+      2
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.trojan",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.trusttunnel",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.tuic",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.tunnel",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.vless",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.listener.vmess",
+      1
+    ],
+    [
+      "mihomo.listener.inbound",
+      "mihomo.log",
+      14
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.common.pool",
+      1
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.inner",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.listener.auth",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.listener.http",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.listener.socks",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.transport.socks4",
+      1
+    ],
+    [
+      "mihomo.listener.mixed",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.component.ratelimit",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.listener.inner",
+      1
+    ],
+    [
+      "mihomo.listener.reality",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.redir",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.listener.redir",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.listener.redir",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.listener.redir",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.listener.redir",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.transport.shadowsocks",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.transport.simpleobfs",
+      1
+    ],
+    [
+      "mihomo.listener.shadowsocks",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.listener.inner",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.shadowtls",
+      "mihomo.transport.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.transport.simpleobfs",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.transport.snell",
+      1
+    ],
+    [
+      "mihomo.listener.snell",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.listener.auth",
+      2
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.listener.config",
+      3
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.transport.socks4",
+      1
+    ],
+    [
+      "mihomo.listener.socks",
+      "mihomo.transport.socks5",
+      3
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.component.resolver",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.transport.gun",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.transport.shadowsocks",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.transport.smux",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.trojan",
+      "mihomo.transport.trojan",
+      2
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.trusttunnel",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.component.quic",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.tuic",
+      "mihomo.transport.tuic",
+      1
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.common.context",
+      2
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.common.pool",
+      2
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.listener.tunnel",
+      "mihomo.transport.socks5",
+      2
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.constant",
+      2
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.transport.gun",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.transport.smux",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.listener.vless",
+      "mihomo.transport.vless",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.adapter.inbound",
+      2
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.common.crypto",
+      2
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.listener.config",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.listener.reality",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.listener.shadowtls",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.transport.gun",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.transport.smux",
+      1
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.transport.socks5",
+      2
+    ],
+    [
+      "mihomo.listener.vmess",
+      "mihomo.transport.vmess",
+      2
+    ],
+    [
+      "mihomo.log",
+      "mihomo.common.observable",
+      1
+    ],
+    [
+      "mihomo.log",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.ntp.ntp",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.ntp.ntp",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.ntp.ntp",
+      "mihomo.ntp",
+      1
+    ],
+    [
+      "mihomo.rules",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.rules",
+      "mihomo.rules.common",
+      1
+    ],
+    [
+      "mihomo.rules",
+      "mihomo.rules.logic",
+      1
+    ],
+    [
+      "mihomo.rules",
+      "mihomo.rules.provider",
+      1
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.common.utils",
+      6
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.component.geodata",
+      3
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.component.geodata.router",
+      2
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.component.mmdb",
+      2
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.component.wildcard",
+      2
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.constant",
+      8
+    ],
+    [
+      "mihomo.rules.common",
+      "mihomo.log",
+      4
+    ],
+    [
+      "mihomo.rules.logic",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.rules.logic",
+      "mihomo.rules.common",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.io",
+      2
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.json",
+      2
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.structure",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.common.yaml",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.component.cidr",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.component.resource",
+      2
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.component.trie",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.constant",
+      4
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.constant.provider",
+      4
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.rules.provider",
+      "mihomo.rules.common",
+      3
+    ],
+    [
+      "mihomo.rules.wrapper",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.transport.anytls",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.transport.anytls",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.anytls",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.anytls",
+      "mihomo.common.md5",
+      1
+    ],
+    [
+      "mihomo.transport.anytls",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.common.once",
+      1
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.transport.smux",
+      1
+    ],
+    [
+      "mihomo.transport.gost",
+      "mihomo.transport.vmess",
+      1
+    ],
+    [
+      "mihomo.transport.gun",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.transport.gun",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.gun",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.gun",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.transport.gun",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.transport.hysteria2",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.hysteria2",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.hysteria2",
+      "mihomo.component.quic",
+      3
+    ],
+    [
+      "mihomo.transport.shadowsocks",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.shadowsocks",
+      "mihomo.common.crypto",
+      19
+    ],
+    [
+      "mihomo.transport.shadowsocks",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.transport.shadowsocks",
+      "mihomo.common.md5",
+      2
+    ],
+    [
+      "mihomo.transport.shadowsocks",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.crypto",
+      5
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.md5",
+      1
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.common.sha1",
+      2
+    ],
+    [
+      "mihomo.transport.shadowsocksr",
+      "mihomo.transport.shadowsocks",
+      2
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.crypto",
+      2
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.sha1",
+      2
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.transport.shadowtls",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.transport.simpleobfs",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.simpleobfs",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.simpleobfs",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.simpleobfs",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.adapter.inbound",
+      1
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.common.io",
+      5
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.component.http2",
+      2
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.transport.smux",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.common.crypto",
+      4
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.transport.shadowsocks",
+      1
+    ],
+    [
+      "mihomo.transport.snell",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.transport.socks4",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.socks4",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.socks4",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.socks4",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.component.auth",
+      1
+    ],
+    [
+      "mihomo.transport.ssh",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.ssh",
+      "mihomo.common.crypto",
+      2
+    ],
+    [
+      "mihomo.transport.ssh",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.ssh",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.transport.trojan",
+      "mihomo.transport.socks5",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.component.http2",
+      1
+    ],
+    [
+      "mihomo.transport.trusttunnel",
+      "mihomo.component.tls",
+      1
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.component.quic",
+      2
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.component.resolver",
+      1
+    ],
+    [
+      "mihomo.transport.tuic",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.transport.uot",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.uot",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.transport.v2rayplugin",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.v2rayplugin",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.v2rayplugin",
+      "mihomo.common.io",
+      1
+    ],
+    [
+      "mihomo.transport.v2rayplugin",
+      "mihomo.common.net",
+      2
+    ],
+    [
+      "mihomo.transport.v2rayplugin",
+      "mihomo.common.netip",
+      1
+    ],
+    [
+      "mihomo.transport.vless",
+      "mihomo.common.crypto",
+      1
+    ],
+    [
+      "mihomo.transport.vless",
+      "mihomo.common.io",
+      3
+    ],
+    [
+      "mihomo.transport.vless",
+      "mihomo.common.net",
+      5
+    ],
+    [
+      "mihomo.transport.vless",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.transport.vless",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.base64",
+      1
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.crypto",
+      7
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.io",
+      4
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.md5",
+      2
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.net",
+      4
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.url",
+      1
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.common.utils",
+      4
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.log",
+      1
+    ],
+    [
+      "mihomo.transport.vmess",
+      "mihomo.transport.v2rayplugin",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.common.context",
+      3
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.common.net",
+      3
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.common.netip",
+      2
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.common.utils",
+      2
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.dialer",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.loopback",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.nat",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.process",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.proxydialer",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.resolver",
+      2
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.slowdown",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.component.sniffer",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.constant",
+      3
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.constant.features",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.constant.provider",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.context",
+      1
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.log",
+      2
+    ],
+    [
+      "mihomo.tunnel",
+      "mihomo.tunnel.statistic",
+      2
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.atomic",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.buf",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.context",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.net",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.utils",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.common.xsync",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.component.memory",
+      1
+    ],
+    [
+      "mihomo.tunnel.statistic",
+      "mihomo.constant",
+      1
+    ]
+  ],
+  "pkg_module": {
+    "mihomo": "mutsumi-core",
+    "mihomo.adapter": "mutsumi-outbound",
+    "mihomo.adapter.inbound": "mutsumi-inbound",
+    "mihomo.adapter.outbound": "mutsumi-outbound",
+    "mihomo.adapter.outboundgroup": "mutsumi-outbound",
+    "mihomo.adapter.provider": "mutsumi-outbound",
+    "mihomo.common": "mutsumi-base",
+    "mihomo.common.arc": "mutsumi-base",
+    "mihomo.common.atomic": "mutsumi-base",
+    "mihomo.common.base64": "mutsumi-base",
+    "mihomo.common.buf": "mutsumi-base",
+    "mihomo.common.callback": "mutsumi-contract",
+    "mihomo.common.context": "mutsumi-base",
+    "mihomo.common.contextutils": "mutsumi-base",
+    "mihomo.common.convert": "mortis-ctl",
+    "mihomo.common.crypto": "mutsumi-base",
+    "mihomo.common.deque": "mutsumi-base",
+    "mihomo.common.dnsmsg": "mutsumi-resolve",
+    "mihomo.common.hpack": "mutsumi-base",
+    "mihomo.common.io": "mutsumi-base",
+    "mihomo.common.json": "mutsumi-schema",
+    "mihomo.common.list": "mutsumi-base",
+    "mihomo.common.lru": "mutsumi-base",
+    "mihomo.common.md5": "mutsumi-base",
+    "mihomo.common.net": "mutsumi-base",
+    "mihomo.common.netip": "mutsumi-base",
+    "mihomo.common.observable": "mutsumi-base",
+    "mihomo.common.once": "mutsumi-base",
+    "mihomo.common.orderedmap": "mutsumi-base",
+    "mihomo.common.picker": "mutsumi-base",
+    "mihomo.common.pool": "mutsumi-base",
+    "mihomo.common.queue": "mutsumi-base",
+    "mihomo.common.sha1": "mutsumi-base",
+    "mihomo.common.signal": "mutsumi-base",
+    "mihomo.common.singledo": "mutsumi-base",
+    "mihomo.common.singleflight": "mutsumi-base",
+    "mihomo.common.sockopt": "mutsumi-base",
+    "mihomo.common.structure": "mutsumi-schema",
+    "mihomo.common.url": "mutsumi-base",
+    "mihomo.common.utils": "mutsumi-base",
+    "mihomo.common.xsync": "mutsumi-base",
+    "mihomo.common.yaml": "mutsumi-schema",
+    "mihomo.component": "mutsumi-core",
+    "mihomo.component.auth": "mutsumi-core",
+    "mihomo.component.ca": "mutsumi-core",
+    "mihomo.component.cidr": "mutsumi-geo",
+    "mihomo.component.dhcp": "mutsumi-core",
+    "mihomo.component.dialer": "mutsumi-core",
+    "mihomo.component.ech": "mutsumi-core",
+    "mihomo.component.ech.echparser": "mutsumi-core",
+    "mihomo.component.fakeip": "mutsumi-resolve",
+    "mihomo.component.geodata": "mutsumi-geo",
+    "mihomo.component.geodata.router": "mutsumi-geo",
+    "mihomo.component.geodata.strmatcher": "mutsumi-geo",
+    "mihomo.component.http": "mutsumi-core",
+    "mihomo.component.http2": "mutsumi-core",
+    "mihomo.component.iface": "mutsumi-core",
+    "mihomo.component.keepalive": "mutsumi-core",
+    "mihomo.component.loopback": "mutsumi-core",
+    "mihomo.component.memory": "mutsumi-base",
+    "mihomo.component.mmdb": "mutsumi-geo",
+    "mihomo.component.mptcp": "mutsumi-core",
+    "mihomo.component.nat": "mutsumi-core",
+    "mihomo.component.process": "mutsumi-core",
+    "mihomo.component.profile": "mutsumi-core",
+    "mihomo.component.profile.cachefile": "mutsumi-core",
+    "mihomo.component.proxydialer": "mutsumi-core",
+    "mihomo.component.quic": "mutsumi-core",
+    "mihomo.component.ratelimit": "mutsumi-core",
+    "mihomo.component.resolver": "mutsumi-resolve",
+    "mihomo.component.resolver.hosts": "mutsumi-resolve",
+    "mihomo.component.resource": "mutsumi-core",
+    "mihomo.component.slowdown": "mutsumi-core",
+    "mihomo.component.sniffer": "mutsumi-core",
+    "mihomo.component.tls": "mutsumi-core",
+    "mihomo.component.trie": "mutsumi-geo",
+    "mihomo.component.tun": "mutsumi-core",
+    "mihomo.component.updater": "mortis-ctl",
+    "mihomo.component.wildcard": "mutsumi-geo",
+    "mihomo.config": "mortis-ctl",
+    "mihomo.constant": "mutsumi-contract",
+    "mihomo.constant.features": "mutsumi-contract",
+    "mihomo.constant.provider": "mutsumi-contract",
+    "mihomo.constant.sniffer": "mutsumi-contract",
+    "mihomo.context": "mutsumi-contract",
+    "mihomo.dns": "mutsumi-resolve",
+    "mihomo.hub": "mortis-ctl",
+    "mihomo.hub.entry": "mortis-ctl",
+    "mihomo.hub.executor": "mortis-ctl",
+    "mihomo.hub.route": "mortis-ctl",
+    "mihomo.listener": "mutsumi-inbound",
+    "mihomo.listener.anytls": "mutsumi-inbound",
+    "mihomo.listener.auth": "mutsumi-core",
+    "mihomo.listener.config": "mortis-ctl",
+    "mihomo.listener.http": "mutsumi-inbound",
+    "mihomo.listener.hysteria2": "mutsumi-inbound",
+    "mihomo.listener.inbound": "mutsumi-inbound",
+    "mihomo.listener.inner": "mutsumi-inbound",
+    "mihomo.listener.mixed": "mutsumi-inbound",
+    "mihomo.listener.reality": "mutsumi-inbound",
+    "mihomo.listener.redir": "mutsumi-inbound",
+    "mihomo.listener.shadowsocks": "mutsumi-inbound",
+    "mihomo.listener.shadowtls": "mutsumi-inbound",
+    "mihomo.listener.snell": "mutsumi-inbound",
+    "mihomo.listener.socks": "mutsumi-inbound",
+    "mihomo.listener.trojan": "mutsumi-inbound",
+    "mihomo.listener.trusttunnel": "mutsumi-inbound",
+    "mihomo.listener.tuic": "mutsumi-inbound",
+    "mihomo.listener.tunnel": "mutsumi-inbound",
+    "mihomo.listener.vless": "mutsumi-inbound",
+    "mihomo.listener.vmess": "mutsumi-inbound",
+    "mihomo.log": "mutsumi-log",
+    "mihomo.ntp": "mutsumi-core",
+    "mihomo.ntp.ntp": "mutsumi-core",
+    "mihomo.rules": "mutsumi-core",
+    "mihomo.rules.common": "mutsumi-core",
+    "mihomo.rules.logic": "mutsumi-core",
+    "mihomo.rules.provider": "mutsumi-core",
+    "mihomo.rules.wrapper": "mutsumi-core",
+    "mihomo.transport": "mutsumi-proto",
+    "mihomo.transport.anytls": "mutsumi-proto",
+    "mihomo.transport.gost": "mutsumi-proto",
+    "mihomo.transport.gun": "mutsumi-proto",
+    "mihomo.transport.hysteria2": "mutsumi-proto",
+    "mihomo.transport.shadowsocks": "mutsumi-proto",
+    "mihomo.transport.shadowsocksr": "mutsumi-proto",
+    "mihomo.transport.shadowtls": "mutsumi-proto",
+    "mihomo.transport.simpleobfs": "mutsumi-proto",
+    "mihomo.transport.smux": "mutsumi-proto",
+    "mihomo.transport.snell": "mutsumi-proto",
+    "mihomo.transport.socks4": "mutsumi-proto",
+    "mihomo.transport.socks5": "mutsumi-proto",
+    "mihomo.transport.ssh": "mutsumi-proto",
+    "mihomo.transport.trojan": "mutsumi-proto",
+    "mihomo.transport.trusttunnel": "mutsumi-proto",
+    "mihomo.transport.tuic": "mutsumi-proto",
+    "mihomo.transport.uot": "mutsumi-proto",
+    "mihomo.transport.v2rayplugin": "mutsumi-proto",
+    "mihomo.transport.vless": "mutsumi-proto",
+    "mihomo.transport.vmess": "mutsumi-proto",
+    "mihomo.tunnel": "mutsumi-core",
+    "mihomo.tunnel.statistic": "mutsumi-core"
+  },
   "module_edges": {
     "mortis-ctl->mutsumi-base": {
       "pkg_edges": 47,
       "pairs": [
-        "mihomo.adapter->mihomo.common.atomic",
-        "mihomo.adapter->mihomo.common.context",
-        "mihomo.adapter->mihomo.common.net",
-        "mihomo.adapter->mihomo.common.queue",
-        "mihomo.adapter->mihomo.common.url",
-        "mihomo.adapter->mihomo.common.utils",
-        "mihomo.adapter->mihomo.common.xsync",
-        "mihomo.component.profile.cachefile->mihomo.common.once",
-        "mihomo.component.profile.cachefile->mihomo.common.utils",
-        "mihomo.component.resource->mihomo.common.context",
-        "mihomo.component.resource->mihomo.common.io",
-        "mihomo.component.resource->mihomo.common.net",
-        "mihomo.component.resource->mihomo.common.url",
-        "mihomo.component.resource->mihomo.common.utils",
+        "mihomo.common.convert->mihomo.common.base64",
+        "mihomo.common.convert->mihomo.common.url",
+        "mihomo.common.convert->mihomo.common.utils",
         "mihomo.config->mihomo.common",
         "mihomo.config->mihomo.common.net",
         "mihomo.config->mihomo.common.netip",
         "mihomo.config->mihomo.common.orderedmap",
         "mihomo.config->mihomo.common.url",
         "mihomo.config->mihomo.common.utils",
-        "mihomo.hub.entry->mihomo.common.convert",
         "mihomo.hub.entry->mihomo.common.signal",
         "mihomo.hub.executor->mihomo.common.netip",
         "mihomo.hub.executor->mihomo.common.utils",
@@ -47,11 +4146,8 @@
       ]
     },
     "mortis-ctl->mutsumi-contract": {
-      "pkg_edges": 24,
+      "pkg_edges": 20,
       "pairs": [
-        "mihomo.adapter->mihomo.constant",
-        "mihomo.component.resource->mihomo.constant",
-        "mihomo.component.resource->mihomo.constant.provider",
         "mihomo.config->mihomo.constant",
         "mihomo.config->mihomo.constant.provider",
         "mihomo.config->mihomo.constant.sniffer",
@@ -64,14 +4160,8 @@
       ]
     },
     "mortis-ctl->mutsumi-core": {
-      "pkg_edges": 36,
+      "pkg_edges": 39,
       "pairs": [
-        "mihomo.adapter->mihomo.component.tls",
-        "mihomo.component.resource->mihomo.component.dialer",
-        "mihomo.component.resource->mihomo.component.proxydialer",
-        "mihomo.component.resource->mihomo.component.slowdown",
-        "mihomo.component.resource->mihomo.component.tls",
-        "mihomo.component.resource->mihomo.tunnel",
         "mihomo.config->mihomo.component.process",
         "mihomo.config->mihomo.component.sniffer",
         "mihomo.config->mihomo.rules",
@@ -84,10 +4174,17 @@
         "mihomo.hub.executor->mihomo.component.http",
         "mihomo.hub.executor->mihomo.component.iface",
         "mihomo.hub.executor->mihomo.component.keepalive",
+        "mihomo.hub.executor->mihomo.component.profile",
+        "mihomo.hub.executor->mihomo.component.profile.cachefile",
+        "mihomo.hub.executor->mihomo.component.resource",
         "mihomo.hub.executor->mihomo.component.sniffer",
+        "mihomo.hub.executor->mihomo.listener.auth",
+        "mihomo.hub.executor->mihomo.ntp.ntp",
+        "mihomo.hub.executor->mihomo.rules.provider",
         "mihomo.hub.executor->mihomo.tunnel",
         "mihomo.hub.route->mihomo.component.dialer",
         "mihomo.hub.route->mihomo.component.process",
+        "mihomo.hub.route->mihomo.component.profile.cachefile",
         "mihomo.hub.route->mihomo.component.tls",
         "mihomo.hub.route->mihomo.rules.provider",
         "mihomo.hub.route->mihomo.tunnel",
@@ -108,22 +4205,20 @@
       ]
     },
     "mortis-ctl->mutsumi-inbound": {
-      "pkg_edges": 8,
+      "pkg_edges": 7,
       "pairs": [
         "mihomo.config->mihomo.listener.inbound",
         "mihomo.hub.executor->mihomo.adapter.inbound",
         "mihomo.hub.executor->mihomo.listener",
-        "mihomo.hub.executor->mihomo.listener.auth",
         "mihomo.hub.executor->mihomo.listener.inner",
         "mihomo.hub.route->mihomo.adapter.inbound",
         "mihomo.hub.route->mihomo.listener"
       ]
     },
     "mortis-ctl->mutsumi-log": {
-      "pkg_edges": 17,
+      "pkg_edges": 16,
       "pairs": [
-        "mihomo.adapter->mihomo.log",
-        "mihomo.component.resource->mihomo.log",
+        "mihomo.common.convert->mihomo.log",
         "mihomo.component.updater->mihomo.log",
         "mihomo.config->mihomo.log",
         "mihomo.hub->mihomo.log",
@@ -133,26 +4228,27 @@
       ]
     },
     "mortis-ctl->mutsumi-outbound": {
-      "pkg_edges": 10,
+      "pkg_edges": 11,
       "pairs": [
-        "mihomo.adapter->mihomo.adapter.outbound",
+        "mihomo.config->mihomo.adapter",
         "mihomo.config->mihomo.adapter.outbound",
         "mihomo.config->mihomo.adapter.outboundgroup",
         "mihomo.config->mihomo.adapter.provider",
+        "mihomo.hub.executor->mihomo.adapter",
         "mihomo.hub.executor->mihomo.adapter.outboundgroup",
+        "mihomo.hub.route->mihomo.adapter",
         "mihomo.hub.route->mihomo.adapter.outboundgroup",
         "mihomo.hub.route->mihomo.adapter.provider"
       ]
     },
     "mortis-ctl->mutsumi-resolve": {
-      "pkg_edges": 10,
+      "pkg_edges": 9,
       "pairs": [
         "mihomo.config->mihomo.component.fakeip",
         "mihomo.config->mihomo.component.resolver",
         "mihomo.config->mihomo.dns",
         "mihomo.hub.executor->mihomo.component.resolver",
         "mihomo.hub.executor->mihomo.dns",
-        "mihomo.hub.executor->mihomo.ntp.ntp",
         "mihomo.hub.route->mihomo.common.dnsmsg",
         "mihomo.hub.route->mihomo.component.resolver"
       ]
@@ -160,8 +4256,7 @@
     "mortis-ctl->mutsumi-schema": {
       "pkg_edges": 23,
       "pairs": [
-        "mihomo.adapter->mihomo.common.json",
-        "mihomo.adapter->mihomo.common.structure",
+        "mihomo.common.convert->mihomo.common.json",
         "mihomo.config->mihomo.common.json",
         "mihomo.config->mihomo.common.structure",
         "mihomo.config->mihomo.common.yaml",
@@ -169,27 +4264,12 @@
         "mihomo.listener.config->mihomo.common.json"
       ]
     },
-    "mutsumi-base->mutsumi-contract": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.common.callback->mihomo.constant"
-      ]
-    },
-    "mutsumi-base->mutsumi-log": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.common.convert->mihomo.log"
-      ]
-    },
-    "mutsumi-base->mutsumi-schema": {
-      "pkg_edges": 2,
-      "pairs": [
-        "mihomo.common.convert->mihomo.common.json"
-      ]
-    },
     "mutsumi-contract->mutsumi-base": {
-      "pkg_edges": 24,
+      "pkg_edges": 27,
       "pairs": [
+        "mihomo.common.callback->mihomo.common.buf",
+        "mihomo.common.callback->mihomo.common.context",
+        "mihomo.common.callback->mihomo.common.net",
         "mihomo.constant->mihomo.common.context",
         "mihomo.constant->mihomo.common.net",
         "mihomo.constant->mihomo.common.netip",
@@ -207,15 +4287,8 @@
         "mihomo.constant->mihomo.component.dialer"
       ]
     },
-    "mutsumi-core->mortis-ctl": {
-      "pkg_edges": 3,
-      "pairs": [
-        "mihomo.rules.provider->mihomo.component.resource",
-        "mihomo.tunnel.statistic->mihomo.component.memory"
-      ]
-    },
     "mutsumi-core->mutsumi-base": {
-      "pkg_edges": 124,
+      "pkg_edges": 132,
       "pairs": [
         "mihomo.component.dhcp->mihomo.common.netip",
         "mihomo.component.dialer->mihomo.common.atomic",
@@ -227,7 +4300,6 @@
         "mihomo.component.http2->mihomo.common.net",
         "mihomo.component.iface->mihomo.common.netip",
         "mihomo.component.iface->mihomo.common.singledo",
-        "mihomo.component.loopback->mihomo.common.callback",
         "mihomo.component.loopback->mihomo.common.netip",
         "mihomo.component.loopback->mihomo.common.xsync",
         "mihomo.component.nat->mihomo.common.atomic",
@@ -236,12 +4308,19 @@
         "mihomo.component.nat->mihomo.common.xsync",
         "mihomo.component.process->mihomo.common.netip",
         "mihomo.component.process->mihomo.common.utils",
+        "mihomo.component.profile.cachefile->mihomo.common.once",
+        "mihomo.component.profile.cachefile->mihomo.common.utils",
         "mihomo.component.proxydialer->mihomo.common.context",
         "mihomo.component.proxydialer->mihomo.common.net",
         "mihomo.component.proxydialer->mihomo.common.netip",
         "mihomo.component.quic->mihomo.common.crypto",
         "mihomo.component.quic->mihomo.common.hpack",
         "mihomo.component.ratelimit->mihomo.common.io",
+        "mihomo.component.resource->mihomo.common.context",
+        "mihomo.component.resource->mihomo.common.io",
+        "mihomo.component.resource->mihomo.common.net",
+        "mihomo.component.resource->mihomo.common.url",
+        "mihomo.component.resource->mihomo.common.utils",
         "mihomo.component.slowdown->mihomo.common.context",
         "mihomo.component.sniffer->mihomo.common",
         "mihomo.component.sniffer->mihomo.common.context",
@@ -276,18 +4355,23 @@
         "mihomo.tunnel.statistic->mihomo.common.context",
         "mihomo.tunnel.statistic->mihomo.common.net",
         "mihomo.tunnel.statistic->mihomo.common.utils",
-        "mihomo.tunnel.statistic->mihomo.common.xsync"
+        "mihomo.tunnel.statistic->mihomo.common.xsync",
+        "mihomo.tunnel.statistic->mihomo.component.memory"
       ]
     },
     "mutsumi-core->mutsumi-contract": {
-      "pkg_edges": 44,
+      "pkg_edges": 48,
       "pairs": [
+        "mihomo.component.loopback->mihomo.common.callback",
         "mihomo.component.loopback->mihomo.constant",
         "mihomo.component.nat->mihomo.constant",
         "mihomo.component.process->mihomo.constant",
         "mihomo.component.proxydialer->mihomo.constant",
+        "mihomo.component.resource->mihomo.constant",
+        "mihomo.component.resource->mihomo.constant.provider",
         "mihomo.component.sniffer->mihomo.constant",
         "mihomo.component.sniffer->mihomo.constant.sniffer",
+        "mihomo.ntp.ntp->mihomo.constant",
         "mihomo.rules->mihomo.constant",
         "mihomo.rules.common->mihomo.constant",
         "mihomo.rules.logic->mihomo.constant",
@@ -313,20 +4397,21 @@
       ]
     },
     "mutsumi-core->mutsumi-log": {
-      "pkg_edges": 9,
+      "pkg_edges": 11,
       "pairs": [
         "mihomo.component.dialer->mihomo.log",
+        "mihomo.component.resource->mihomo.log",
         "mihomo.component.sniffer->mihomo.log",
+        "mihomo.ntp.ntp->mihomo.log",
         "mihomo.rules.common->mihomo.log",
         "mihomo.rules.provider->mihomo.log",
         "mihomo.tunnel->mihomo.log"
       ]
     },
     "mutsumi-core->mutsumi-resolve": {
-      "pkg_edges": 5,
+      "pkg_edges": 4,
       "pairs": [
         "mihomo.component.dialer->mihomo.component.resolver",
-        "mihomo.component.tls->mihomo.ntp",
         "mihomo.tunnel->mihomo.component.resolver"
       ]
     },
@@ -336,12 +4421,6 @@
         "mihomo.rules.provider->mihomo.common.json",
         "mihomo.rules.provider->mihomo.common.structure",
         "mihomo.rules.provider->mihomo.common.yaml"
-      ]
-    },
-    "mutsumi-geo->mortis-ctl": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.component.geodata->mihomo.component.resource"
       ]
     },
     "mutsumi-geo->mutsumi-base": {
@@ -368,6 +4447,12 @@
         "mihomo.component.cidr->mihomo.constant",
         "mihomo.component.geodata->mihomo.constant",
         "mihomo.component.mmdb->mihomo.constant"
+      ]
+    },
+    "mutsumi-geo->mutsumi-core": {
+      "pkg_edges": 1,
+      "pairs": [
+        "mihomo.component.geodata->mihomo.component.resource"
       ]
     },
     "mutsumi-geo->mutsumi-log": {
@@ -494,21 +4579,24 @@
       ]
     },
     "mutsumi-inbound->mutsumi-core": {
-      "pkg_edges": 23,
+      "pkg_edges": 27,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.component.dialer",
         "mihomo.listener->mihomo.component.dialer",
         "mihomo.listener->mihomo.component.tun",
         "mihomo.listener.anytls->mihomo.component.tls",
-        "mihomo.listener.auth->mihomo.component.auth",
         "mihomo.listener.http->mihomo.component.auth",
+        "mihomo.listener.http->mihomo.listener.auth",
         "mihomo.listener.hysteria2->mihomo.component.quic",
         "mihomo.listener.inbound->mihomo.component.auth",
         "mihomo.listener.inbound->mihomo.component.ratelimit",
+        "mihomo.listener.inbound->mihomo.listener.auth",
         "mihomo.listener.mixed->mihomo.component.auth",
+        "mihomo.listener.mixed->mihomo.listener.auth",
         "mihomo.listener.reality->mihomo.component.ratelimit",
         "mihomo.listener.reality->mihomo.component.tls",
         "mihomo.listener.socks->mihomo.component.auth",
+        "mihomo.listener.socks->mihomo.listener.auth",
         "mihomo.listener.trojan->mihomo.component.http2",
         "mihomo.listener.trojan->mihomo.component.tls",
         "mihomo.listener.trusttunnel->mihomo.component.http2",
@@ -602,16 +4690,16 @@
         "mihomo.log->mihomo.common.utils"
       ]
     },
-    "mutsumi-outbound->mortis-ctl": {
-      "pkg_edges": 3,
-      "pairs": [
-        "mihomo.adapter.provider->mihomo.adapter",
-        "mihomo.adapter.provider->mihomo.component.resource"
-      ]
-    },
     "mutsumi-outbound->mutsumi-base": {
-      "pkg_edges": 86,
+      "pkg_edges": 90,
       "pairs": [
+        "mihomo.adapter->mihomo.common.atomic",
+        "mihomo.adapter->mihomo.common.context",
+        "mihomo.adapter->mihomo.common.net",
+        "mihomo.adapter->mihomo.common.queue",
+        "mihomo.adapter->mihomo.common.url",
+        "mihomo.adapter->mihomo.common.utils",
+        "mihomo.adapter->mihomo.common.xsync",
         "mihomo.adapter.outbound->mihomo.common.base64",
         "mihomo.adapter.outbound->mihomo.common.buf",
         "mihomo.adapter.outbound->mihomo.common.context",
@@ -621,7 +4709,6 @@
         "mihomo.adapter.outbound->mihomo.common.netip",
         "mihomo.adapter.outbound->mihomo.common.pool",
         "mihomo.adapter.outbound->mihomo.common.utils",
-        "mihomo.adapter.outboundgroup->mihomo.common.callback",
         "mihomo.adapter.outboundgroup->mihomo.common.context",
         "mihomo.adapter.outboundgroup->mihomo.common.lru",
         "mihomo.adapter.outboundgroup->mihomo.common.net",
@@ -635,9 +4722,11 @@
       ]
     },
     "mutsumi-outbound->mutsumi-contract": {
-      "pkg_edges": 40,
+      "pkg_edges": 45,
       "pairs": [
+        "mihomo.adapter->mihomo.constant",
         "mihomo.adapter.outbound->mihomo.constant",
+        "mihomo.adapter.outboundgroup->mihomo.common.callback",
         "mihomo.adapter.outboundgroup->mihomo.constant",
         "mihomo.adapter.outboundgroup->mihomo.constant.provider",
         "mihomo.adapter.provider->mihomo.constant",
@@ -645,19 +4734,22 @@
       ]
     },
     "mutsumi-outbound->mutsumi-core": {
-      "pkg_edges": 27,
+      "pkg_edges": 30,
       "pairs": [
+        "mihomo.adapter->mihomo.component.tls",
         "mihomo.adapter.outbound->mihomo.component.dialer",
         "mihomo.adapter.outbound->mihomo.component.http2",
         "mihomo.adapter.outbound->mihomo.component.loopback",
         "mihomo.adapter.outbound->mihomo.component.proxydialer",
         "mihomo.adapter.outbound->mihomo.component.tls",
+        "mihomo.adapter.provider->mihomo.component.resource",
         "mihomo.adapter.provider->mihomo.tunnel.statistic"
       ]
     },
     "mutsumi-outbound->mutsumi-log": {
-      "pkg_edges": 7,
+      "pkg_edges": 8,
       "pairs": [
+        "mihomo.adapter->mihomo.log",
         "mihomo.adapter.outbound->mihomo.log",
         "mihomo.adapter.outboundgroup->mihomo.log",
         "mihomo.adapter.provider->mihomo.log"
@@ -694,8 +4786,10 @@
       ]
     },
     "mutsumi-outbound->mutsumi-schema": {
-      "pkg_edges": 37,
+      "pkg_edges": 39,
       "pairs": [
+        "mihomo.adapter->mihomo.common.json",
+        "mihomo.adapter->mihomo.common.structure",
         "mihomo.adapter.outbound->mihomo.common.json",
         "mihomo.adapter.outbound->mihomo.common.structure",
         "mihomo.adapter.outboundgroup->mihomo.common.json",
@@ -865,12 +4959,11 @@
       ]
     },
     "mutsumi-resolve->mutsumi-contract": {
-      "pkg_edges": 12,
+      "pkg_edges": 11,
       "pairs": [
         "mihomo.component.fakeip->mihomo.constant",
         "mihomo.dns->mihomo.constant",
-        "mihomo.dns->mihomo.context",
-        "mihomo.ntp.ntp->mihomo.constant"
+        "mihomo.dns->mihomo.context"
       ]
     },
     "mutsumi-resolve->mutsumi-core": {
@@ -893,11 +4986,10 @@
       ]
     },
     "mutsumi-resolve->mutsumi-log": {
-      "pkg_edges": 8,
+      "pkg_edges": 7,
       "pairs": [
         "mihomo.component.resolver->mihomo.log",
-        "mihomo.dns->mihomo.log",
-        "mihomo.ntp.ntp->mihomo.log"
+        "mihomo.dns->mihomo.log"
       ]
     },
     "mutsumi-schema->mutsumi-base": {
@@ -910,16 +5002,14 @@
     }
   },
   "boundary_violations": [
+    "mihomo.adapter -> mihomo.common.json",
+    "mihomo.adapter -> mihomo.common.structure",
     "mihomo.adapter.outbound -> mihomo.common.json",
     "mihomo.adapter.outbound -> mihomo.common.structure",
     "mihomo.adapter.outboundgroup -> mihomo.common.json",
     "mihomo.adapter.outboundgroup -> mihomo.common.structure",
-    "mihomo.adapter.provider -> mihomo.adapter",
     "mihomo.adapter.provider -> mihomo.common.json",
     "mihomo.adapter.provider -> mihomo.common.structure",
-    "mihomo.adapter.provider -> mihomo.component.resource",
-    "mihomo.common.convert -> mihomo.common.json",
-    "mihomo.component.geodata -> mihomo.component.resource",
     "mihomo.listener -> mihomo.common.structure",
     "mihomo.listener -> mihomo.listener.config",
     "mihomo.listener.anytls -> mihomo.listener.config",
@@ -941,21 +5031,19 @@
     "mihomo.listener.vmess -> mihomo.listener.config",
     "mihomo.rules.provider -> mihomo.common.json",
     "mihomo.rules.provider -> mihomo.common.structure",
-    "mihomo.rules.provider -> mihomo.common.yaml",
-    "mihomo.rules.provider -> mihomo.component.resource",
-    "mihomo.tunnel.statistic -> mihomo.component.memory"
+    "mihomo.rules.provider -> mihomo.common.yaml"
   ],
-  "lock_total": 734,
+  "lock_total": 730,
   "lock_by_module": {
-    "mutsumi-core": 256,
+    "mutsumi-core": 267,
     "mutsumi-proto": 213,
-    "mutsumi-base": 146,
+    "mutsumi-base": 142,
     "mutsumi-inbound": 40,
-    "mutsumi-resolve": 35,
+    "mutsumi-resolve": 34,
     "mutsumi-outbound": 25,
-    "mortis-ctl": 12,
     "mutsumi-geo": 5,
-    "mutsumi-schema": 2
+    "mutsumi-schema": 2,
+    "mortis-ctl": 2
   },
   "lock_top_files": [
     [
@@ -1019,7 +5107,7 @@
       14
     ]
   ],
-  "mutex_total": 164,
+  "mutex_total": 162,
   "lock_files_data": [
     [
       "src/component/quic/server.cj",
@@ -1219,10 +5307,6 @@
     ],
     [
       "src/adapter/provider/provider.cj",
-      4
-    ],
-    [
-      "src/common/atomic/type.cj",
       4
     ],
     [
@@ -2291,9 +6375,9 @@
     "src/common/utils/hash.cj:37:out[i] = UInt8(hi * 16 + lo)",
     "src/common/utils/hash.cj:61:out[i] = md5[i]",
     "src/common/utils/strings.cj:9:out[i] = a[a.size - 1 - i]",
-    "src/common/utils/strings.cj:22:out[i] = c",
-    "src/common/utils/strings.cj:39:out[i] = c",
-    "src/common/utils/strings.cj:194:a[i] = quoteHexDigits[Int64(x & UInt32(15))]",
+    "src/common/utils/strings.cj:45:out[i] = c",
+    "src/common/utils/strings.cj:65:out[i] = c",
+    "src/common/utils/strings.cj:220:a[i] = quoteHexDigits[Int64(x & UInt32(15))]",
     "src/common/utils/uuid.cj:40:u[i] = sum[i]",
     "src/common/utils/uuid.cj:42:u[6] = UInt8((u[6] & 0x0f) | 0x30)",
     "src/common/utils/uuid.cj:43:u[8] = UInt8((u[8] & 0x3f) | 0x80)",
@@ -3455,7 +7539,6 @@
     "src/transport/vmess/websocket.cj:621:b[offset..offset + n] = pending[poff..poff + n]"
   ],
   "schema_imports_from_data": [
-    "mutsumi-base->mihomo.common.json",
     "mutsumi-core->mihomo.common.json",
     "mutsumi-core->mihomo.common.structure",
     "mutsumi-core->mihomo.common.yaml",
@@ -3466,6 +7549,7 @@
   ],
   "schema_import_sites_from_data": 62,
   "schema_files_from_data": [
+    "src/adapter/adapter.cj",
     "src/adapter/outbound/anytls.cj",
     "src/adapter/outbound/base.cj",
     "src/adapter/outbound/direct.cj",
@@ -3492,10 +7576,9 @@
     "src/adapter/outboundgroup/parser.cj",
     "src/adapter/outboundgroup/selector.cj",
     "src/adapter/outboundgroup/urltest.cj",
+    "src/adapter/parser.cj",
     "src/adapter/provider/override.cj",
     "src/adapter/provider/parser.cj",
-    "src/common/convert/converter.cj",
-    "src/common/convert/v.cj",
     "src/listener/inbound/anytls.cj",
     "src/listener/inbound/auth.cj",
     "src/listener/inbound/base.cj",
@@ -3562,7 +7645,7 @@
       ]
     },
     "netip.Addr": {
-      "files": 26,
+      "files": 27,
       "sample": [
         "t_adapter.cj",
         "t_config.cj",
@@ -3678,7 +7761,7 @@
     "vmess"
   ],
   "outbound_case_unknown": [],
-  "eq_ops": 22,
+  "eq_ops": 23,
   "eq_ops_tostring": 18,
   "factory_cases": {
     "adapter/parser.cj": {

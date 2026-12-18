@@ -279,6 +279,12 @@ public class HealthCheck {
     public func close(): Unit {
         this.ctxCancel()
     }
+
+    // closed：只读探针，供 Provider.Closed() 转发（任务 #114）。cancel 之后 process() 的
+    // 200ms 轮询循环会在下一次迭代退出，所以这里的 true 表示"已请求终止"，不是"循环已退出"。
+    public func closed(): Bool {
+        return this.ctx.Done()
+    }
 }
 
 func splitAndAddFiltersToExtra(filter: String, option: extraOption): Unit {

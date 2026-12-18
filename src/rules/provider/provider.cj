@@ -108,6 +108,11 @@ public class RuleSetProvider <: P.RuleProvider {
     private let formatV: P.RuleFormat
     private let holder: StrategyHolder
     private let fetcherV: Fetcher<RuleStrategy>
+    private let serialV: UInt64 = P.NextProviderSerial()
+
+    public func Serial(): UInt64 {
+        return serialV
+    }
 
     public init(name: String, behavior: P.RuleBehavior, format: P.RuleFormat, interval: Duration,
         vehicle: P.Vehicle, payload: Array<String>, parse: common.ParseRuleFunc) {
@@ -191,6 +196,10 @@ public class RuleSetProvider <: P.RuleProvider {
     public func Close(): Unit {
         fetcherV.Close()
     }
+
+    public func Closed(): Bool {
+        return fetcherV.Closed()
+    }
 }
 
 // === InlineProvider ===
@@ -201,6 +210,7 @@ public class InlineProvider <: P.RuleProvider {
     private let strategyV: RuleStrategy
     private let payloadV: Array<String>
     private var updateAtV: DateTime
+    private let serialV: UInt64 = P.NextProviderSerial()
 
     public init(name: String, behavior: P.RuleBehavior, payload: Array<String>, parse: common.ParseRuleFunc) {
         this.nameV = name
@@ -246,6 +256,21 @@ public class InlineProvider <: P.RuleProvider {
     public func Update(): Unit {
         // make api update happy
         updateAtV = DateTime.now()
+    }
+
+    // Close：内联 provider 没有后台纤程（无 fetcher、无 healthcheck），空实现即可——
+    // 接口的意义在于让调用方**无条件**关，不必先判类型（任务 #114）。
+    public func Close(): Unit {
+    }
+
+    // Closed：无后台纤程 ⇒ 恒 true。**因此它不能当"已停"的证据用**（回归面别拿内联 provider
+    // 断言 Closed 来验 closeStale 生效，只有 RuleSetProvider 才有区分度）。
+    public func Closed(): Bool {
+        return true
+    }
+
+    public func Serial(): UInt64 {
+        return serialV
     }
 
     public func Payload(): Array<String> {

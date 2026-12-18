@@ -72,6 +72,12 @@ check)
   facts cur || exit 1
   python3 "$G/judge.py" --facts "$O/facts.cur.json" --baseline "$O/baseline.json" \
     --legs "${2:-g1,g2,g3}" --phase "${PHASE:-step1}" | tee "$O/check.${2:-all}.log"
+  # 坑 553：管道尾是 tee，judge 的退出码以前会被吞 ⇒ `check` 恒返回 0，
+  # 于是 `run_gate.sh check … || exit 1`（baseline 里就这一行）在 RED 上照样落基线。
+  # 现在既传退出码、又要求标记行，二者缺一即红（坑 521 口径：只认脚本标记）。
+  rc=${PIPESTATUS[0]}
+  grep -q "^VERDICT: GREEN" "$O/check.${2:-all}.log" || rc=1
+  exit $rc
   ;;
 nc)
   N="${2:?需要 ncN}"; LEG="${3:-}"

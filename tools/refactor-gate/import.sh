@@ -60,7 +60,22 @@ shopt -u nullglob
 # 记录层：仓库的 .gitignore 挡掉了 *.log，所以 NC 的结论必须摘要成 .md，
 # 否则"第一批交付物"只有脚本没有反向对照证据 ⇒ 门禁等于可以自称绿过（坑 466/489 同族）。
 mkdir -p "$HERE/records"
-for j in baseline.json perf.noise.json perf85.noise.json facts.nc.json; do
+# facts.full.json：Step3 模块重切的包级 import 全图（现件 142 包 / 793 边，Kahn 全取出 ⇒ 无环；
+# 包数与边数随树变，读数以件内的 head / packages / pkg_edges 字段为准，别拿注释里的历史数）。
+# 与 out/pkg_edges.full.json 同 md5，是同一份的旧名，入仓只留 facts.* 这一份以免两份"证据"互相冒充）。
+# mas_cut.json / recut3.json：最小割与逐边可删性（最终 map 下 636 条跨模块包边只需切 11 条 + 最优层序，
+# 11 条里承重 0 条）—— 这是任务 #113/#119 的凭据，没有它后来人只能看到"11 条"这个数、看不到是怎么切出来的。
+# 为什么不再收 recut.json（批 172 前那版）：它出自 recut2.py，而退火代价的符号写反，
+# 给出的 142 搬移 / residual 10 不是最优解（坑 546）；工单已把它从证据件降级为待重写，
+# 原件仍留在验证机 out/ 里供坑账引用。
+# facts.map1.json：改判 modules.map **之前**那份同树采集件（head 43a5612）。它是 mas_abl.py 的第 1
+# 参数与 bound.py 的 --against 输入——没有它，"20→11"和"34→30"就只是两个孤立的现值，无法证明
+# 变化是纯 map 效应而非代码改动（两份的包点对与逐边行数必须一致，坑 549）。
+# bound.json：#71 的越界边逐条归因（数据面 → mortis-ctl|mutsumi-schema）。归属改判把它从 34 条
+# 改成 30 条，其中 2 条是"尺子变了"型新增（adapter 挪出 ctl 后，它自己 import schema 就成越界）——
+# 这直接决定 baseline.json 什么时候能重定，见 STEP3-cut-edges.md 第五节。
+for j in baseline.json perf.noise.json perf85.noise.json facts.nc.json \
+         facts.full.json facts.map1.json mas_cut.json recut3.json bound.json g10ghost.118.json; do
   [ -f "$BENCH/gate/out/$j" ] && cp -p "$BENCH/gate/out/$j" "$HERE/records/$j" || true
 done
 {
@@ -79,21 +94,30 @@ done
   # 两条链的驱动日志，以及 gperf.173ab.fp.log（collect 起跑期的两侧指纹——驱动顶部那两行打在工件替换之前，
   # 同值≠A/B 用了同一件，没有这份补记就会出现"自己骗自己"的读法）。逐轮原始件 -rN-{base,cand} 不进仓，
   # 它们是同一条腿的中间量，进仓只会让人分不清结论（与上面 nc173 三轮同理）。
+  # 批 175 的性能栏（任务 #118）：驱动日志 g10ghost.118.log 里才有裁决（CLEAN / TEETH-OK / 恢复的百分点）。
+  # 它刻意只留驱动件：逐轮原始件 g10.gh118-<side>-rN.log 是同一条腿的中间量（与上面 -rN-base/cand 同理），
+  # 进仓只会让人分不清哪份是结论。没有驱动日志，#80 零锁短路"恢复了"就只是一句没有读数的话（坑 466/489）。
+  # step179*.log 是批 174+175 合并入树链（178A 关旧 provider + 179A /logs 摘订阅）：
+  # 含「两条面各冒烟 ×3 + 全量三轮 pass=15495 fail=0 + STEP179: OK」这半条链，缺它就只剩脚本没有读数。
+  # Step 3 的割复算同理：mas.log 是"最终 map 下的最优层序 + 最小割"，mas_abl.log 是"8 行改判各消几条、
+  # 合并消几条"。没有这两份，STEP3-cut-edges.md 里的 20→11 与逐行归因就只是抄来的数（坑 544/545）。
   for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
            "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log \
            "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step177*.log \
+           "$BENCH"/gate/out/step179*.log \
            "$BENCH"/gate/out/bench95.*.log \
            "$BENCH"/gate/out/g10.173ab.log "$BENCH"/gate/out/gperf.173ab.judge*.log \
            "$BENCH"/gate/out/gperf.173ab.fp.log "$BENCH"/gate/out/chain173g10.log \
-           "$BENCH"/gate/out/chain173perf.log; do
+           "$BENCH"/gate/out/chain173perf.log "$BENCH"/gate/out/g10ghost.118.log \
+           "$BENCH"/gate/out/mas.log "$BENCH"/gate/out/mas_abl.log; do
     [ -f "$f" ] || continue
     # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
     # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
     # 留在验证机 out/ 里、坑账也已引用绝对路径（坑 526）。
-    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log) continue ;; esac
+    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log|g10.gh118-*.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9][A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|rc=[0-9]+ ' "$f" \
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9][A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条' "$f" \
       | tail -20 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"
