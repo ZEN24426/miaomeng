@@ -127,8 +127,8 @@ def main():
         print("      承重 %d 条 ⇒ 这些边**不能只删 import**，必须先下沉窄接口/工厂注入把环拆开。" % len(bear))
     else:
         print("      承重 = 0 且包级图无环 ⇒ 这是 #108 的推论（不是新发现）；真正有用的是"
-              "「每条单独删都把割从 %d 降到 %d」= 11 条互不冗余，少做一条割就降不到底，"
-              "所以可以按工单第二节逐条顺序做、每条独立验收。" % (c0, c0 - 1))
+              "「每条单独删都把割从 %d 降到 %d」= %d 条互不冗余，少做一条割就降不到底，"
+              "所以可以按工单第二节逐条顺序做、每条独立验收。" % (c0, c0 - 1, len(rows)))
     json.dump({"baseline_cut": c0, "pkg_graph_is_dag": dag, "rows": rows},
               open("recut3.json", "w"), ensure_ascii=False, indent=1)
     print("recut3.json 已写")

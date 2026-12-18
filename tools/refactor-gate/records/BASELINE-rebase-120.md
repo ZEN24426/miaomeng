@@ -59,9 +59,12 @@ runuser -u zen -- /home/zen/cjtmp/gate/run_gate.sh baseline    # 连采 2 次自
 
 - `facts[b1]`/`facts[b2]` 两次采集 `SELF-CHECK diff keys: none`（head=acbf6dd、142 包、locks=730、viol=30）；
 - 新基线下的 `check g1,g2,g3`：**VERDICT: GREEN**（G1 PASS、G2 PASS、G3 仍 WARN=`OptVal` 未覆盖，属 #70 结转，与本批无关）
-  → 留档 `check.baseline120.log`；
-- 旧基线下的 `check`：**VERDICT: RED（G1 那 2 条假红）** → 留档 `check.vs-step1-baseline.log`，
+  → 原文见本文第六节附录（磁盘件 `check.baseline120.log`，`.log` 不入库）；
+- 旧基线下的 `check`：**VERDICT: RED（G1 那 2 条假红）** → 原文见本文第六节附录（磁盘件 `check.vs-step1-baseline.log`，`.log` 不入库），
   本文第二节就是它的逐条说明；
+  ⚠ 之所以把日志**原文抄进本件**而不是只写文件名：仓库 `.gitignore:8` 排 `*.log`，
+  "留档 X.log"这类引用在 clone 出来之后是打不开的空指针（坑 555）。判定日志这种几 KB 的关键凭据，
+  口径应是"要么改扩展名入库，要么原文进 md"，不能只留一个路径。
 - 旧基线本体另存 `baseline.step1-de040cf.json`（Step 1 验收凭据，不覆盖、不改写），
   `baseline.json` 换成本次的 30 条版。此后各批的 G1 下降都以新基线为起点，且**任何再次改 `modules.map`
   都必须重走本件**（先算尺子账，再重定，两份日志分别留档）。
@@ -85,3 +88,42 @@ runuser -u zen -- /home/zen/cjtmp/gate/run_gate.sh baseline    # 连采 2 次自
 - **裁决未出之前**：不改 `modules.map`、不改 rename-map、不开 Step 4 改名；
 - **任何再次改 `modules.map`**：必须重走本件（先算尺子账，再重定基线，RED/GREEN 两份日志分别留档）；
 - **G1 越界下降的记账**：先分清"代码还债"与"尺子搬家"，只有前者能写进批次进展。
+
+## 六、两份判定日志原文（坑 555：凭据进文，不留路径）
+
+新基线下 `run_gate.sh check g1,g2,g3`（`VERDICT: GREEN`，即本批基线的入账凭据）：
+
+```
+facts[b1] head=acbf6dd branch=mutsumi files=475 pkgs=142 locks=730 viol=30
+facts[b2] head=acbf6dd branch=mutsumi files=475 pkgs=142 locks=730 viol=30
+SELF-CHECK diff keys: none
+baseline -> /home/zen/cjtmp/gate/out/baseline.json (20:07:31)
+facts[cur] head=acbf6dd branch=mutsumi files=475 pkgs=142 locks=730 viol=30
+[PASS] G1-boundary
+    . .lock() 730 -> 730
+[PASS] G2-shape
+    . toString-eq 18 -> 18
+[WARN] G3-contract
+    - S1 缺口：FQN 向量在 verify 无覆盖 ['OptVal']
+VERDICT: GREEN  legs=3 red=0  head=acbf6dd branch=mutsumi dirty=True
+```
+
+同一棵现码树套 **Step 1 旧基线**（de040cf，越界 34）的 `check`（`VERDICT: RED`，即第一节那 2 条假红）：
+
+```
+facts[cur] head=acbf6dd branch=mutsumi files=475 pkgs=142 locks=730 viol=30
+[FAIL] G1-boundary
+    - 新增数据面->控制面跨层边 2 条：['mihomo.adapter -> mihomo.common.json', 'mihomo.adapter -> mihomo.common.structure']
+    . 已消除跨层边 6 条
+    . .lock() 734 -> 730
+[PASS] G2-shape
+    . toString-eq 18 -> 18
+[WARN] G3-contract
+    - S1 缺口：FQN 向量在 verify 无覆盖 ['OptVal']
+VERDICT: RED  legs=3 red=1  head=acbf6dd branch=mutsumi dirty=True
+```
+
+读这两段要注意三点：① `dirty=True` 是本批工作树有未提交改动（改判与面件），所以 head 仍写 `acbf6dd`
+——重定基线发生在 commit 之前，这是 #120 的顺序定义而非异常；② 两份的 `viol=30` 相同而结论一绿一红，
+差别只在 `--baseline` 取哪件，正是"尺子 vs 代码"的分离证据；③ `.lock() 734 -> 730` 那行出现在 **RED** 件里，
+它是 Step 1 基线的累计差（批 170 #79 的还债），**不是本批新增**——把它抄进批次进展就是错账（坑 551）。

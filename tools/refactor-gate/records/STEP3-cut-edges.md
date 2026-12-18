@@ -232,14 +232,15 @@ python3 ../gate/evalmap.py   /home/zen/cjtmp/gate/out/facts.full.json "mihomo.X�
 | `mutsumi-base    mihomo.component.ratelimit` | 11 | **0** | 四并列（base/contract/geo/log） | 出边只 `common.io` 1 行（base 内）、入边 4 ⇒ 同上 |
 
 - **只采前 3 行 ⇒ 割 11→4、跨模块包边 636→634、越界 30→30。**
-- **采满 5 行 ⇒ 割 11→2、跨模块包边 635、越界 30→30**（现场在 `/home/zen/cjtmp/gate/out/trial2/`：
-  `facts.full.json` + `mas.log` + `mas_cut.json` + `recut3.log`，换人可按本节命令复跑）。
+- **采满 5 行 ⇒ 割 11→2、跨模块包边 635、越界 30→30**（现场读数裁档在 **`trial2-readout.md`**、
+  切边明细在 **`trial2.mas_cut.json`**，两件都在本目录里 ⇒ 仓库内可核；
+  `/home/zen/cjtmp/gate/out/trial2/` 只是产出它们的临时工作目录，可随时按本节命令重建，不作为凭据地址）。
   层规模变成 `core 36、base 33、proto 21、inbound 20、contract 6、geo 6、outbound 4、resolve 4、schema 4、ctl 7、log 1`
   （dns+geodata 进 core、auth+ratelimit 出 core，core 恰好抵消）。
 - 对照实验（必须记着，否则会有人拿它当"进展"）：`listener.config→mutsumi-contract` 同样把割压到 7，
   但越界 30→15 ⇒ 纯挪尺子，**作废**；不限 `--keep-ctl` 时割可到 2，但 `evalmap --top 8` 复评 8/8 全是挪尺子。
 
-### 2) 剩下 2 条切边（5 行版，`trial2/recut3.log`）
+### 2) 剩下 2 条切边（5 行版，`trial2-readout.md` 的 recut3 段）
 
 | # | 切边 | 模块流向 | import 行 | 用法站点（§二·补） |
 |---|---|---|---|---|
