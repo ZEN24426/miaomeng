@@ -109,6 +109,29 @@ def open_ws_logs():
     return s, b"101" in head.split(b"\r\n", 1)[0]
 
 
+def open_http_logs():
+    """普通（非 WS）流式 GET /logs：发完请求头就再不 recv，制造"挂着不听"的订阅者。
+    ghostnw 臂要用它——修前那一刀真正漏的路径在这条分支上（w.WriteString 抛 WriteError
+    才会跳过写在 finally 之后的 UnSubscribe；WS 分支是返回 Option、走 break，修前也照摘）。
+    注意 WriteHeader 只记状态，头是在**第一次 Flush 时**由 commit() 落盘的（httpserver.cj:192-208），
+    所以刚连上时客户端什么都收不到；必须先产生一行日志才验得到 200（首轮实跑就是栽在这里，
+    报了"未 200"却继续算结论 ⇒ 口径不成立的臂不得出结论）。"""
+    s = socket.create_connection(("127.0.0.1", EC), timeout=10)
+    s.sendall(b"GET /logs?level=debug HTTP/1.1\r\nHost: 127.0.0.1:19090\r\n"
+              b"Accept: application/json\r\nConnection: keep-alive\r\n\r\n")
+    burst(1, 1)
+    head = b""
+    for _ in range(10):
+        time.sleep(0.3)
+        try:
+            head += s.recv(65536)
+        except OSError:
+            break
+        if b"\r\n\r\n" in head:
+            break
+    return s, b"200" in head.split(b"\r\n", 1)[0]
+
+
 def burst(k, workers):
     """K 次经 http 入站、目标为死端口的请求：每次都产生拨号失败日志。"""
     ok = [0]
@@ -170,6 +193,45 @@ def arm(level, sub, args, W):
         ws = None
         burst(args.ghost_probe, args.workers)
         time.sleep(args.ghost_settle)
+    # ---- #121 取证两臂（批 175 的 ghost 残差归因）----
+    # 默认 --arms 不含这两臂 ⇒ 旧腿口径一字不动（坑 528 同族：改判据不能顺手改历史腿）。
+    # probe：全程没有订阅者，只在计量前跑同样多的探针请求、静置同样久。ghost 比 none 慢的那
+    #        几个点未必是订阅残留——多跑 300 次请求本身会把连接表/stat/DNS 缓存撑大，
+    #        每行随之变贵。probe 专量这个混淆项：若 probe ≈ ghost，残差是混淆不是泄漏。
+    # ghost0：连上即 RST、之后不探针 ⇒ 服务端永远不知道对端已死，这是"取消由写侧触发"的
+    #        残差上限（订阅永久滞留）。ghost 明显好于 ghost0 ⇒ 摘除确实到场，残差不在"摘不掉"。
+    if sub == "probe":
+        burst(args.ghost_probe, args.workers)
+        time.sleep(args.ghost_settle)
+    if sub == "ghost0":
+        ws, hs = open_ws_logs()
+        if not hs:
+            print(f"[{level}/{sub}] WARN WS 握手未 101，这一臂口径不成立")
+        ws.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        ws.close()
+        ws = None
+        time.sleep(args.ghost_settle)
+    # ghostnw：非 WS 的流式 /logs，连上→产一行日志验 200→RST→探针→静置→计量。这条臂是 #117①
+    # 的"有牙"臂——修前（UnSubscribe 写在 try/finally 之后）w.WriteString 抛出就直接跳过它
+    # ⇒ 订阅永久滞留。注意滞留后每行的代价**不是**"持锁+序列化+发帧"：抛出把读纤程本身打死了，
+    #    于是 json.Marshal 与写 socket 都不再发生，只剩下 Iterable.Add 的锁 + process() 往
+    #    无人 Take 的 buffer 里 append。⇒ 单客户端 ghostnw 的 CPU 差天然小（实测带内 +1.99%），
+    #    真正的病灶形态是"每断连一次永久多一个 listener"——所以用 --nw-repeat 把它累起来测。
+    # 基线必须是同样跑过探针的 probe 臂，不能跟纯 none 比（#121 腿一把 +3.64% 误记成"摘不干净"，
+    # 其中 +3.12% 其实是探针请求把连接表/statistic/DNS 撑大的副作用）。
+    got200 = None
+    if sub == "ghostnw":
+        for i in range(args.nw_repeat):
+            nw, ok = open_http_logs()
+            if not ok:
+                print(f"[{level}/{sub}] 第 {i + 1}/{args.nw_repeat} 次 GET /logs 未 200 ⇒ 本轮读数作废")
+                got200 = False
+                break
+            nw.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            nw.close()
+            got200 = True
+        burst(args.ghost_probe, args.workers)
+        time.sleep(args.ghost_settle)
     lines0 = sum(1 for _ in open(logf, "rb"))
     fd0 = fds(core.pid)
     c1, t1 = ticks(core.pid), time.perf_counter()
@@ -179,8 +241,10 @@ def arm(level, sub, args, W):
     lines = sum(1 for _ in open(logf, "rb")) - lines0
     rec = {
         "level": level, "sub": sub, "k": args.k, "done": done, "wall_s": wall,
-        "ghost_probe": args.ghost_probe if sub == "ghost" else 0,
-        "ghost_settle": args.ghost_settle if sub == "ghost" else 0.0,
+        "ghost_probe": args.ghost_probe if sub in ("ghost", "probe", "ghostnw") else 0,
+        "ghost_settle": args.ghost_settle if sub in ("ghost", "probe", "ghost0", "ghostnw") else 0.0,
+        "got200": got200,
+        "nw_repeat": args.nw_repeat if sub == "ghostnw" else 0,
         "idle_cores": round(idle_cores, 4), "idle_seconds": args.idle,
         "burst_cores": round((c2 - c1) / HZ, 3), "burst_wall_s": round(t2 - t1, 2),
         "burst_load_cores": round((c2 - c1) / HZ / max(1e-6, t2 - t1), 3),
@@ -210,6 +274,10 @@ def main():
                    help="ghost 臂：硬断开后用来叫醒服务端的探针请求数（必须 > 0，否则 WriteError 不发生）")
     a.add_argument("--ghost-settle", type=float, default=4.0,
                    help="ghost 臂：探针之后的静置秒数（等 UnSubscribe/Release 落地再计量）")
+    a.add_argument("--nw-repeat", type=int, default=1,
+                   help="ghostnw 臂：重复「连上 GET /logs→产一行日志→RST」的次数。默认 1 保持原口径；"
+                        "#121 用 50 把「每断连一次永久多一个 listener」累起来测（单客户端的 CPU 差在带内，"
+                        "测不出牙不代表没漏）")
     a.add_argument("--levels", default="info,debug",
                    help="#118 只跑 debug（短路成本与级别无关，砍一半时长）；默认仍保持 info,debug")
     a.add_argument("--idle-cores-red", type=float, default=0.05, help="NC/红线：空载核数上限")
@@ -235,6 +303,9 @@ def main():
             reds.append(f"{r['level']}/{r['sub']} 空载 CPU={r['idle_cores']} 核 > {args.idle_cores_red}")
         if r["log_lines"] < args.lines_min:
             reds.append(f"{r['level']}/{r['sub']} 仅产生 {r['log_lines']} 行日志 < 下限 {args.lines_min}")
+        # 口径不成立的臂必须让腿变红：只打 WARN 却继续出结论，等于把无效读数记成证据（#121 腿二的教训）。
+        if r.get("got200") is False:
+            reds.append(f"{r['level']}/{r['sub']} 前置口径不成立（GET /logs 未 200）⇒ 该臂读数无效")
         if r["done"] < 0.9 * r["k"]:
             warns.append(f"{r['level']}/{r['sub']} 只完成 {r['done']}/{r['k']} 次请求")
     if ("debug", "none") in by and ("info", "none") in by:
