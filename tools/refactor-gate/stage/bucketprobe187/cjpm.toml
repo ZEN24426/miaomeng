@@ -1,0 +1,8 @@
+[package]
+cjc-version = "1.0.6"
+name = "bucketprobe187"
+description = "批 184 前置探针：实测 std.collection.HashMap 的迭代序，为 185A 面新增判据 order_multi 选键集"
+version = "1.0.0"
+output-type = "executable"
+
+[dependencies]

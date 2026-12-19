@@ -192,9 +192,32 @@ D 独占"插入序≠字典序"的语义、E 独占 unsup_*）⇒ 四段分支 +
   ⑤ 账：`marshal` 15→**17**、`provider` 12→**11**、`rawconfig`/`premis`/`chain` 不变 ⇒ **40 条**，
   `WANT_FULL = 15558 + 40 = 15598`、`WANT185 = 40`；**§七 的 `tree186.manifest` 20 条仍是批 184 的 `PREV`**
   （清单数源件，判据增减不动它）。
-- **两条不许当成已证的**（票 10 自己标 `推断:`，本件复述以免下批抄成结论）：
-  `ProxyInfo().SMUX` 是否只由 `smux.enabled` 决定 ⇒ 决定 ① 里 `file_smux` 期望 `0→1` 那条新牙是真牙还是纸牙；
-  Cangjie `std.collection.HashMap` 的哈希/桶扩张未读 ⇒ `order_multi` 的键集必须先微探针实测"桶序≠插入序≠字典序"再固化（坑 611）。
+- **两条不许当成已证的**（票 10 自己标 `推断:`）：
+  ① `ProxyInfo().SMUX` 的判据 —— **主审已于 00:58 坐实**：`probe185` 数的是 `p.ProxyInfo().SMUX`
+  （面件 :167-180），全仓只有三处赋值 —— `outbound/base.cj:131` 置 `false`、`outbound/singmux.cj:102` 置 `true`、
+  `gost_relay.cj:243` 取 `option.Mux`；而 provider payload 经 `parser(buf)` 落到
+  `adapter/parser.cj:326-343`：`mapping.get("smux")` → `IsAnyMap` → `Decode` 进 `SingMuxOption` →
+  **`if (sopt.Enabled)` 才 `NewSingMux` 包装**。⇒ 票 10 那段样例（`smux.enabled: true`）确实会产出
+  `SMUX=true` 的代理 ⇒ **`file_smux` 期望 `0→1` 是真牙**，但**前提是 `enabled: true` 必须写进样例块**，
+  写成 `enabled: false` 就仍是恒真判据。
+  ② Cangjie `std.collection.HashMap` 的哈希/桶扩张未读 ⇒ `order_multi` 的键集必须先微探针实测
+  "桶序≠插入序≠字典序"再固化（坑 611），**未实测前不许把票 10 给的 `m,c,x,a,q,k` 当结论**。
+  〔**批 183 收盘后实测订正（01:00，`stage/bucketprobe187/`，读数 `out/bucketprobe.a.log` + `.r{1,2,3}.raw`）**：
+  探针已跑，**这条"未实测"已闭合，但结论与票 10 相反** —— Cangjie 1.0.6 `std.collection.HashMap` 的迭代序
+  **恒等于插入序**：K 腿 9/9 组 `bucket!=inserted=false`（含 `h97` 97 键散列大表，跨多次扩容），
+  R 腿（同键集正向 vs 反向插入）9/9 `revIns==reverse(fwd)=true`、`revIns==fwd=false`
+  ⇒ 机制是**跟着插入走**而非内容定桶；三趟独立进程读数逐字一致（坑 558 同族，无进程级随机种子）。
+  **推论两条**：
+  - ③ 的"三向不同"这一维**不存在**（没有可观察的第三种序），`order_multi` 的语义须**收窄为两向**：
+    插入序 vs 字典序。键集改用实测行 **`smux_keys`**（7 键生产形状：`enabled,protocol,max-inbound-buffer,`
+    `max-outbound-buffer,keep-alive,keep-alive-interval,sub-pool`，实测 `bucket!=lex=true`）——
+    它比面内 2 键形状宽、且就是 `marshalAnyMap` 在生产里真会遇到的形态；票 10 的 `m,c,x,a,q,k` 也满足两向不同，
+    但它只是离散单字符，**不必照抄**。
+  - ④ 的 **F 臂（灌 `HashMap` 走桶序）是恒等变异**：灌 HashMap 后 marshal 输出与修复后**逐字相同**，
+    该臂永远不会红 ⇒ NC 表里若填出"F 臂红集合"只能是编的。**批 184 必须换 F 臂的注入法**，
+    建议改测真正的顺序扰动：**F′ 臂** = 把 `marshalAnyMap`/`marshalAnyMapInline` 的迭代改成"先收 keys 再逆序输出"
+    （最小且必然可观察的顺序变异，恒不等回文）⇒ 应红 `marshal.order` / `order_multi` / `nested_order` / `three`。
+  由此**新认坑 614**：反向对照的臂在设计期就要证明"它会改变输出"，否则是恒等臂（票 489"绿必须带牙"的臂侧亚型）。〕
 - **引用口径**：票 9 的行号是我订正面件头注**之前**的快照（`:354` 前 +10、后 +13，位移自洽非错引）；
   票 10 的行号与现件**逐字吻合**（面 429 行 / yaml.cj 2089 行）。票 10 唯一失效的是它 Q4 第 5 条"三份 AGENTS 未补批 183"
   ——收盘后已同步 ⇒ 立**坑 613**（活树引用要带 行数 + sha + 时刻 的现场指纹）。
