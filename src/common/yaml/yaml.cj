@@ -2,7 +2,7 @@ package mihomo.common.yaml
 
 import std.collection.{ArrayList, HashMap}
 import mihomo.common.json.{JsonNull, ParseFloatText}
-import mihomo.common.utils.{NewAnyMap, AnyMapSet, AnyMapContains, AnyMapPairs, IsAnyMap}
+import mihomo.common.utils.{NewAnyMap, AnyMapSet, AnyMapContains, AnyMapPairs, AnyMapLen, IsAnyMap}
 
 public func Unmarshal(text: String): Any {
     return YParser(text).parse()
@@ -37,6 +37,14 @@ public func Marshal(v: Any): String {
         }
         let sb = StringBuilder()
         marshalMap(m, 0, sb)
+        return sb.toString()
+    }
+    if (IsAnyMap(v)) { // 保序映射（OrderedMap）：按插入序，见 marshalAnyMap
+        if (AnyMapLen(v) == 0) {
+            return "{}\n"
+        }
+        let sb = StringBuilder()
+        marshalAnyMap(v, 0, sb)
         return sb.toString()
     }
     if (v is ArrayList<Any>) {
@@ -1851,6 +1859,15 @@ private func appendMapValue(v: Any, indent: Int64, sb: StringBuilder): Unit {
         }
         return
     }
+    if (IsAnyMap(v)) {
+        if (AnyMapLen(v) == 0) {
+            sb.append(": {}\n")
+        } else {
+            sb.append(":\n")
+            marshalAnyMap(v, indent + 2, sb)
+        }
+        return
+    }
     if (v is ArrayList<Any>) {
         let av = (v as ArrayList<Any>).getOrThrow()
         if (av.size == 0) {
@@ -1884,6 +1901,30 @@ private func marshalSeqInline(a: ArrayList<Any>, indent: Int64, sb: StringBuilde
     }
 }
 
+// marshalAnyMap / marshalAnyMapInline：保序映射（OrderedMap）腿——键按插入序输出，其余形状与 HashMap 腿逐字一致。
+// 为什么必须按插入序而不是 sortKeys：这类映射是保序解析（UnmarshalOrderedWithPos）的产物，重序列化丢序即语义漂移。
+// 未识别时原形状会落 scalarText 抛 `yaml marshal: unsupported type`：adapter/provider 的 yaml.Marshal(schema)
+// 因此对任何带嵌套块的 proxy-provider payload 直接失败，毁掉整份配置加载（批 183 realnest185，records/REALNEST-185.md）。
+private func marshalAnyMap(m: Any, indent: Int64, sb: StringBuilder): Unit {
+    for ((k, v) in AnyMapPairs(m)) {
+        appendIndent(sb, indent)
+        sb.append(scalarText(k))
+        appendMapValue(v, indent, sb)
+    }
+}
+
+private func marshalAnyMapInline(m: Any, indent: Int64, sb: StringBuilder): Unit {
+    var first = true
+    for ((k, v) in AnyMapPairs(m)) {
+        if (!first) {
+            appendIndent(sb, indent)
+        }
+        sb.append(scalarText(k))
+        appendMapValue(v, indent, sb)
+        first = false
+    }
+}
+
 private func appendSeqEntry(e: Any, indent: Int64, sb: StringBuilder): Unit {
     sb.append("-")
     if (e is HashMap<String, Any>) {
@@ -1894,6 +1935,15 @@ private func appendSeqEntry(e: Any, indent: Int64, sb: StringBuilder): Unit {
         }
         sb.append(" ")
         marshalMapInline(mv, indent + 2, sb)
+        return
+    }
+    if (IsAnyMap(e)) {
+        if (AnyMapLen(e) == 0) {
+            sb.append(" {}\n")
+            return
+        }
+        sb.append(" ")
+        marshalAnyMapInline(e, indent + 2, sb)
         return
     }
     if (e is ArrayList<Any>) {
