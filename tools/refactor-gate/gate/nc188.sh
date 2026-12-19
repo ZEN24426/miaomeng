@@ -9,7 +9,8 @@
 # 纪律：坑 435/563 开头等套跑腿（busy 按进程组排自己人，坑 586）；坑 489 绿必须带牙 ⇒
 #   这里"N 条臂全过"要过三关：F==0、P+F==N、N 恰等于预期臂数（少了臂就是有人删了臂还报绿）；
 #   坑 542 台架与仓内件逐字节一致；坑 536 零字节读数 FATAL；坑 561/580 判定行 tee 落盘；
-#   坑 620/489 注入只动 cp -al 副本 ⇒ 收尾核 git status --porcelain src 为空。
+#   坑 620/489 注入只动 cp -al 副本 ⇒ 收尾核 `git status --porcelain src` 的改动集
+#   **恰等于本批自己那件**（放行清单从 diff 现取，不写死上一批的件名，坑 631 同族）。
 set -u
 export LC_ALL=C
 G=${G:-/home/zen/cjtmp/gate}
@@ -51,13 +52,19 @@ done
 # 采集件只当"本批重采留下的凭证"，真正判定输入是 nc188.py 现场采的那份。
 # 坑 631：写死上一批的件名（原 facts.188.ld3.json）会在改树后把臂账悄悄换掉，
 #   所以这里既核件在、也核它**和现树同批**（facts_guard 不一致即非零退出 ⇒ die）。
-FACTS=${FACTS:-$O/facts.189.ld.json}
+FACTS=${FACTS:-$O/facts.190.ld.json}
 [ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件）"
 run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG" \
   || die "采集件与现树不同批（坑 631）⇒ 先重采再跑本件"
 
+# 放行清单：批内正在改的那件产品文件本来就是 dirty 的，不区分就会把"注入污染"和
+# "本批自己的改动"混成一条 FAIL。清单从**本批 src 改动集**现取，不写死批号那件（坑 631
+# 同族：批 186 写死 ssh.cj，批 187 改的是 tunnel.cj ⇒ 照抄上一批就把好腿判红）；
+# ALLOW_DIRTY 仍可显式覆盖。改动集本身由 step190 ① 钉成"恰为本批那一件"。
+ALLOW=${ALLOW_DIRTY:-$(git -C "$REPO" diff --name-only HEAD -- src | paste -sd, -)}
+
 say "== NC188 三臂反向对照 $(date +%T) =="
-run "cd $G && ALLOW_DIRTY='${ALLOW_DIRTY:-}' python3 nc188.py $O $O/baseline.json $WORK" 2>&1 | tee -a "$LOG"
+run "cd $G && ALLOW_DIRTY='$ALLOW' python3 nc188.py $O $O/baseline.json $WORK" 2>&1 | tee -a "$LOG"
 rc=${PIPESTATUS[0]}
 [ -s "$LOG" ] || die "$LOG 零字节（坑 536）"
 
@@ -70,9 +77,7 @@ BAD=$(grep -c '^\[BAD\]' "$LOG")
   || fail "NC188: FAIL 臂数 $N 通过 $P 失败 $F BAD行 $BAD rc=$rc（恒等式 P+F==N 也一并核）"
 
 # ---- 收尾自证：真树没被写（注入只该落在 cp -al 副本）----
-# 允许清单：批内正在改的那件产品文件本来就是 dirty 的（#170 起本批改 src），
-# 不区分就会把"注入污染"和"本批自己的改动"混成一条 FAIL。默认空 ⇒ 口径同批 185。
-ALLOW=${ALLOW_DIRTY:-}
+# ALLOW 取自上面同一处派生（两把尺同源，否则臂内放行与臂外复核会各说各话）。
 ch=
 ch=$(git -C "$REPO" status --porcelain src | awk '{print $2}')
 bad=
@@ -84,5 +89,5 @@ done <<< "$ch"
 [ -z "$bad" ] || fail "NC188: FAIL 注入污染了产品树 src（坑 489/620）：$bad"
 
 chown zen:zen "$LOG" 2>/dev/null
-say "NC188: OK 三哨兵×三臂 $P/$N 全过，红集合与独立推导双向核对通过，真树 src 零改动"
+say "NC188: OK 三哨兵×三臂 $P/$N 全过，红集合与独立推导双向核对通过，真树 src 改动集 == 放行清单"
 exit 0

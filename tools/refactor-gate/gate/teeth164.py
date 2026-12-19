@@ -22,7 +22,7 @@ TREE = "/home/zen/MiaoMeng/miaomeng"
 WORK = os.path.join(GATE, "work164")
 BASE = os.path.join(OUT, "baseline.json")
 BASE_OLD = os.path.join(OUT, "baseline.json.pre188")   # 未起账 ipc_total 的旧基线
-FACTS0 = os.environ.get("FACTS0", os.path.join(OUT, "facts.189.ld.json"))  # 当前尺子的采集件（含 ipc_* 与 lockdial_*）；坑 631：不许写死上一批的件，进门有自证闸
+FACTS0 = os.environ.get("FACTS0", os.path.join(OUT, "facts.190.ld.json"))  # 当前尺子的采集件（含 ipc_* 与 lockdial_*）；坑 631：不许写死上一批的件，进门有自证闸
 FACTS_NOK = os.path.join(OUT, "facts.188.pre.json")   # 旧采集件：缺 ipc_total / lex_*
 TARGET = "src/tunnel/tunnel.cj"                        # 数据面（mutsumi-core），R3 scope 内
 sys.path.insert(0, GATE)

@@ -1,9 +1,9 @@
 {
-  "head": "cf122cf",
+  "head": "34c055b",
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
-  "lines": 127866,
+  "lines": 127893,
   "packages": 142,
   "unmapped_packages": [],
   "pkg_edges": 789,
@@ -7782,16 +7782,10 @@
   "ipc_sites": [],
   "ipc_by_file": {},
   "ipc_pattern": "\\b(socketpair|mkfifo|shmget|shmat|flock|pipe2|popen|execve|fork|spawnProcess|syscall\\.\\w*Exec)\\b",
-  "lockdial_sites": [
-    "src/tunnel/tunnel.cj:533->553:connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))"
-  ],
-  "lockdial_total": 1,
-  "lockdial_map": {
-    "src/tunnel/tunnel.cj:connOpt=Some(rematchProxy.DialContext(context.Background(),metadata))": 1
-  },
-  "lockdial_by_file": {
-    "src/tunnel/tunnel.cj": 1
-  },
+  "lockdial_sites": [],
+  "lockdial_total": 0,
+  "lockdial_map": {},
+  "lockdial_by_file": {},
   "lockdial_pattern": [
     "\\.lock\\s*\\(",
     "\\bDial[A-Za-z_]*\\s*\\(|\\B\\.Dial\\s*\\(",

@@ -529,43 +529,70 @@ enum ScanOutcome {
 
 // matchRules：规则匹配主循环——Rematch 代理更新 metadata 后重扫，链上
 // 同名环检测（对照 Go match；match 是关键字故改名，公开供 verify 测试）。
+//
+// #106（红线①「数据面不得持锁跨网络」）：configMux 只保护「读规则表 + 取代理
+// 指针」这一段（scanOnce 内），Rematch 代理的 DialContext/Close 一律在锁外做。
+// 改前整个 while 循环连同拨号一起持锁，一台握手慢的 rematch 代理会把
+// PUT /configs（UpdateRules/UpdateProxies）与所有并发连接的规则匹配全排在
+// configMux 上——与 ssh.cj 的 #170 同族形状，母件 records/SSHLD-189-170.md。
+// 带出锁的是 Proxy/Rule 的**对象引用**：reload 是整体替换 map 内容而非原地改
+// 这些对象，出了锁它们依旧可读。
 public func matchRules(metadata: constant.Metadata, helper: constant.RuleMatchHelper): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
+    let rematchChain = ArrayList<String>() // 本轮调用的本地态，不跨线程，无须入锁
+    while (true) {
+        let step = scanOnce(metadata, helper, rematchChain)
+        match (step) {
+            case MatchStep.Done(ret) =>
+                return ret
+            case MatchStep.MetaUpdate(rematchProxy, rematchRule) =>
+                var connOpt: Option<constant.Conn> = None
+                var dialErr: Option<Exception> = None
+                try {
+                    // not a real connection, just for metadata update
+                    connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))
+                } catch (e: Exception) {
+                    dialErr = Some(e)
+                }
+                if (connOpt.isSome()) {
+                    connOpt.getOrThrow().Close()
+                }
+                if (dialErr.isSome()) {
+                    Warnln("[Rule] rematch proxy ${rematchProxy.Name()} failed to update metadata: ${dialErr.getOrThrow().message}")
+                    return (Some(rematchProxy), Some(rematchRule), None)
+                }
+                Debugln("[Rule] rematch proxy ${rematchProxy.Name()} update metadata to rematch-name=${metadata.RematchName} sub-rule=${metadata.SpecialRules}")
+                // continue → 重扫（Rematch 代理已更新 metadata）
+        }
+    }
+    return (None, None, None) // 不可达
+}
+
+// MatchStep：scanOnce 一轮扫描的产出。Done 表示结果已定（含 miss 的 DIRECT 兜底）；
+// MetaUpdate 表示命中 Rematch 代理，**必须由调用方在锁外**拨号更新 metadata（#106）。
+// 臂名刻意避开 `Dial`：S_lockdial 的 RE_DIAL 第一条腿是 `\bDial[A-Za-z_]*\s*\(`，
+// 写成 `MatchStep.Dial(...)` 会被当成一个"持锁拨号站点"（本批实测，坑待立）。
+enum MatchStep {
+    Done((Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>)) | MetaUpdate(constant.Proxy, constant.Rule)
+}
+
+// scanOnce：单轮扫描 + 环检测，全程只在这一小段持 configMux。
+func scanOnce(metadata: constant.Metadata, helper: constant.RuleMatchHelper, rematchChain: ArrayList<String>): MatchStep {
     configMux.lock()
     try {
-        let rematchChain = ArrayList<String>()
-        while (true) {
-            let scan = scanRulesLocked(metadata, helper)
-            match (scan) {
-                case ScanOutcome.Miss =>
-                    return directOrError()
-                case ScanOutcome.Hit(proxy, rule) =>
-                    return (Some(proxy), Some(rule), None)
-                case ScanOutcome.Rematch(rematchProxy, rematchRule) =>
-                    if (rematchChain.contains(rematchProxy.Name())) {
-                        Warnln("[Rule] rematch cycle detected on ${rematchProxy.Name()}")
-                        return (Some(rematchProxy), Some(rematchRule), None)
-                    }
+        return match (scanRulesLocked(metadata, helper)) {
+            case ScanOutcome.Miss =>
+                MatchStep.Done(directOrError())
+            case ScanOutcome.Hit(proxy, rule) =>
+                MatchStep.Done((Some(proxy), Some(rule), None))
+            case ScanOutcome.Rematch(rematchProxy, rematchRule) =>
+                if (rematchChain.contains(rematchProxy.Name())) {
+                    Warnln("[Rule] rematch cycle detected on ${rematchProxy.Name()}")
+                    MatchStep.Done((Some(rematchProxy), Some(rematchRule), None))
+                } else {
                     rematchChain.add(rematchProxy.Name())
-                    var connOpt: Option<constant.Conn> = None
-                    var dialErr: Option<Exception> = None
-                    try {
-                        // not a real connection, just for metadata update
-                        connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))
-                    } catch (e: Exception) {
-                        dialErr = Some(e)
-                    }
-                    if (connOpt.isSome()) {
-                        connOpt.getOrThrow().Close()
-                    }
-                    if (dialErr.isSome()) {
-                        Warnln("[Rule] rematch proxy ${rematchProxy.Name()} failed to update metadata: ${dialErr.getOrThrow().message}")
-                        return (Some(rematchProxy), Some(rematchRule), None)
-                    }
-                    Debugln("[Rule] rematch proxy ${rematchProxy.Name()} update metadata to rematch-name=${metadata.RematchName} sub-rule=${metadata.SpecialRules}")
-                    // continue → 重扫（Rematch 代理已更新 metadata）
-            }
+                    MatchStep.MetaUpdate(rematchProxy, rematchRule)
+                }
         }
-        return (None, None, None) // 不可达
     } finally {
         configMux.unlock()
     }

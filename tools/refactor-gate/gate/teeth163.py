@@ -23,7 +23,7 @@ WORK = tempfile.mkdtemp(prefix="teeth163.")
 # `facts.188.ld3.json` 里还留着 ssh.cj 那条已消除的站点，本件的 equal / narrow /
 # group_gone / ctl_internal 四臂会一起假红。故口径改成"默认件 + 环境变量可换 +
 # 进门先跟现树核一遍"，核不过就 FATAL，而不是让它悄悄换树。
-FACTS = os.environ.get("FACTS", os.path.join(OUT, "facts.189.ld.json"))
+FACTS = os.environ.get("FACTS", os.path.join(OUT, "facts.190.ld.json"))
 BASE = os.path.join(OUT, "baseline.json")
 KEY = "mortis-ctl->mutsumi-core"
 TREE = os.environ.get("TREE", "/home/zen/MiaoMeng/miaomeng")

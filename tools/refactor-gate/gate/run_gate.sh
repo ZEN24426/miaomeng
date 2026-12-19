@@ -64,6 +64,11 @@ baseline)
   facts b1 || exit 1
   facts b2 || exit 1
   selfsame b1 b2 || { echo "FATAL 两次采集不自洽，禁止入基线"; exit 1; }
+  # ⚠ 这条 `cp` 出来的形状**不是**可入库的基线（坑 636）：facts 带 judge.py:51 BASELINE_EXEMPT 的
+  #   lex_stripped_files / lex_removed_ranges（设计上是 facts 侧自证，不进基线），且键序是采集顺序；
+  #   而 records/baseline.json 的口径是「沿用上一批的 50 键键序、逐键就地取现树值、indent=2+末尾换行」
+  #   （批 186 台账 SSHLD-189-170.md §五 写法段）。整刷后必须再按旧基线键序重排并剥 exempt 键，
+  #   否则 step/close 腿的「键序未换 + 变动键白名单」两把尺会把合法批次判成 ABORT。
   cp "$O/facts.b2.json" "$O/baseline.json"
   echo "baseline -> $O/baseline.json ($(date +%T))"
   "$G/run_gate.sh" check g1,g2,g3 || exit 1
