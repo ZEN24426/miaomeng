@@ -14,6 +14,7 @@ import std.collection.HashMap
 
 import mihomo.adapter.outbound
 import mihomo.common.structure
+import mihomo.common.utils
 import mihomo.constant
 
 // ProxyOption：ParseProxy 的可选参数（对照 Go proxyOption）。
@@ -318,29 +319,27 @@ public func ParseProxy(mapping: HashMap<String, Any>, options: Array<ProxyOption
     }
 
     var adapter = proxy.getOrThrow()
-    // proxy 级 smux 包装（对照上游 SingMuxOption 分支）
+    // proxy 级 smux 包装（对照上游 SingMuxOption 分支）。
+    // 真 YAML 路径下嵌套块的运行时类型是 OrderedMap（UnmarshalOrderedWithPos 保序产物），
+    // 硬 `as HashMap` 恒 None 会静默跳过包装（#36）；判定走 IsAnyMap，解码交给 Decoder
+    // （其内部 toHashMap 两种形态都吃）。
     let smuxRaw = mapping.get("smux")
-    if (smuxRaw.isSome()) {
-        match (smuxRaw.getOrThrow() as HashMap<String, Any>) {
-            case Some(mm) =>
-                let sopt = outbound.SingMuxOption()
-                try {
-                    decoder.Decode(mm, sopt)
-                } catch (e: Exception) {
-                    // 构造期可能已注册进程级状态，失败必须关闭（上游 dd74780d）
-                    closeQuietly(adapter)
-                    return (None, Some(e))
-                }
-                if (sopt.Enabled) {
-                    let (wrapped, werr) = outbound.NewSingMux(sopt, adapter)
-                    if (werr.isSome()) {
-                        closeQuietly(adapter)
-                        return (None, werr)
-                    }
-                    adapter = wrapped.getOrThrow()
-                }
-            case None =>
-                ()
+    if (smuxRaw.isSome() && utils.IsAnyMap(smuxRaw.getOrThrow())) {
+        let sopt = outbound.SingMuxOption()
+        try {
+            decoder.Decode(smuxRaw.getOrThrow(), sopt)
+        } catch (e: Exception) {
+            // 构造期可能已注册进程级状态，失败必须关闭（上游 dd74780d）
+            closeQuietly(adapter)
+            return (None, Some(e))
+        }
+        if (sopt.Enabled) {
+            let (wrapped, werr) = outbound.NewSingMux(sopt, adapter)
+            if (werr.isSome()) {
+                closeQuietly(adapter)
+                return (None, werr)
+            }
+            adapter = wrapped.getOrThrow()
         }
     }
     return (Some(NewProxy(adapter)), None)

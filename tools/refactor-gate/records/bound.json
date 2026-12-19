@@ -1,5 +1,5 @@
 {
- "head": "ddc8113",
+ "head": "004efe8",
  "packages": 142,
  "viol_total": 30,
  "viol_lines": 93,
@@ -257,11 +257,11 @@
   }
  ],
  "diff": {
-  "against_head": "e927c46",
+  "against_head": "ff92add",
   "against_total": 30,
   "added": [],
   "removed": [],
-  "pkg_pairs_identical": false,
+  "pkg_pairs_identical": true,
   "edge_lines_identical": false
  }
 }

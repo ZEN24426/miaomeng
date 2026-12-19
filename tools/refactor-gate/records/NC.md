@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 17:51:14
+生成时间：2026-12-19 20:59:00
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -315,6 +315,53 @@
       [Z] t3 pass=67 fail=0 rc=0 红集合=[]
     NC184: OK 两臂各恰红 1 项（sig152.pump.reloads），还原已自证 17:37:48
 
+## ncsmux184.log　(mtime 2026-12-19 19:34:05)
+      [Z0] t1 pass=24 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=24 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=24 fail=0 rc=0 红集合=[]
+      干净基线自证通过（24/24，三趟全绿）
+      自校通过：绿样本 [] / 红夹具 [smux184.selftest.gotcha]（19:22:01）
+      [A] t1 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      [A] t2 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      [A] t3 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      A 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]（期望 [smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]）
+      还原已自证（逐字节 cmp + 无 NC184 标记 + 锚点在位）；git 侧因批内未提交不作零差异要求
+      [B] t1 pass=22 fail=2 rc=0 红集合=[smux184.provider.expr_msg,smux184.provider.expr_throws]
+      [B] t2 pass=22 fail=2 rc=0 红集合=[smux184.provider.expr_msg,smux184.provider.expr_throws]
+      [B] t3 pass=22 fail=2 rc=0 红集合=[smux184.provider.expr_msg,smux184.provider.expr_throws]
+      B 红集合=[smux184.provider.expr_msg,smux184.provider.expr_throws]（期望 [smux184.provider.expr_msg,smux184.provider.expr_throws]）
+      还原已自证（逐字节 cmp + 无 NC184 标记 + 锚点在位）；git 侧因批内未提交不作零差异要求
+      [C] t1 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      [C] t2 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      [C] t3 pass=19 fail=5 rc=0 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]
+      C 红集合=[smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]（期望 [smux184.badproto.err,smux184.brutal.err,smux184.chain.smux,smux184.enabled.smux,smux184.enabled.udp]）
+      还原已自证（逐字节 cmp + 无 NC184 标记 + 锚点在位）；git 侧因批内未提交不作零差异要求
+      [D] t1 pass=22 fail=2 rc=0 红集合=[smux184.scalar.noerr,smux184.scalar.smux]
+      [D] t2 pass=22 fail=2 rc=0 红集合=[smux184.scalar.noerr,smux184.scalar.smux]
+      [D] t3 pass=22 fail=2 rc=0 红集合=[smux184.scalar.noerr,smux184.scalar.smux]
+      D 红集合=[smux184.scalar.noerr,smux184.scalar.smux]（期望 [smux184.scalar.noerr,smux184.scalar.smux]）
+      还原已自证（逐字节 cmp + 无 NC184 标记 + 锚点在位）；git 侧因批内未提交不作零差异要求
+      [Z1] t1 pass=24 fail=0 rc=0 红集合=[]
+      [Z1] t2 pass=24 fail=0 rc=0 红集合=[]
+      [Z1] t3 pass=24 fail=0 rc=0 红集合=[]
+    NCSMUX184: OK 四臂红集合各与期望相等（A/B/C/D），还原已自证 19:34:05
+
+## ncstrand184.log　(mtime 2026-12-19 20:53:54)
+      [Z0] t1 pass=73 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=73 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=73 fail=0 rc=0 红集合=[]
+      干净基线自证通过（73 条，三趟全绿，WANT 已按实测固化）
+      自校通过：绿样本 [] / 红夹具 [sig152.selftest.gotcha]（20:48:51）
+      [S4] t1 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+      [S4] t2 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+      [S4] t3 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+      S4 红集合=[sig152.strand.unblock]（期望 [sig152.strand.unblock]）
+      还原已自证（逐字节 cmp + 四锚点在位 + git 对 HEAD 仍零差异）
+      [Z1] t1 pass=73 fail=0 rc=0 红集合=[]
+      [Z1] t2 pass=73 fail=0 rc=0 红集合=[]
+      [Z1] t3 pass=73 fail=0 rc=0 红集合=[]
+    NCSTRAND184: OK 本轮所跑臂（S4）红集合各与期望相等，还原已自证 20:53:54
+
 ## nc184.A.passes　(mtime 2026-12-19 17:32:53)
       [A] t1 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
       [A] t2 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
@@ -334,6 +381,102 @@
       [Z] t1 pass=67 fail=0 rc=0 红集合=[]
       [Z] t2 pass=67 fail=0 rc=0 红集合=[]
       [Z] t3 pass=67 fail=0 rc=0 红集合=[]
+
+## ncstrand184.S1.passes　(mtime 2026-12-19 20:01:03)
+      [S1] t1 pass=72 fail=1 rc=0 红集合=[sig152.strand.count]
+      [S1] t2 pass=72 fail=1 rc=0 红集合=[sig152.strand.count]
+      [S1] t3 pass=72 fail=1 rc=0 红集合=[sig152.strand.count]
+
+## ncstrand184.S2.passes　(mtime 2026-12-19 20:03:35)
+      [S2] t1 pass=72 fail=1 rc=0 红集合=[sig152.strand.heal]
+      [S2] t2 pass=72 fail=1 rc=0 红集合=[sig152.strand.heal]
+      [S2] t3 pass=72 fail=1 rc=0 红集合=[sig152.strand.heal]
+
+## ncstrand184.S3.passes　(mtime 2026-12-19 20:06:06)
+      [S3] t1 pass=71 fail=2 rc=0 红集合=[sig152.strand.count,sig152.strand.heal]
+      [S3] t2 pass=71 fail=2 rc=0 红集合=[sig152.strand.count,sig152.strand.heal]
+      [S3] t3 pass=71 fail=2 rc=0 红集合=[sig152.strand.count,sig152.strand.heal]
+
+## ncstrand184.S4.passes　(mtime 2026-12-19 20:51:24)
+      [S4] t1 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+      [S4] t2 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+      [S4] t3 pass=72 fail=1 rc=0 红集合=[sig152.strand.unblock]
+
+## ncstrand184.Z0.passes　(mtime 2026-12-19 20:48:50)
+      [Z0] t1 pass=73 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=73 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=73 fail=0 rc=0 红集合=[]
+
+## ncstrand184.Z1.passes　(mtime 2026-12-19 20:53:54)
+      [Z1] t1 pass=73 fail=0 rc=0 红集合=[]
+      [Z1] t2 pass=73 fail=0 rc=0 红集合=[]
+      [Z1] t3 pass=73 fail=0 rc=0 红集合=[]
+
+## load149b.log　(mtime 2026-12-19 19:52:14)
+      r1 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:05 load=8.31
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:07 load=8.31
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:10 load=11.25
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:13 load=13.79
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:16 load=13.79
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:19 load=16.21
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:21 load=16.21
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:24 load=18.28
+      r9 pass=73 fail=0 FAILn=0 moved=true premis=1 ign[strands=1 s0=0] strand[s0=0 now=1] 19:51:27 load=18.28
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:30 load=20.34
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:33 load=20.34
+      r12 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:36 load=22.39
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:38 load=24.12
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:41 load=24.12
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:44 load=25.79
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:47 load=25.79
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:50 load=27.33
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:52 load=27.33
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:54 load=25.30
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:57 load=25.30
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:59 load=23.36
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:02 load=23.36
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:04 load=21.65
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:07 load=21.65
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:09 load=19.99
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:12 load=19.99
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:14 load=18.47
+
+## art172.log　(mtime 2026-12-18 12:47:16)
+    SUMS OK 10 行
+
+## art173.log　(mtime 2026-12-18 15:36:28)
+    log.cj 指纹 6418fca2efa8（与 stage 件一致）
+    SUMS OK 10 行
+
+## art179.log　(mtime 2026-12-18 20:00:07)
+    指纹 ok：9 件与 tree179.manifest 逐字节一致
+    CLI 非注入态 ok（sha 与 brk118 不同）
+    SUMS OK 10 行
+
+## art180.log　(mtime 2026-12-19 00:17:33)
+    指纹 ok：23 件与 tree180.manifest 逐字节一致
+    CLI 非注入态 ok（sha 与 brk118 不同）
+    SUMS OK 10 行
+
+## art181.log　(mtime 2026-12-19 11:26:35)
+    指纹 ok：12 件与 tree181.manifest 逐字节一致
+    CLI 非注入态 ok（sha 与 brk118 不同）
+    SUMS OK 10 行
+
+## art184b.log　(mtime 2026-12-19 20:45:52)
+      逐条自证：10 条记录与备份**逐字同序**相等（只差空行）
+    ART184B: OK SHA256SUMS 由 28 行压到 10 行（记录 10 条逐字未动、校验全过）20:45:52
+
+## art184-cli.log　(mtime 2026-12-19 20:43:37)
+
+## art184-core.log　(mtime 2026-12-19 20:42:32)
+
+## art184-harbor.log　(mtime 2026-12-19 20:44:43)
+
+## art184.log　(mtime 2026-12-19 20:44:43)
+      指纹 ok：17 件与 tree184.manifest 逐字节一致
+      SUMS OK 10 行（改前 28 行）
+    ART184: OK 20:44:43
 
 ## nc184.A.passes.bad1　(mtime 2026-12-19 17:25:19)
       [A] t1 pass=66 fail=1 rc=0 红集合=[]
@@ -376,6 +519,130 @@
     pass=66 fail=0
     pass=66 fail=0
     pass=66 fail=0
+
+## 152a.load149.log　(mtime 2026-12-19 18:39:11)
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+
+## 152a.load181.log　(mtime 2026-12-19 18:31:31)
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
 
 ## 152a.load184.log　(mtime 2026-12-19 17:18:37)
     pass=67 fail=0
@@ -466,6 +733,11 @@
 ## 152a.shape.log　(mtime 2026-12-19 17:24:03)
     SIG152-SHAPE: OK 加固前 reloads 偏离 1/53 → 加固后 0/50（burst 前提恒成立），基线 15527
 
+## 152a.smoke181.log　(mtime 2026-12-19 18:29:11)
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
     NC85: OK
@@ -509,6 +781,11 @@
     round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
     round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
 
+## g0.15527.log　(mtime 2026-12-19 17:50:38)
+    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
+    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
+    round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -518,7 +795,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 17:42:20)
+## g0_build.log　(mtime 2026-12-19 20:26:17)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -531,10 +808,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 17:50:38)
-    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
-    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
-    round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
+## g0.log　(mtime 2026-12-19 20:34:36)
+    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
+    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
+    round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
 
 ## g0.needlook183.log　(mtime 2026-12-19 17:05:56)
     round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
@@ -568,8 +845,11 @@
 ## g0_r1.15526.log　(mtime 2026-12-19 13:13:33)
     pass=15526 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 17:45:05)
+## g0_r1.15527.log　(mtime 2026-12-19 17:45:05)
     pass=15527 fail=0
+
+## g0_r1.log　(mtime 2026-12-19 20:29:03)
+    pass=15557 fail=0
 
 ## g0_r1.needlook183.log　(mtime 2026-12-19 17:00:25)
     pass=15525 fail=1
@@ -598,8 +878,11 @@
 ## g0_r2.15526.log　(mtime 2026-12-19 13:16:19)
     pass=15526 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 17:47:52)
+## g0_r2.15527.log　(mtime 2026-12-19 17:47:52)
     pass=15527 fail=0
+
+## g0_r2.log　(mtime 2026-12-19 20:31:50)
+    pass=15557 fail=0
 
 ## g0_r2.needlook183.log　(mtime 2026-12-19 17:03:11)
     pass=15526 fail=0
@@ -628,8 +911,11 @@
 ## g0_r3.15526.log　(mtime 2026-12-19 13:19:13)
     pass=15526 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 17:50:38)
+## g0_r3.15527.log　(mtime 2026-12-19 17:50:38)
     pass=15527 fail=0
+
+## g0_r3.log　(mtime 2026-12-19 20:34:36)
+    pass=15557 fail=0
 
 ## g0_r3.needlook183.log　(mtime 2026-12-19 17:05:56)
     pass=15526 fail=0
@@ -643,6 +929,9 @@
 
 ## facecheck183.live.log　(mtime 2026-12-19 17:50:57)
     FACECHECK: OK 登记表与面件双向对得上（135/530 全中）
+
+## facecheck184.live.log　(mtime 2026-12-19 20:47:57)
+    FACECHECK: OK 登记表与面件双向对得上（136/531 全中）
 
 ## step2d.171b.log　(mtime 2026-12-18 12:07:11)
       173A pass=30 fail=0
@@ -884,6 +1173,28 @@
     round3 rc=0 exc=0 pass=15526 fail=0 17:05:56
     STEP183: NEEDS-LOOK
 
+## step184-build-core.log　(mtime 2026-12-19 20:23:28)
+
+## step184-build-verify.log　(mtime 2026-12-19 20:24:46)
+
+## step184.log　(mtime 2026-12-19 20:34:36)
+      184A pass=24 fail=0
+      184A pass=24 fail=0
+      184A pass=24 fail=0
+      152A pass=73 fail=0
+      152A pass=73 fail=0
+      152A pass=73 fail=0
+    VERDICT: GREEN  legs=3 red=0  head=004efe8 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
+    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
+    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
+    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
+    round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
+    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
+    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
+    round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
+    STEP184: OK  (全量合格轮 3/3，pass 期望 15557)
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -950,6 +1261,8 @@
     合计 0 条
     切边共 0 条，涉及 import 语句 0 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
 
+## mas184.log　(mtime 2026-12-19 20:24:54)
+
 ## mas_abl.log　(mtime 2026-12-18 19:27:44)
     基线（8 行改判之前）：跨模块包边 631，最小割 20
     单行归因（各自独立，从同一基线出发）：
@@ -1007,8 +1320,16 @@
       工件自证：harbor-core/cli sha256 与批 178 逐字相同（本批无工件腿，出货态未动）
     CLOSE183: OK 注入态还原(含注入痕 0) + 锚点原位 + 12 件同 sha 且加固面 sha 合登记 + 快照自洽 + 工件 sha 不变 17:50:57
 
+## close184.log　(mtime 2026-12-19 20:56:12)
+    chain ok 20:56:12（step184 已绿且进程退出、NC 腿已 OK）
+    CLOSE184: OK 注入态三层自证 + 锚点原位 + 沿用件零改 + manifest 已登记 20:56:12
+
 ## artcheck182.log　(mtime 2026-12-19 13:35:49)
 
 ## artcheck183.log　(mtime 2026-12-19 17:50:57)
       SHA256SUMS rc=0，OK 10/10 行
       工件自证：harbor-core/cli sha256 与批 178 逐字相同（本批无工件腿，出货态未动）
+
+## artcheck184b.log　(mtime 2026-12-19 20:45:52)
+
+## artcheck184.log　(mtime 2026-12-19 20:56:12)

@@ -49,8 +49,11 @@ if (ovRaw.isSome() && ovRaw.getOrThrow() is HashMap<String, Any>) {   // ← YAM
 恰好是它想防的那件事。⇒ #36 实际是**两条**缺口，第二条此前没入账。
 
 不受影响的：`src/adapter/provider/provider.cj:659-671`、`src/rules/provider/provider.cj:425-453`
-读的是 **JSON 载荷**（provider 拉回来的文件），而 `src/common/json/json.cj:121` 的对象产出就是
-`HashMap<String, Any>` ⇒ 转换成立，不是同族。
+读的是**非保序**解析的产物（`provider.cj:658` / `rules/provider.cj:424,449` 调的是 `yaml.Unmarshal`，
+不是 `UnmarshalOrderedWithPos`；`provider.cj:687` 的失败回退 `convert.ConvertsV2Ray` 才走 JSON）。
+无序路径的顶层与嵌套都落 `HashMap<String, Any>`（`common/json/json.cj:121` 同理）⇒ 转换成立，不是同族。
+**但这是一条前瞻账**：这 8 处之所以有牙，全靠"provider 文件解析不保序"这个前提；哪天为了保订阅顺序把
+`provider.cj:658` 换成保序装载，它们立刻变成与 §一 完全同形的缺口，且同样是**静默跳过**。
 
 ## 三、处置（批 181，改动面很小但有前置）
 

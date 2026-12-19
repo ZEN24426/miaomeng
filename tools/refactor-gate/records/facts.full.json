@@ -1,9 +1,9 @@
 {
-  "head": "ff92add",
+  "head": "004efe8",
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
-  "lines": 127794,
+  "lines": 127793,
   "packages": 142,
   "unmapped_packages": [],
   "pkg_edges": 789,
@@ -51,7 +51,7 @@
     [
       "mihomo.adapter",
       "mihomo.common.utils",
-      1
+      2
     ],
     [
       "mihomo.adapter",
@@ -4670,7 +4670,7 @@
       ]
     },
     "mutsumi-outbound->mutsumi-base": {
-      "pkg_edges": 90,
+      "pkg_edges": 91,
       "pairs": [
         "mihomo.adapter->mihomo.common.atomic",
         "mihomo.adapter->mihomo.common.context",
@@ -7606,11 +7606,12 @@
       ]
     },
     "OrderedMap": {
-      "files": 3,
+      "files": 4,
       "sample": [
         "t_config.cj",
         "t_fqn182.cj",
-        "t_pos160.cj"
+        "t_pos160.cj",
+        "t_smux184.cj"
       ]
     },
     "netip.Prefix": {
@@ -7744,7 +7745,7 @@
   "factory_cases": {
     "adapter/parser.cj": {
       "desc": "出站协议工厂",
-      "case_lines": 21,
+      "case_lines": 19,
       "string_cases": 18
     },
     "adapter/outboundgroup/parser.cj": {

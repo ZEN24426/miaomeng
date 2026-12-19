@@ -75,13 +75,13 @@ public class proxyProviderSchema {
 
 // ParseProxyProvider：解析 proxy-provider 映射（对照 Go；失败 throw）。
 public func ParseProxyProvider(name: String, mapping: HashMap<String, Any>, tunnel: Option<constant.Tunnel>): P.ProxyProvider {
-    // override-expr：[-] expr 引擎未移植，前置拦截（静默丢弃用户配置不可接受）
+    // override-expr：[-] expr 引擎未移植，前置拦截（静默丢弃用户配置不可接受）。
+    // 真 YAML 路径下嵌套块是 OrderedMap（UnmarshalOrderedWithPos 保序产物），硬 `is HashMap`
+    // 恒 false ⇒ 拦截从不触发，override-expr 被 overrideSchema 当未知键静默忽略（#36 同根第二缺口）。
     let ovRaw = mapping.get("override")
-    if (ovRaw.isSome() && ovRaw.getOrThrow() is HashMap<String, Any>) {
-        let ov = (ovRaw.getOrThrow() as HashMap<String, Any>).getOrThrow()
-        if (ov.contains("override-expr")) {
-            throw UnsupportedException("override-expr not supported (expr engine not ported [-])")
-        }
+    if (ovRaw.isSome() && utils.IsAnyMap(ovRaw.getOrThrow())
+        && utils.AnyMapContains(ovRaw.getOrThrow(), "override-expr")) {
+        throw UnsupportedException("override-expr not supported (expr engine not ported [-])")
     }
 
     let decoder = structure.NewDecoder(structure.Option(TagName: "provider", WeaklyTypedInput: true))
