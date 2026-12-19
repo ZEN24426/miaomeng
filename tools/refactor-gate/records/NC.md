@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 20:59:00
+生成时间：2026-12-19 22:12:40
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -315,6 +315,24 @@
       [Z] t3 pass=67 fail=0 rc=0 红集合=[]
     NC184: OK 两臂各恰红 1 项（sig152.pump.reloads），还原已自证 17:37:48
 
+## ncpump185.log　(mtime 2026-12-19 21:59:31)
+      D1 t1 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:43
+      D1 t2 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:50
+      D1 t3 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:58
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      D2 t1 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:20
+      D2 t2 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:25
+      D2 t3 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:30
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      D3 t1 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:57:54
+      D3 t2 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:57:57
+      D3 t3 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:58:00
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      Z1 t1 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:25
+      Z1 t2 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:28
+      Z1 t3 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:30
+    NCPUMP185: OK 本轮所跑臂（D1 D2 D3）各过「必含 ⊆ 实测 ⊆ 必含∪白名单」与「diag 形状」两条断言，还原已自证 21:59:31
+
 ## ncsmux184.log　(mtime 2026-12-19 19:34:05)
       [Z0] t1 pass=24 fail=0 rc=0 红集合=[]
       [Z0] t2 pass=24 fail=0 rc=0 红集合=[]
@@ -412,34 +430,67 @@
       [Z1] t2 pass=73 fail=0 rc=0 红集合=[]
       [Z1] t3 pass=73 fail=0 rc=0 红集合=[]
 
-## load149b.log　(mtime 2026-12-19 19:52:14)
-      r1 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:05 load=8.31
-      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:07 load=8.31
-      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:10 load=11.25
-      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:13 load=13.79
-      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:16 load=13.79
-      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:19 load=16.21
-      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:21 load=16.21
-      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:24 load=18.28
-      r9 pass=73 fail=0 FAILn=0 moved=true premis=1 ign[strands=1 s0=0] strand[s0=0 now=1] 19:51:27 load=18.28
-      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:30 load=20.34
-      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:33 load=20.34
-      r12 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:36 load=22.39
-      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:38 load=24.12
-      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:41 load=24.12
-      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:44 load=25.79
-      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:47 load=25.79
-      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:50 load=27.33
-      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:52 load=27.33
-      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:54 load=25.30
-      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:57 load=25.30
-      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:59 load=23.36
-      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:02 load=23.36
-      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:04 load=21.65
-      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:07 load=21.65
-      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:09 load=19.99
-      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:12 load=19.99
-      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:14 load=18.47
+## load149b.log　(mtime 2026-12-19 21:34:43)
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:00 load=7.22
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:02 load=7.22
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:05 load=9.84
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:08 load=9.84
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:11 load=12.50
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:14 load=12.50
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:17 load=14.78
+      r9 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:19 load=16.88
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:22 load=16.88
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:25 load=18.81
+      r12 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:28 load=18.81
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:30 load=20.75
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:33 load=20.75
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:36 load=22.29
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:39 load=22.29
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:41 load=23.79
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:44 load=25.33
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:47 load=25.33
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:50 load=26.66
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=4] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:53 load=26.66
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:55 load=27.73
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[thread h0=5 sent=1 wait=2 hits=6 parked=1 spin=14 pended=0 pendNow=0] 21:32:59 load=27.73
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:02 load=28.96
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:04 load=29.92
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:07 load=29.92
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:10 load=31.37
+      r28 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:12 load=31.37
+      r29 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:15 load=32.22
+      r30 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:18 load=32.22
+      r31 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:21 load=33.08
+      r32 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:23 load=33.08
+      r33 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:26 load=33.96
+      r34 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:29 load=33.96
+      r35 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:32 load=34.60
+      r36 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:34 load=35.43
+      r37 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:37 load=35.43
+      r38 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:40 load=35.88
+      r39 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:42 load=35.88
+      r40 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:45 load=36.53
+      r41 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:48 load=36.53
+      r42 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:51 load=37.05
+      r43 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:53 load=37.05
+      r44 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=5] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:57 load=37.29
+      r45 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:59 load=37.58
+      r46 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=3] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:02 load=37.58
+      r47 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:05 load=38.10
+      r48 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:08 load=38.10
+      r49 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:11 load=38.25
+      r50 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:13 load=38.25
+      r51 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:16 load=38.55
+      r52 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[thread h0=5 sent=1 wait=2 hits=6 parked=1 spin=17 pended=0 pendNow=0] 21:34:19 load=38.67
+      r53 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:22 load=38.67
+      r54 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:25 load=38.85
+      r55 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:28 load=38.85
+      r56 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:31 load=39.03
+      r57 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:33 load=39.03
+      r58 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:36 load=39.18
+      r59 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:39 load=39.18
+      r60 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:42 load=39.33
+    LOAD149B: OK 满载 60 趟**全绿**（红趟=0；premis 恒 1、strand.* 恒绿、自旋没用满 ⇒ 挂位前提每次真的成立）；moved 观测分桶已落 /home/zen/cjtmp/gate/out/load149b.rounds
 
 ## art172.log　(mtime 2026-12-18 12:47:16)
     SUMS OK 10 行
@@ -786,6 +837,11 @@
     round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
     round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
 
+## g0.15557.log　(mtime 2026-12-19 20:34:36)
+    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
+    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
+    round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -795,7 +851,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 20:26:17)
+## g0_build.log　(mtime 2026-12-19 22:02:29)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -808,10 +864,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 20:34:36)
-    round1 rc=0 exc=0 pass=15557 fail=0 20:29:03
-    round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
-    round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
+## g0.log　(mtime 2026-12-19 22:10:46)
+    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
+    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
+    round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
 
 ## g0.needlook183.log　(mtime 2026-12-19 17:05:56)
     round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
@@ -848,8 +904,11 @@
 ## g0_r1.15527.log　(mtime 2026-12-19 17:45:05)
     pass=15527 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 20:29:03)
+## g0_r1.15557.log　(mtime 2026-12-19 20:29:03)
     pass=15557 fail=0
+
+## g0_r1.log　(mtime 2026-12-19 22:05:15)
+    pass=15558 fail=0
 
 ## g0_r1.needlook183.log　(mtime 2026-12-19 17:00:25)
     pass=15525 fail=1
@@ -881,8 +940,11 @@
 ## g0_r2.15527.log　(mtime 2026-12-19 17:47:52)
     pass=15527 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 20:31:50)
+## g0_r2.15557.log　(mtime 2026-12-19 20:31:50)
     pass=15557 fail=0
+
+## g0_r2.log　(mtime 2026-12-19 22:08:00)
+    pass=15558 fail=0
 
 ## g0_r2.needlook183.log　(mtime 2026-12-19 17:03:11)
     pass=15526 fail=0
@@ -914,8 +976,11 @@
 ## g0_r3.15527.log　(mtime 2026-12-19 17:50:38)
     pass=15527 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 20:34:36)
+## g0_r3.15557.log　(mtime 2026-12-19 20:34:36)
     pass=15557 fail=0
+
+## g0_r3.log　(mtime 2026-12-19 22:10:46)
+    pass=15558 fail=0
 
 ## g0_r3.needlook183.log　(mtime 2026-12-19 17:05:56)
     pass=15526 fail=0
@@ -1195,6 +1260,23 @@
     round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
     STEP184: OK  (全量合格轮 3/3，pass 期望 15557)
 
+## step185-build-verify.log　(mtime 2026-12-19 22:01:03)
+
+## step185.log　(mtime 2026-12-19 22:10:46)
+      152A pass=74 fail=0  sig152.pump.proc h0=5 se
+      152A pass=74 fail=0  sig152.pump.proc h0=5 se
+      152A pass=74 fail=0  sig152.pump.proc h0=5 se
+    VERDICT: GREEN  legs=3 red=0  head=2a64c85 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
+    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
+    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
+    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
+    round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
+    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
+    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
+    round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
+    STEP185: OK  (全量合格轮 3/3，pass 期望 15558，本批零新面，+1 是前提断言)
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -1263,6 +1345,8 @@
 
 ## mas184.log　(mtime 2026-12-19 20:24:54)
 
+## mas185.log　(mtime 2026-12-19 22:01:12)
+
 ## mas_abl.log　(mtime 2026-12-18 19:27:44)
     基线（8 行改判之前）：跨模块包边 631，最小割 20
     单行归因（各自独立，从同一基线出发）：
@@ -1324,6 +1408,11 @@
     chain ok 20:56:12（step184 已绿且进程退出、NC 腿已 OK）
     CLOSE184: OK 注入态三层自证 + 锚点原位 + 沿用件零改 + manifest 已登记 20:56:12
 
+## close185.log　(mtime 2026-12-19 22:10:58)
+    chain ok 22:10:57（step185 已绿且进程退出、NCPUMP185 已 OK）
+      SHA256SUMS rc=0，OK 10/10 行
+    CLOSE185: OK 注入态双尺自证 + 面锚点原位 + 16 条沿用零改 + manifest 18 条 + 工件沿用相符 22:10:58
+
 ## artcheck182.log　(mtime 2026-12-19 13:35:49)
 
 ## artcheck183.log　(mtime 2026-12-19 17:50:57)
@@ -1333,3 +1422,319 @@
 ## artcheck184b.log　(mtime 2026-12-19 20:45:52)
 
 ## artcheck184.log　(mtime 2026-12-19 20:56:12)
+
+## artcheck185.log　(mtime 2026-12-19 22:10:58)
+      SHA256SUMS rc=0，OK 10/10 行
+
+## close184.v1.log.keep　(mtime 2026-12-19 20:35:17)
+    chain ok 20:35:17（step184 已绿且进程退出、NC 腿已 OK）
+    CLOSE184: OK 注入态三层自证 + 锚点原位 + 沿用件零改 + manifest 已登记 20:35:17
+
+## load149b.r60a.log.keep　(mtime 2026-12-19 21:06:34)
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:45 load=6.58
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:48 load=6.58
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:51 load=9.50
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:54 load=9.50
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:56 load=12.02
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:03:59 load=14.50
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:02 load=14.50
+      r9 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:05 load=16.87
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:07 load=16.87
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:10 load=18.72
+      r12 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:04:13 load=18.72
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:16 load=20.66
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:18 load=20.66
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:21 load=22.45
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:04:24 load=24.02
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:27 load=24.02
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:29 load=25.70
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:32 load=25.70
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:35 load=26.84
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:38 load=26.84
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:41 load=28.06
+      r23 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:04:52 load=29.89
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:55 load=30.78
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:04:57 load=30.78
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:00 load=31.68
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:03 load=31.68
+      r28 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:06 load=32.43
+      r29 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:09 load=32.43
+      r30 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:12 load=33.20
+      r31 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:14 load=33.82
+      r32 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:17 load=33.82
+      r33 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:20 load=34.32
+      r34 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:23 load=34.32
+      r35 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:25 load=34.77
+      r36 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:28 load=34.77
+      r37 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:31 load=35.27
+      r38 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:33 load=35.27
+      r39 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:36 load=35.81
+      r40 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:39 load=35.81
+      r41 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:41 load=36.39
+      r42 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:44 load=36.84
+      r43 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:47 load=36.84
+      r44 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:50 load=37.17
+      r45 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:53 load=37.17
+      r46 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:56 load=37.56
+      r47 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:05:59 load=37.56
+      r48 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:01 load=37.83
+      r49 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:04 load=37.83
+      r50 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:07 load=38.25
+      r51 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:09 load=38.47
+      r52 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:12 load=38.47
+      r53 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:15 load=38.83
+      r54 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:17 load=38.83
+      r55 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:21 load=38.92
+      r56 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:06:23 load=38.92
+      r57 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:26 load=39.49
+      r58 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:06:29 load=39.49
+      r59 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] 21:06:31 load=39.61
+      r60 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] 21:06:34 load=39.88
+    LOAD149B: OK 满载 60 趟，新腿零抖动（premis 恒 1、strand.* 恒绿）；moved 观测分桶已落 /home/zen/cjtmp/gate/out/load149b.rounds
+
+## load149b.r60b.log.keep　(mtime 2026-12-19 21:11:36)
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:08:55 load=10.29
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:08:58 load=10.29
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:00 load=13.31
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:03 load=13.31
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:09:06 load=15.69
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:09 load=15.69
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:12 load=17.80
+      r9 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:14 load=19.73
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:09:17 load=19.73
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:20 load=21.36
+      r12 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:23 load=21.36
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:26 load=23.01
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:29 load=23.01
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:31 load=24.53
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:34 load=26.09
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:37 load=26.09
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:40 load=27.37
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:42 load=27.37
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:45 load=28.54
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:48 load=28.54
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:51 load=29.54
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:53 load=29.54
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:56 load=30.53
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:09:59 load=30.53
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:01 load=31.85
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:04 load=32.75
+      r28 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:07 load=32.75
+      r29 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:10 load=33.57
+      r30 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:12 load=33.57
+      r31 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:15 load=34.16
+      r32 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:10:18 load=34.16
+      r33 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:20 load=34.79
+      r34 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:23 load=34.79
+      r35 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:26 load=35.45
+      r36 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:29 load=35.97
+      r37 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:32 load=35.97
+      r38 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:35 load=36.54
+      r39 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:10:38 load=36.54
+      r40 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:10:40 load=36.97
+      r41 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:43 load=36.97
+      r42 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:46 load=37.54
+      r43 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:49 load=37.54
+      r44 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:52 load=37.81
+      r45 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:54 load=38.63
+      r46 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:10:57 load=38.63
+      r47 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:00 load=38.90
+      r48 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] proc[h0=5 sent=1 wait=1 hits=6] 21:11:03 load=38.90
+      r49 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:06 load=39.23
+      r50 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:08 load=39.23
+      r51 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:11 load=39.53
+      r52 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:14 load=39.81
+      r53 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:17 load=39.81
+      r54 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:19 load=40.39
+      r55 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:22 load=40.39
+      r56 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:25 load=40.59
+      r57 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:28 load=40.59
+      r58 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:31 load=40.87
+      r59 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:33 load=40.87
+      r60 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] proc[h0=5 sent=1 wait=1 hits=6] 21:11:36 load=41.12
+    LOAD149B: NEEDS-LOOK 红趟=1 红集合=[sig152.lead.gate ] strand红=0 premis≠1=0 ⇒ 见 /home/zen/cjtmp/gate/out/load149b.rounds（红集合里没有 strand.* 也要单独挂账，别拿「新腿没红」当整场干净）
+
+## load149b.r60c.log.keep　(mtime 2026-12-19 21:25:30)
+      r2 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=40 hits=5 parked=0 pended=0 pendNow=0] 21:22:47 load=10.94
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:22:50 load=13.43
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:22:52 load=13.43
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:22:55 load=15.56
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:22:58 load=15.56
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=3] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:01 load=17.67
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=3] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:04 load=17.67
+      r9 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:07 load=19.62
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:09 load=21.33
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:12 load=21.33
+      r12 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:15 load=22.91
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:18 load=22.91
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:21 load=24.44
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:24 load=24.44
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:26 load=25.69
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:29 load=26.99
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:32 load=26.99
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:35 load=28.19
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:37 load=28.19
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:40 load=29.30
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:43 load=29.30
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:46 load=30.32
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:49 load=30.32
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=3] pump[thread h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:23:52 load=31.25
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:55 load=32.03
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:23:57 load=32.03
+      r28 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=0 pendNow=0] 21:24:00 load=32.75
+      r29 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:03 load=32.75
+      r30 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:06 load=33.33
+      r31 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:09 load=33.33
+      r32 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:11 load=33.87
+      r33 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:14 load=34.52
+      r34 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:17 load=34.52
+      r35 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:20 load=35.28
+      r36 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:23 load=35.28
+      r37 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:25 load=35.82
+      r38 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:28 load=35.82
+      r39 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:31 load=36.23
+      r40 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:34 load=36.23
+      r41 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:37 load=36.69
+      r42 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:40 load=37.04
+      r43 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:42 load=37.04
+      r44 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:24:45 load=37.44
+      r45 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:48 load=37.44
+      r46 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:51 load=37.72
+      r47 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:53 load=37.72
+      r48 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:56 load=37.98
+      r49 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:24:59 load=37.98
+      r50 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=0 pendNow=0] 21:25:02 load=38.39
+      r51 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:04 load=38.84
+      r52 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:07 load=38.84
+      r53 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[thread h0=5 sent=1 wait=2 hits=6 parked=0 pended=0 pendNow=0] 21:25:10 load=39.01
+      r54 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:13 load=39.01
+      r55 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:16 load=39.17
+      r56 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:19 load=39.17
+      r57 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:25:21 load=39.56
+      r58 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:24 load=39.99
+      r59 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 pended=0 pendNow=0] 21:25:27 load=39.99
+      r60 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 pended=1 pendNow=0] 21:25:30 load=40.31
+    LOAD149B: NEEDS-LOOK 红趟=1 红集合=[sig152.pump.proc.delivered ] strand红=0 premis≠1=0 ⇒ 见 /home/zen/cjtmp/gate/out/load149b.rounds（红集合里没有 strand.* 也要单独挂账，别拿「新腿没红」当整场干净）
+
+## load149b.r60d.log.keep　(mtime 2026-12-19 21:34:43)
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:00 load=7.22
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:02 load=7.22
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:05 load=9.84
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:08 load=9.84
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:11 load=12.50
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:14 load=12.50
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:17 load=14.78
+      r9 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:19 load=16.88
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:22 load=16.88
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:25 load=18.81
+      r12 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:28 load=18.81
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:30 load=20.75
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:33 load=20.75
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:36 load=22.29
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:39 load=22.29
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:32:41 load=23.79
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:44 load=25.33
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:47 load=25.33
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:50 load=26.66
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=4] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:53 load=26.66
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:32:55 load=27.73
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[thread h0=5 sent=1 wait=2 hits=6 parked=1 spin=14 pended=0 pendNow=0] 21:32:59 load=27.73
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:02 load=28.96
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:04 load=29.92
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:07 load=29.92
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:10 load=31.37
+      r28 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:12 load=31.37
+      r29 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:15 load=32.22
+      r30 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:18 load=32.22
+      r31 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:21 load=33.08
+      r32 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:23 load=33.08
+      r33 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:26 load=33.96
+      r34 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:29 load=33.96
+      r35 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:32 load=34.60
+      r36 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:34 load=35.43
+      r37 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:37 load=35.43
+      r38 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:40 load=35.88
+      r39 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:42 load=35.88
+      r40 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:45 load=36.53
+      r41 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:48 load=36.53
+      r42 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:51 load=37.05
+      r43 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:53 load=37.05
+      r44 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=5] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:33:57 load=37.29
+      r45 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:33:59 load=37.58
+      r46 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=3] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:02 load=37.58
+      r47 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:05 load=38.10
+      r48 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:08 load=38.10
+      r49 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:11 load=38.25
+      r50 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:13 load=38.25
+      r51 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:16 load=38.55
+      r52 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[thread h0=5 sent=1 wait=2 hits=6 parked=1 spin=17 pended=0 pendNow=0] 21:34:19 load=38.67
+      r53 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:22 load=38.67
+      r54 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=1] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:25 load=38.85
+      r55 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:28 load=38.85
+      r56 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=2] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:31 load=39.03
+      r57 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:33 load=39.03
+      r58 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:36 load=39.18
+      r59 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=2 hits=6 parked=1 spin=0 pended=0 pendNow=0] 21:34:39 load=39.18
+      r60 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1 premis=1 hadBit=0] lead[caught=true tries=1] pump[proc h0=5 sent=1 wait=1 hits=6 parked=1 spin=0 pended=1 pendNow=0] 21:34:42 load=39.33
+    LOAD149B: OK 满载 60 趟**全绿**（红趟=0；premis 恒 1、strand.* 恒绿、自旋没用满 ⇒ 挂位前提每次真的成立）；moved 观测分桶已落 /home/zen/cjtmp/gate/out/load149b.rounds
+
+## load149b.v1.log.keep　(mtime 2026-12-19 19:52:14)
+      r1 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:05 load=8.31
+      r2 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:07 load=8.31
+      r3 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:10 load=11.25
+      r4 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:13 load=13.79
+      r5 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:16 load=13.79
+      r6 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:19 load=16.21
+      r7 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:21 load=16.21
+      r8 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:24 load=18.28
+      r9 pass=73 fail=0 FAILn=0 moved=true premis=1 ign[strands=1 s0=0] strand[s0=0 now=1] 19:51:27 load=18.28
+      r10 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:30 load=20.34
+      r11 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:33 load=20.34
+      r12 pass=72 fail=1 FAILn=1 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:36 load=22.39
+      r13 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:38 load=24.12
+      r14 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:41 load=24.12
+      r15 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:44 load=25.79
+      r16 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:47 load=25.79
+      r17 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:50 load=27.33
+      r18 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:52 load=27.33
+      r19 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:54 load=25.30
+      r20 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:57 load=25.30
+      r21 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:51:59 load=23.36
+      r22 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:02 load=23.36
+      r23 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:04 load=21.65
+      r24 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:07 load=21.65
+      r25 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:09 load=19.99
+      r26 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:12 load=19.99
+      r27 pass=73 fail=0 FAILn=0 moved=false premis=1 ign[strands=0 s0=0] strand[s0=0 now=1] 19:52:14 load=18.47
+
+## ncpump185.ok.log.keep　(mtime 2026-12-19 22:00:10)
+      D1 t1 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:43
+      D1 t2 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:50
+      D1 t3 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:58
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      D2 t1 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:20
+      D2 t2 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:25
+      D2 t3 pass=63 fail=11 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.premise sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:56:30
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      D3 t1 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:57:54
+      D3 t2 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:57:57
+      D3 t3 pass=73 fail=1 spin=40 parked=0 红集合=[sig152.pump.proc.premise ] 21:58:00
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      Z1 t1 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:25
+      Z1 t2 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:28
+      Z1 t3 pass=74 fail=0 FAILn=0 红集合=[NONE] 21:59:30
+    NCPUMP185: OK 本轮所跑臂（D1 D2 D3）各过「必含 ⊆ 实测 ⊆ 必含∪白名单」与「diag 形状」两条断言，还原已自证 21:59:31
+
+## ncpump185.probe.log.keep　(mtime 2026-12-19 21:41:51)
+      D1 t1 pass=71 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:38:31
+      D1 t2 pass=71 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:38:39
+      D1 t3 pass=71 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:38:46
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      D2 t1 pass=64 fail=9 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:40:08
+      D2 t2 pass=64 fail=9 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:40:12
+      D2 t3 pass=63 fail=10 spin=-1 parked=-1 红集合=[sig152.pump.burst.sent sig152.pump.hit sig152.pump.hup.sent sig152.pump.polls sig152.pump.proc.delivered sig152.pump.proc.sent sig152.pump.reloads sig152.pump.slow.path sig152.pump.terminated sig152.pump.term.sent ] 21:40:17
+      还原三层自证通过（sha 相等 + git 对 HEAD 零差异）sha(S)=1651e9ab778b sha(E)=0969685c50b3
+      Z1 t1 pass=73 fail=0 FAILn=0 红集合=[NONE] 21:41:46
+      Z1 t2 pass=73 fail=0 FAILn=0 红集合=[NONE] 21:41:49
+      Z1 t3 pass=73 fail=0 FAILn=0 红集合=[NONE] 21:41:51
+    NCPUMP185: PROBE 本轮所跑臂（D1 D2）实测红集已落 /home/zen/cjtmp/gate/out/ncpump185.arms，sha 与 git 两层自证通过，但 EXPECT 仍是 TBD ⇒ 按实测固化后再取 OK（坑 592）

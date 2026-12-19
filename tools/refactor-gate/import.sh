@@ -206,6 +206,10 @@ done
   # 已占用的 nc184.* 命名），而旧通配 nc1*.log 只认"nc 后面紧跟数字"的名字 ⇒ 四臂+三臂的判定行整批隐身，
   # 而 records/NC.md 里看着"NC 腿都收进来了"（坑 583 同族：留了通道却没走，且这次是通道本身错位）。
   # 同理补 load1[0-9a-z]*.log（#149 的 60 趟满载臂）与 art1[0-9][0-9]*.log（工件腿判定行 + 两件新 sha 出处）。
+  # *.log.keep 是批 182 补的（坑 528 的下游缺口）：归档轮按"绝不覆盖"改名成 .log.keep 之后，
+  # 上面所有通配的尾巴都是 `.log` ⇒ 它们整批进不了 NC.md。而台账里恰恰拿这些 .keep 当原件引用
+  # （PUMPDEL-154.md §七 引 out/load149b.r60d.log.keep 与 out/ncpump185.probe.log.keep）——
+  # 后来人 clone 仓库按引用找不到读数，只能重跑一条 60 趟的满载腿。引用与固化处必须同轨。
   for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc[a-z]*[0-9][0-9][0-9].log \
            "$BENCH"/gate/out/nc184.*.passes "$BENCH"/gate/out/nc[a-z]*[0-9][0-9][0-9].*.passes \
            "$BENCH"/gate/out/load1[0-9a-z]*.log "$BENCH"/gate/out/art1[0-9][0-9]*.log \
@@ -221,7 +225,8 @@ done
            "$BENCH"/gate/out/mas*.log "$BENCH"/gate/out/gperf.181ab.judge*.log \
            "$BENCH"/gate/out/gperf.181ab.fp.log "$BENCH"/gate/out/gperf.181ab.ncth.log \
            "$BENCH"/gate/out/chain181perf.log \
-           "$BENCH"/gate/out/close1[0-9][0-9]*.log "$BENCH"/gate/out/artcheck*.log; do
+           "$BENCH"/gate/out/close1[0-9][0-9]*.log "$BENCH"/gate/out/artcheck*.log \
+           "$BENCH"/gate/out/*.log.keep; do
     [ -f "$f" ] || continue
     # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
     # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
@@ -240,6 +245,8 @@ done
     case "$(basename "$f")" in 152a*.log|load1*.log) cap=60 ;; \
         nc184.*.passes|nc[a-z]*[0-9][0-9][0-9].*.passes) cap=10 ;; \
         nc[a-z]*[0-9][0-9][0-9].log|art1[0-9][0-9]*.log) cap=60 ;; esac
+    # 归档轮的 .keep 与它对应的正式腿同形（满载 60 趟 / NC 三臂 / 入树链三轮）⇒ 20 行窗口必然切掉前半臂。
+    case "$(basename "$f")" in *.log.keep) cap=60 ;; esac
     # NC-[A-D]→NC-[A-J]：批 180 的六臂是 E–J，沿用旧字符类会让「NC-J 成立」这种关键读数整批隐身
     # （snap183 只查 FQN-VECTORS-70.md 里有没有 NC-J，结论层没有就是台账与结论各讲一套）。
     # FACECHECK/SHA256SUMS rc=/自证 三条同理：坑 581/582 的处置件出的是 "FACECHECK: OK …"、

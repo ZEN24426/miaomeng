@@ -1,5 +1,5 @@
 {
- "head": "004efe8",
+ "head": "2a64c85",
  "packages": 142,
  "viol_total": 30,
  "viol_lines": 93,
@@ -257,11 +257,11 @@
   }
  ],
  "diff": {
-  "against_head": "ff92add",
+  "against_head": "004efe8",
   "against_total": 30,
   "added": [],
   "removed": [],
   "pkg_pairs_identical": true,
-  "edge_lines_identical": false
+  "edge_lines_identical": true
  }
 }
