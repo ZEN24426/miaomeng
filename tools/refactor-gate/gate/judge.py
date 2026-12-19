@@ -5,6 +5,7 @@ legs: g1 | g2 | g3 | all
 退出码：0 全绿（WARN 允许），1 有 FAIL，2 用法/文件错。
 """
 import json
+import os
 import sys
 
 LEG_KEYS = {
@@ -13,7 +14,15 @@ LEG_KEYS = {
            "unmapped_packages", "mutex_total",
            # §3.3：带锁容器的调用点（比 lock_total 更贴近"热路径还有没有锁"）
            "xsync_call_sites", "xsync_calls_map", "xsync_call_total",
-           "xsync_call_by_file", "xsync_lib"],
+           "xsync_call_by_file", "xsync_lib",
+           # R2 棘轮（红线②）：控制面反向深入数据面的边权
+           "module_edges", "ctl_side",
+           # R3 零基线（红线③）：数据面内部跨进程 IPC，采集须先过 strip_cj
+           "ipc_total", "ipc_sites", "ipc_by_file", "ipc_pattern",
+           "lex_stripped_files", "lex_removed_ranges",
+           # #165 棘轮（守挂账 #106）：数据面"持锁跨网络拨号"站点
+           "lockdial_sites", "lockdial_total", "lockdial_map", "lockdial_by_file",
+           "lockdial_pattern"],
     "g2": ["adapter_type_members", "adapter_type_implemented", "adapter_type_unimplemented",
            "outbound_case_strings", "outbound_case_unknown", "eq_ops", "eq_ops_tostring",
            "factory_cases"],
@@ -23,6 +32,40 @@ LEG_KEYS = {
 # S1 哨兵：Step 4 改名前必须补齐覆盖的 FQN 向量（当前缺口先记 WARN，改名子批转 FAIL）
 S1_REQUIRED = ["JsonNull", "RawJson", "OptVal", "OrderedMap", "netip.Prefix"]
 S1_STEP4_GAP = set()
+
+# R2（红线②）：`mortis-ctl` 反向伸进数据面的包边只许减不许增。它和 boundary_violations 方向互补——
+# 后者管"数据面不许 import 控制面"，这条管"控制面别把触手伸得更深/换个门继续伸"（票 19 采纳）。
+CTL_MODULE = "mortis-ctl"
+
+
+def ctl_reach_delta(facts_me, base_me, ctl_side):
+    """返回 (fails, notes)：pkg_edges 上升 或 出现新包对 = 红；收窄只出 NOTE（不自动改基线）。"""
+    fails, notes = [], []
+    ctl_side = set(ctl_side)
+    for key, rec in sorted(facts_me.items()):
+        a, _sep, b = key.partition("->")
+        if a != CTL_MODULE or b in ctl_side:
+            continue
+        brec = base_me.get(key) or {}
+        cur_pairs, base_pairs = set(rec.get("pairs", [])), set(brec.get("pairs", []))
+        new_pairs = sorted(cur_pairs - base_pairs)
+        gone_pairs = sorted(base_pairs - cur_pairs)
+        cur_n, base_n = rec.get("pkg_edges", 0), brec.get("pkg_edges", 0)
+        if new_pairs:
+            fails.append(f"R2 ctl 越权新增包对 {len(new_pairs)}（{key} {base_n}->{cur_n} 边）："
+                         f"{new_pairs[:6]}")
+        if cur_n > base_n:
+            fails.append(f"R2 ctl 边权上升 {key}：{base_n} -> {cur_n}（红线②只许减）")
+        if gone_pairs or cur_n < base_n:
+            notes.append(f"R2 {key} 收窄：边 {base_n}->{cur_n}，消除包对 {len(gone_pairs)} "
+                         f"{gone_pairs[:4]} ⇒ 须重定基线，否则这条棘轮会一直报旧账")
+    for key, brec in sorted(base_me.items()):
+        a, _sep, b = key.partition("->")
+        if a != CTL_MODULE or b in ctl_side or key in facts_me:
+            continue
+        notes.append(f"R2 {key} 整组消除（{brec.get('pkg_edges')} 边 / "
+                     f"{len(brec.get('pairs', []))} 对）⇒ 须重定基线")
+    return fails, notes
 
 
 def load(p):
@@ -38,16 +81,27 @@ def name_value(site):
     return (parts[0], parts[2].strip() if len(parts) > 2 else "")
 
 
-def judge(facts, base, legs, phase="step1"):
-    results = []
-    lock_allow = set()
-    try:
-        for line in open("/home/zen/cjtmp/gate/lock_allowlist.txt", encoding="utf-8"):
+def lock_allowlist_path():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "lock_allowlist.txt")
+
+
+def load_lock_allowlist():
+    """豁免清单缺失即抛错：静默当空集会让"凭空更红"无处可查。"""
+    p = lock_allowlist_path()
+    if not os.path.isfile(p):
+        raise FileNotFoundError(f"lock_allowlist 缺失：{p}")
+    allow = set()
+    with open(p, encoding="utf-8") as f:
+        for line in f:
             line = line.split("#")[0].strip()
             if line:
-                lock_allow.add(line)
-    except OSError:
-        pass
+                allow.add(line)
+    return p, allow
+
+
+def judge(facts, base, legs, phase="step1"):
+    results = []
+    allow_path, lock_allow = load_lock_allowlist()
 
     if "g1" in legs:
         fails, notes = [], []
@@ -107,7 +161,74 @@ def judge(facts, base, legs, phase="step1"):
             fails.append(f"数据面 import json/structure/yaml 上升 "
                          f"{base['schema_import_sites_from_data']} -> "
                          f"{facts['schema_import_sites_from_data']}")
-        results.append(("G1-boundary", "FAIL" if fails else "PASS", fails, notes))
+        # R2（红线②）：控制面反向边权棘轮。缺 ctl_side 的旧 facts 件不静默跳过——
+        # 静默跳过等于"凭空少一条判据"，与 #162 修的 allowlist 缺失同形。
+        if "module_edges" in facts or "module_edges" in base:
+            if "ctl_side" not in facts:
+                fails.append("R2 无法判定：facts 缺 ctl_side（旧采集件）⇒ 用新 gate.py 重采 facts")
+            else:
+                r2f, r2n = ctl_reach_delta(facts.get("module_edges", {}),
+                                           base.get("module_edges", {}), facts["ctl_side"])
+                fails.extend(r2f)
+                notes.extend(r2n)
+        # R3（红线③：数据面内部禁跨进程 IPC）零基线哨兵。采集一律在 strip_cj 之后（#161），
+        # 所以这里除了"新增即红"还要盯**剥离器本身有没有生效**——它失效时 ipc_total 会掉回
+        # raw 口径（真树 16 行假红）或伪 0（诱饵被当代码但计数恰好没涨），两种都不许当绿。
+        if "ipc_total" not in facts:
+            fails.append("R3 无法判定：facts 缺 ipc_total（旧采集件）⇒ 用带 lex_strip 的 gate.py 重采")
+        else:
+            bn = base.get("ipc_total")
+            if bn is None:
+                notes.append("R3 基线未含 ipc_total ⇒ 按零基线起账（下次重定基线把实测值写进 baseline）")
+                bn = 0
+            if facts["ipc_total"] > bn:
+                new = sorted(set(facts["ipc_sites"]) - set(base.get("ipc_sites", [])))
+                fails.append(f"R3 数据面新增跨进程 IPC 原语 {facts['ipc_total'] - bn} 处"
+                             f"（{bn} -> {facts['ipc_total']}）：{new[:6]}")
+            elif facts["ipc_total"] < bn:
+                notes.append(f"R3 数据面 IPC {bn} -> {facts['ipc_total']} ⇒ 须重定基线")
+            if facts.get("lex_stripped_files") != facts.get("files"):
+                fails.append(f"R3 采集面异常：stripped_files={facts.get('lex_stripped_files')} "
+                             f"!= files={facts.get('files')} ⇒ 剥离未覆盖全部 .cj")
+            if not facts.get("lex_removed_ranges"):
+                fails.append("R3 采集面异常：lex_removed_ranges=0 ⇒ strip_cj 疑退化成恒等"
+                             "（真树实测 481 件 / 21006 段注释串被剥离，见 records/IPC188-164.md §二）")
+        # S_lockdial（#165，守挂账 #106）：数据面"持锁跨网络拨号"站点棘轮。
+        # 键用**归一化站点串**（file + 空白折叠后的代码），不是行号——行号会随上文插入平移，
+        # 拿行号做集合差就是把"没新增持锁拨号"判成新增（xsync_calls_map 同款坑，nc8 首证假红 5 处）。
+        if "lockdial_map" not in facts:
+            fails.append("S_lockdial 无法判定：facts 缺 lockdial_map（旧采集件）"
+                         "⇒ 用带 strip_cj 的 gate.py 重采")
+        else:
+            bm = base.get("lockdial_map")
+            if bm is None:
+                fails.append("S_lockdial 无法判定：baseline 未起账 lockdial_map"
+                             "⇒ 显式重定基线（把现树站点写进 baseline），不许拿 None 当零基线放过")
+            else:
+                fm = facts["lockdial_map"]
+                new = sorted(set(fm) - set(bm))
+                gone = sorted(set(bm) - set(fm))
+                # grew 只管"基线里已有的站点次数变多"：全新站点由 new 那条报，
+                # 否则 NC188 注入臂实测会出现"同站点次数上升：[基线里根本没有的站点]+1"这种自相矛盾话术。
+                grew = sorted([f"{k}+{fm[k]-bm[k]}" for k in fm if k in bm and fm[k] > bm[k]])
+                if new:
+                    fails.append(f"S_lockdial 新增持锁拨号 {len(new)} 类（红线①/挂账 #106）：{new[:4]}")
+                if grew:
+                    fails.append(f"S_lockdial 同站点次数上升：{grew[:4]}")
+                if gone or facts["lockdial_total"] < base.get("lockdial_total", 10 ** 9):
+                    notes.append(f"S_lockdial 收窄 {base.get('lockdial_total')} -> "
+                                 f"{facts['lockdial_total']}，消除 {len(gone)} 类 {gone[:3]} "
+                                 f"⇒ 须重定基线")
+                else:
+                    bt = base.get("lockdial_total")
+                    # 「基线同值」只在真同值时说：B/C 臂实测 total 2->3 或类数上升却走到这一支，
+                    # 旧话术会在红 verdict 里附一句安抚，读报告的人容易只看见后半句。
+                    same = facts["lockdial_total"] == bt and len(fm) == len(bm)
+                    notes.append(f"S_lockdial 站点 {facts['lockdial_total']} 处"
+                                 f"{'（基线同值）' if same else f'（基线 {bt} 处 / {len(bm)} 类 ⇒ 上升见上）'}："
+                                 f"{facts.get('lockdial_by_file', {})}")
+        results.append(("G1-boundary", "FAIL" if fails else "PASS", fails,
+                        notes + [f"lock_allowlist={allow_path} 豁免 {len(lock_allow)} 条"]))
 
     if "g2" in legs:
         fails, notes = [], []
@@ -164,7 +285,11 @@ def main():
     if "all" in legs:
         legs = ["g1", "g2", "g3"]
     phase = a[a.index("--phase") + 1] if "--phase" in a else "step1"
-    res = judge(facts, base, legs, phase)
+    try:
+        res = judge(facts, base, legs, phase)
+    except FileNotFoundError as e:
+        print(f"FATAL {e}", file=sys.stderr)
+        return 2
     red = 0
     for name, status, fails, notes in res:
         print(f"[{status}] {name}")

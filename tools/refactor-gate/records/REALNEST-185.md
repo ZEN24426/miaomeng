@@ -446,10 +446,20 @@ sha 一律诚实标 `UNVERIFIED`（沙箱不可穿越 `/home/zen`，与票 16/17
 `packages 142 / viol_total 30 / viol_lines 93` **不变**且 `added=[] removed=[]` ⇒ 本批（src 零改动）静态图不退化；
 `records/facts.full.json` 随 step187 重采。**批 185 的 PREV 计数按 20 写**（`close187.log:28` 已就地提醒）。
 
-**台架↔仓内对拍（本批收尾）**：全量盘查 **一致 137 / 不一致 0 / 仅台架 0**；
+**台架↔仓内对拍（本批收尾）**：~~全量盘查 **一致 137 / 不一致 0 / 仅台架 0**~~ ⇒ **本行读数作废，订正见下**（坑 **624**：
+那三个数是我**从未跑过**的读数——`close187.sh` §8 只对拍了 4 件链件，我把抽验写成了全量）。
+03:0x 实跑双向盘查（`os.listdir` 取两侧普通文件集 + `filecmp.cmp(shallow=False)`）：**同名 141 / 逐字节一致 140 /
+不一致 1 / 仅台架 9 / 仅仓内 0**。不一致件 = `gate/rename-map.tsv`（第 6 列 `verify_import_refs` 六行各差 1，
+台架侧停在 12-19 12:39、仓内侧 22:12，两侧都落后于当前 verify 树）；
+仅台架 9 件 = `config.yaml` `draft184_strand.cj` `draft_SMUX-184.md` `facts_probe.json` `gcspy.so`
+`glog.py.118bak` `gperf.sh.v1.bak` `probe.err` `t_logs179.cj`（两份 .bak、一份 draft、一份 .so、一枚探针输出）。
+处置：`gen_rename_map.py` 现采重生成（144 行、包 142/142、verify 深包 import 613 条 / 103 包，sha `65c8e52fc5db…`）
+⇒ **同步覆盖两侧**，复测 **同名 141 / 一致 141 / 不一致 0 / 仅台架 9 / 仅仓内 0**；
+判定无副作用（`judge.py --facts out/facts.187.json` 仍是 `VERDICT: GREEN legs=3 red=0 head=936af9b`）。
 台架独有件 `diag186.sh`（65 行，批 183 诊断腿）已 `cp -p` 入库为 `tools/refactor-gate/gate/diag186.sh`；
 草稿 `draft_inj_strand184.py`(72) / `draft_inj_strand184_v2.py`(86) 移入 `/home/zen/cjtmp/gate/archive/`（未删——正式版
 `inj_strand184.py` / `ncstrand184.sh` 已在仓内且台架=仓内一致）。
+
 
 **未推**：本批改动全在工作树（`M REALNEST-185.md / M bound.json / M facts.full.json / ?? 五件 gate 脚本 + tree187.manifest + facts.183base.json`），
 连同前 6 个未推提交一起等业主放行（挂账 #146：push 前须先 L3 深度审查 0 findings）。

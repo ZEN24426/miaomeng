@@ -5869,7 +5869,7 @@
     "src/common/crypto/mlkem768.cj:429:m.aHat[i * mlkemK + j] = mlkemSampleNtt(m.rho, j, i)",
     "src/common/crypto/mlkem768.cj:435:m.sHat[i] = mlkemSampleCbd(sigma, n)",
     "src/common/crypto/mlkem768.cj:440:e[i] = mlkemSampleCbd(sigma, n)",
-    "src/common/crypto/mlkem768.cj:445:m.tHat[i] = mlkemCopyPoly(e[i]) // t = A ∘ s + e",
+    "src/common/crypto/mlkem768.cj:445:m.tHat[i] = mlkemCopyPoly(e[i]) // t = A \u2218 s + e",
     "src/common/crypto/mlkem768.cj:472:m.aHat[i * mlkemK + j] = mlkemSampleNtt(m.rho, j, i)",
     "src/common/crypto/mlkem768.cj:485:ek[384 * mlkemK + i] = rho[i]",
     "src/common/crypto/mlkem768.cj:512:r[i] = mlkemSampleCbd(rnd, n)",
@@ -5883,7 +5883,7 @@
     "src/common/crypto/modes.cj:95:out[i] = src[i]",
     "src/common/crypto/poly1305.cj:38:block[i] = 0",
     "src/common/crypto/poly1305.cj:41:block[i] = msg[off + i]",
-    "src/common/crypto/poly1305.cj:45:block[take] = 1  // 2^(8*take) 标记",
+    "src/common/crypto/poly1305.cj:45:block[take] = 1  // 2^(8*take) \u6807\u8bb0",
     "src/common/crypto/rc4.cj:15:s[k] = UInt8(k)",
     "src/common/crypto/rc4.cj:21:s[k] = s[j2]",
     "src/common/crypto/rc4.cj:22:s[j2] = tmp",
@@ -6008,9 +6008,9 @@
     "src/common/dnsmsg/edns.cj:612:b[3] = UInt8(Expire & 0xFF)",
     "src/common/dnsmsg/edns.cj:690:b[0] = UInt8((Timeout >> 8) & 0xFF)",
     "src/common/dnsmsg/edns.cj:691:b[1] = UInt8(Timeout & 0xFF)",
-    "src/common/dnsmsg/edns.cj:990:msg[o] = UInt8((Int64(el.Option()) >> 8) & 0xFF) // 选项码",
+    "src/common/dnsmsg/edns.cj:990:msg[o] = UInt8((Int64(el.Option()) >> 8) & 0xFF) // \u9009\u9879\u7801",
     "src/common/dnsmsg/edns.cj:991:msg[o + 1] = UInt8(el.Option() & 0xFF)",
-    "src/common/dnsmsg/edns.cj:992:msg[o + 2] = UInt8((Int64(b.size) >> 8) & 0xFF) // 长度",
+    "src/common/dnsmsg/edns.cj:992:msg[o + 2] = UInt8((Int64(b.size) >> 8) & 0xFF) // \u957f\u5ea6",
     "src/common/dnsmsg/edns.cj:993:msg[o + 3] = UInt8(Int64(b.size) & 0xFF)",
     "src/common/dnsmsg/edns.cj:1000:msg[o + i] = b[i]",
     "src/common/dnsmsg/labels.cj:558:out[i] = out[i] - 0x20",
@@ -6018,7 +6018,7 @@
     "src/common/dnsmsg/labels.cj:661:out[i] = b[i]",
     "src/common/dnsmsg/msg.cj:652:msg[headerEnd - 2] = UInt8((rdlength >> 8) & 0xFF)",
     "src/common/dnsmsg/msg.cj:653:msg[headerEnd - 1] = UInt8(rdlength & 0xFF)",
-    "src/common/dnsmsg/msg_helpers.cj:109:src[i] = src[i] & 0xDF // a-z → A-Z",
+    "src/common/dnsmsg/msg_helpers.cj:109:src[i] = src[i] & 0xDF // a-z \u2192 A-Z",
     "src/common/dnsmsg/msg_helpers.cj:134:out[oi] = UInt8((c0 << 3) | (c1 >> 2))",
     "src/common/dnsmsg/msg_helpers.cj:135:out[oi + 1] = UInt8(((c1 & 0x3) << 6) | (c2 << 1) | (c3 >> 4))",
     "src/common/dnsmsg/msg_helpers.cj:136:out[oi + 2] = UInt8(((c3 & 0xF) << 4) | (c4 >> 1))",
@@ -6076,9 +6076,9 @@
     "src/common/dnsmsg/msg_helpers.cj:619:msg[off + i] = b64[i]",
     "src/common/dnsmsg/msg_helpers.cj:637:msg[off + i] = b32[i]",
     "src/common/dnsmsg/msg_helpers.cj:724:msg[i] = 0",
-    "src/common/dnsmsg/msg_helpers.cj:743:msg[o] = UInt8(window & 0xFF) // 窗口号",
-    "src/common/dnsmsg/msg_helpers.cj:744:msg[o + 1] = UInt8(length & 0xFF) // 窗口内字节数",
-    "src/common/dnsmsg/msg_helpers.cj:746:msg[bi] = msg[bi] | UInt8(1 << (7 - t64 % 8)) // 置位",
+    "src/common/dnsmsg/msg_helpers.cj:743:msg[o] = UInt8(window & 0xFF) // \u7a97\u53e3\u53f7",
+    "src/common/dnsmsg/msg_helpers.cj:744:msg[o + 1] = UInt8(length & 0xFF) // \u7a97\u53e3\u5185\u5b57\u8282\u6570",
+    "src/common/dnsmsg/msg_helpers.cj:746:msg[bi] = msg[bi] | UInt8(1 << (7 - t64 % 8)) // \u7f6e\u4f4d",
     "src/common/dnsmsg/msg_helpers.cj:789:sb[i] = dddToByteAt(sb, i + 1)",
     "src/common/dnsmsg/msg_helpers.cj:792:sb[j] = sb[j + 3]",
     "src/common/dnsmsg/msg_helpers.cj:802:sb[j] = sb[j + 1]",
@@ -6215,7 +6215,7 @@
     "src/common/dnsmsg/types.cj:668:m[RcodeNXRrset] = \"NXRRSET\"",
     "src/common/dnsmsg/types.cj:669:m[RcodeNotAuth] = \"NOTAUTH\"",
     "src/common/dnsmsg/types.cj:670:m[RcodeNotZone] = \"NOTZONE\"",
-    "src/common/dnsmsg/types.cj:671:m[RcodeBadSig] = \"BADSIG\" // 亦称 RcodeBadVers，见 RFC 6891",
+    "src/common/dnsmsg/types.cj:671:m[RcodeBadSig] = \"BADSIG\" // \u4ea6\u79f0 RcodeBadVers\uff0c\u89c1 RFC 6891",
     "src/common/dnsmsg/types.cj:672:m[RcodeBadKey] = \"BADKEY\"",
     "src/common/dnsmsg/types.cj:673:m[RcodeBadTime] = \"BADTIME\"",
     "src/common/dnsmsg/types.cj:674:m[RcodeBadMode] = \"BADMODE\"",
@@ -6388,7 +6388,7 @@
     "src/component/dhcp/dhcp.cj:68:pkt[5] = xid[1]",
     "src/component/dhcp/dhcp.cj:69:pkt[6] = xid[2]",
     "src/component/dhcp/dhcp.cj:70:pkt[7] = xid[3]",
-    "src/component/dhcp/dhcp.cj:71:pkt[10] = 0x80 // flags: 广播位（WithBroadcast(true)）",
+    "src/component/dhcp/dhcp.cj:71:pkt[10] = 0x80 // flags: \u5e7f\u64ad\u4f4d\uff08WithBroadcast(true)\uff09",
     "src/component/dhcp/dhcp.cj:72:pkt[11] = 0x00",
     "src/component/dhcp/dhcp.cj:74:pkt[28 + i] = mac[i] // chaddr",
     "src/component/dhcp/dhcp.cj:76:pkt[236] = DHCP_MAGIC[0]",
@@ -7775,22 +7775,22 @@
   "eq_ops_tostring": 18,
   "factory_cases": {
     "adapter/parser.cj": {
-      "desc": "出站协议工厂",
+      "desc": "\u51fa\u7ad9\u534f\u8bae\u5de5\u5382",
       "case_lines": 21,
       "string_cases": 18
     },
     "adapter/outboundgroup/parser.cj": {
-      "desc": "策略组工厂",
+      "desc": "\u7b56\u7565\u7ec4\u5de5\u5382",
       "case_lines": 6,
       "string_cases": 5
     },
     "listener/inbound/parse.cj": {
-      "desc": "入站工厂",
+      "desc": "\u5165\u7ad9\u5de5\u5382",
       "case_lines": 18,
       "string_cases": 15
     },
     "rules/parser.cj": {
-      "desc": "规则工厂",
+      "desc": "\u89c4\u5219\u5de5\u5382",
       "case_lines": 37,
       "string_cases": 36
     }
@@ -7801,5 +7801,31 @@
     "version_name": "constant/version.cj:6:public let MihomoName: String = \"mihomo\"",
     "banner": "hub/entry/entry.cj:412:println(\"Mihomo Meta ${constant.Version} linux x86_64 with cangjie ${constant.BuildTime}\")",
     "tt_appname": "transport/trusttunnel/trusttunnel.cj:293:const ttAppName = \"mihomo\""
-  }
+  },
+  "ctl_side": [
+    "mortis-ctl",
+    "mutsumi-schema"
+  ],
+  "ipc_total": 0,
+  "ipc_sites": [],
+  "ipc_by_file": {},
+  "ipc_pattern": "\\b(socketpair|mkfifo|shmget|shmat|flock|pipe2|popen|execve|fork|spawnProcess|syscall\\.\\w*Exec)\\b",
+  "lockdial_sites": [
+    "src/adapter/outbound/ssh.cj:61->70:dialerV.DialContext(ctx, \"tcp\", addrV)",
+    "src/tunnel/tunnel.cj:533->553:connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))"
+  ],
+  "lockdial_total": 2,
+  "lockdial_map": {
+    "src/adapter/outbound/ssh.cj:dialerV.DialContext(ctx,\"\",addrV)": 1,
+    "src/tunnel/tunnel.cj:connOpt=Some(rematchProxy.DialContext(context.Background(),metadata))": 1
+  },
+  "lockdial_by_file": {
+    "src/adapter/outbound/ssh.cj": 1,
+    "src/tunnel/tunnel.cj": 1
+  },
+  "lockdial_pattern": [
+    "\\.lock\\s*\\(",
+    "\\bDial[A-Za-z_]*\\s*\\(|\\B\\.Dial\\s*\\(",
+    "\\.unlock\\s*\\("
+  ]
 }

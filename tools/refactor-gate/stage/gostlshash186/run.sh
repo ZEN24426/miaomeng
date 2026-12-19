@@ -9,7 +9,7 @@
 #
 # 两条腿：chain = write → Sum(nil) → write(mac[:4])（照仓颉侧 armA）；plain = 裸 SHA1 一次性写到底。
 # 纪律：绑核 `taskset -c 3` 必须与 sha1bench186 一致，否则两表不可互比；
-#      本目录不含编译产物 `gsh`（生成物）；打印 `go version` 把工具链版本钉进读数原件。
+#      本目录**只存源码**（`gsh` 由 run.sh 现编，不入库）；打印 `go version` 把工具链版本钉进读数原件。
 set -u
 [ "$(id -u)" = 1000 ] || { echo "FATAL 本腿必须以 zen(uid 1000) 跑，当前 uid=$(id -u)（坑 468）"; exit 1; }
 D=$(cd "$(dirname "$0")" && pwd)
@@ -19,14 +19,17 @@ CPU=${CPU:-3}
 mkdir -p "$O"
 command -v go >/dev/null 2>&1 || { echo "FATAL 现场没有 go 工具链，这条对照腿无从谈起（坑 608 同源）"; exit 1; }
 
+# 同样在临时目录里编：证据目录里不许留 `gsh` 二进制（import.sh 的整目录同步是 cp -a，会连它一起吸进仓）。
+W=$(mktemp -d /home/zen/cjtmp/gostlshash186.XXXXXX)
+cp -p "$D/main.go" "$D/go.mod" "$W/"
 BLOG="$O/gostlshash.build.$TAG.log"
-if ! (cd "$D" && go build -o gsh . > "$BLOG" 2>&1); then
+if ! (cd "$W" && go build -o gsh . > "$BLOG" 2>&1); then
   echo "FATAL go build 失败，见 $BLOG"; tail -20 "$BLOG"; exit 1
 fi
-[ -x "$D/gsh" ] || { echo "FATAL 产物不存在：$D/gsh"; exit 1; }
+[ -x "$W/gsh" ] || { echo "FATAL 产物不存在：$W/gsh"; exit 1; }
 
 LOG="$O/gostlshash.$TAG.log"
-{ go version; taskset -c "$CPU" "$D/gsh"; } > "$LOG" 2>&1
+{ go version; taskset -c "$CPU" "$W/gsh"; } > "$LOG" 2>&1
 rc=$?
 [ -s "$LOG" ] || { echo "FATAL 对照读数为零字节（坑 536），rc=$rc"; exit 1; }
 cat "$LOG"

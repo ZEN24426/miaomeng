@@ -1,5 +1,5 @@
 {
-  "head": "936af9b",
+  "head": "9ddf81e",
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
@@ -4956,6 +4956,10 @@
       ]
     }
   },
+  "ctl_side": [
+    "mortis-ctl",
+    "mutsumi-schema"
+  ],
   "boundary_violations": [
     "mihomo.adapter -> mihomo.common.json",
     "mihomo.adapter -> mihomo.common.structure",
@@ -7572,6 +7576,30 @@
     "src/listener/vmess/server.cj",
     "src/rules/provider/parse.cj",
     "src/rules/provider/provider.cj"
+  ],
+  "ipc_sites": [],
+  "ipc_total": 0,
+  "ipc_by_file": {},
+  "ipc_pattern": "\\b(socketpair|mkfifo|shmget|shmat|flock|pipe2|popen|execve|fork|spawnProcess|syscall\\.\\w*Exec)\\b",
+  "lex_stripped_files": 481,
+  "lex_removed_ranges": 21006,
+  "lockdial_sites": [
+    "src/adapter/outbound/ssh.cj:61->70:dialerV.DialContext(ctx, \"tcp\", addrV)",
+    "src/tunnel/tunnel.cj:533->553:connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))"
+  ],
+  "lockdial_total": 2,
+  "lockdial_map": {
+    "src/adapter/outbound/ssh.cj:dialerV.DialContext(ctx,\"\",addrV)": 1,
+    "src/tunnel/tunnel.cj:connOpt=Some(rematchProxy.DialContext(context.Background(),metadata))": 1
+  },
+  "lockdial_by_file": {
+    "src/adapter/outbound/ssh.cj": 1,
+    "src/tunnel/tunnel.cj": 1
+  },
+  "lockdial_pattern": [
+    "\\.lock\\s*\\(",
+    "\\bDial[A-Za-z_]*\\s*\\(|\\B\\.Dial\\s*\\(",
+    "\\.unlock\\s*\\("
   ],
   "fqn_reflection_sites": [
     "src/common/json/marshal.cj:425:mihomo.common.json.JsonNull",

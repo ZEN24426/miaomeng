@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 22:12:40
+生成时间：2026-12-20 04:01:43
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -315,6 +315,311 @@
       [Z] t3 pass=67 fail=0 rc=0 红集合=[]
     NC184: OK 两臂各恰红 1 项（sig152.pump.reloads），还原已自证 17:37:48
 
+## nc186.build-core.log　(mtime 2026-12-20 00:25:52)
+
+## nc186.build-verify.log　(mtime 2026-12-20 00:27:14)
+
+## nc186.driver.log　(mtime 2026-12-20 00:01:33)
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望红 [realnest185.marshal.empty_top realnest185.marshal.order]（顶层 OrderedMap 落 scalarText） ==
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      FATAL 红集合不符：期望 [realnest185.marshal.empty_top,realnest185.marshal.order]，实得 [realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 13 条红（嵌套形状 7 + provider.inline_* 3 + chain.* 3） ==
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      FATAL 红集合不符：期望 [realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，实得 [realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 4 条红（seq_onekey/seq_empty/seq_inline/three） ==
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      FATAL 红集合不符：期望 [realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，实得 [realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 4 条红（order/nested_order/seq_inline/three） ==
+      ⇒ NC-D 构建失败（注入件建不起来 ≠ 判据红，不许记为反证成功）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成 to-string 兜底 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    NC186: FAIL 见上方不符项（红集合不符/注入落空/还原失败都算）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+
+## nc186.fail1.log　(mtime 2026-12-19 23:30:36)
+
+## nc186.fail2.log　(mtime 2026-12-19 23:35:12)
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+    NC186 ABORT：185A 基线不绿，先修面/树再谈 NC
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+
+## nc186.log　(mtime 2026-12-20 00:27:14)
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望 4 条红（order/empty_top + twin_scalar/twin_quote：孪生对照的 OrderedMap 侧就在顶层） ==
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.empty_top,realnest185.marshal.order,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 11 条红（嵌套形状 5：nested_order/nested_empty/three/quote_has/roundtrip + provider.inline_* 3 + chain.* 3） ==
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=28 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 5 条红（seq_onekey/seq_empty/seq_inline/three + roundtrip，rootD 里有 ArrayList→OrderedMap 一条腿） ==
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=34 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 4 条红（order/nested_order/seq_inline/three） ==
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=35 fail=4  fail行=4 红集合=[realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.seq_inline,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成 to-string 兜底 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=37 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      pass=39 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    NC186: OK 五臂红集合各自命中，基线与还原后均 pass=39/fail=0
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=c53749312a431a4e 与钉值相同）
+
+## nc187.build-core.log　(mtime 2026-12-20 02:28:11)
+
+## nc187.build-verify.log　(mtime 2026-12-20 02:29:28)
+
+## nc187.fail1.log　(mtime 2026-12-20 01:43:00)
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望 6 条红（旧 4 条 + 批 184 新增的 order_multi/leaf_types 都在顶层） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 12 条红（嵌套形状 5 + provider.inline_* 3 + chain.* 3 + leaf_types） ==
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      FATAL 红集合不符：期望 [realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，实得 [realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 5 条红（seq_* 3 + three + roundtrip） ==
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 6 条红（旧 4 条 + order_multi + leaf_types；twin_* 键升序故不红） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成占位文本 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-F) AnyMap 腿改走**逆插入序**（方向维，替代已证伪的 HashMap 桶序臂）⇒ 期望 8 条红（D 的 6 条 + twin_scalar/twin_quote） ==
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-G) scalarText 的 Bool 渲染成 yes/no ⇒ 期望恰 2 条红（three + leaf_types）；provider.*/chain.* 不红，因 decodeBoolValue 认 YAML 1.1 词 ==
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      FATAL 红集合不符：期望 [realnest185.marshal.leaf_types,realnest185.marshal.three]，实得 [realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    NC187: FAIL 见上方不符项（红集合不符/注入落空/恒等臂/还原失败都算）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+
+## nc187.log　(mtime 2026-12-20 02:29:28)
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望 6 条红（旧 4 条 + 批 184 新增的 order_multi/leaf_types 都在顶层） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 15 条红（嵌套形状 5 + provider.inline_* 3 + provider.file_* 3 + chain.* 3 + leaf_types）。批 184 补牙给面件 yaml.cj:129-131 加了 smux 块，file 腿从此也吃嵌套 map ⇒ 旧期望 12 失效（坑 615：改了判据输入就要全臂重推，不是只加新条） ==
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 5 条红（seq_* 3 + three + roundtrip） ==
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 6 条红（旧 4 条 + order_multi + leaf_types；twin_* 键升序故不红） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成占位文本 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-F) AnyMap 腿改走**逆插入序**（方向维，替代已证伪的 HashMap 桶序臂）⇒ 期望 8 条红（D 的 6 条 + twin_scalar/twin_quote） ==
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-G) scalarText 的 Bool 渲染成 yes/no ⇒ 期望 11 条红（marshal.three/leaf_types + provider.file_* 3 + provider.inline_* 3 + chain.* 3）。原推『provider/chain 不红，因 decodeBoolValue 认 YAML 1.1 词』已证伪（坑 616）：那条词表分支被 structure.cj:552 的 option.GoYamlMode 门控，而子解码点（adapter/parser.cj:78 等）都是默认 false ⇒ 回解 yes 到 Bool 目标即抛。门控一改就得重推本臂 ==
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    NC187: OK 七臂红集合各自命中，基线与还原后均 pass=40/fail=0
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+
+## nc187.ok187.log　(mtime 2026-12-20 02:29:28)
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望 6 条红（旧 4 条 + 批 184 新增的 order_multi/leaf_types 都在顶层） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 15 条红（嵌套形状 5 + provider.inline_* 3 + provider.file_* 3 + chain.* 3 + leaf_types）。批 184 补牙给面件 yaml.cj:129-131 加了 smux 块，file 腿从此也吃嵌套 map ⇒ 旧期望 12 失效（坑 615：改了判据输入就要全臂重推，不是只加新条） ==
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 5 条红（seq_* 3 + three + roundtrip） ==
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 6 条红（旧 4 条 + order_multi + leaf_types；twin_* 键升序故不红） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成占位文本 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-F) AnyMap 腿改走**逆插入序**（方向维，替代已证伪的 HashMap 桶序臂）⇒ 期望 8 条红（D 的 6 条 + twin_scalar/twin_quote） ==
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-G) scalarText 的 Bool 渲染成 yes/no ⇒ 期望 11 条红（marshal.three/leaf_types + provider.file_* 3 + provider.inline_* 3 + chain.* 3）。原推『provider/chain 不红，因 decodeBoolValue 认 YAML 1.1 词』已证伪（坑 616）：那条词表分支被 structure.cj:552 的 option.GoYamlMode 门控，而子解码点（adapter/parser.cj:78 等）都是默认 false ⇒ 回解 yes 到 Bool 目标即抛。门控一改就得重推本臂 ==
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=29 fail=11  fail行=12 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    NC187: OK 七臂红集合各自命中，基线与还原后均 pass=40/fail=0
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+
+## nc187.oom1.log　(mtime 2026-12-20 02:02:57)
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      pass=40 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]，三趟一致）
+    == NC-A) 删 Marshal 顶层的 IsAnyMap 分支 ⇒ 期望 6 条红（旧 4 条 + 批 184 新增的 order_multi/leaf_types 都在顶层） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-B) 删 appendMapValue 的 IsAnyMap 分支 ⇒ 期望 15 条红（嵌套形状 5 + provider.inline_* 3 + provider.file_* 3 + chain.* 3 + leaf_types）。批 184 补牙给面件  加了  块，file 腿从此也吃嵌套 map ⇒ 旧期望 12 失效（坑 615：改了判据输入就要全臂重推，不是只加新条） ==
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      pass=25 fail=15  fail行=16 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-C) 只删 appendSeqEntry 的 IsAnyMap 分支 ⇒ 期望 5 条红（seq_* 3 + three + roundtrip） ==
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      pass=35 fail=5  fail行=5 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-D) AnyMap 腿改走字典序（丢插入序）⇒ 期望 6 条红（旧 4 条 + order_multi + leaf_types；twin_* 键升序故不红） ==
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      pass=34 fail=6  fail行=6 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-E) scalarText 末尾 throw 换成占位文本 ⇒ 期望 unsup_top/unsup_nested 红 ==
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      pass=38 fail=2  fail行=2 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+    == NC-F) AnyMap 腿改走**逆插入序**（方向维，替代已证伪的 HashMap 桶序臂）⇒ 期望 8 条红（D 的 6 条 + twin_scalar/twin_quote） ==
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      pass=32 fail=8  fail行=8 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]
+      ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
+      还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
+
+## nc188.log　(mtime 2026-12-20 03:47:52)
+    NC188: OK 三哨兵×三臂 10/10 全过，红集合与独立推导双向核对通过，真树 src 零改动
+
 ## ncpump185.log　(mtime 2026-12-19 21:59:31)
       D1 t1 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:43
       D1 t2 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:50
@@ -528,6 +833,17 @@
       指纹 ok：17 件与 tree184.manifest 逐字节一致
       SUMS OK 10 行（改前 28 行）
     ART184: OK 20:44:43
+
+## art186-cli.log　(mtime 2026-12-20 00:45:30)
+
+## art186-core.log　(mtime 2026-12-20 00:44:19)
+
+## art186-harbor.log　(mtime 2026-12-20 00:46:36)
+
+## art186.log　(mtime 2026-12-20 00:46:36)
+      指纹 ok：20 件与 tree186.manifest 逐字节一致
+      SUMS OK 10 行（改前 10 行）
+    ART186: OK 00:46:36
 
 ## nc184.A.passes.bad1　(mtime 2026-12-19 17:25:19)
       [A] t1 pass=66 fail=1 rc=0 红集合=[]
@@ -842,6 +1158,21 @@
     round2 rc=0 exc=0 pass=15557 fail=0 20:31:50
     round3 rc=0 exc=0 pass=15557 fail=0 20:34:36
 
+## g0.15558.log　(mtime 2026-12-19 22:10:46)
+    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
+    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
+    round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
+
+## g0.15597.log　(mtime 2026-12-20 00:40:04)
+    round1 rc=0 exc=0 pass=15597 fail=0 00:34:31
+    round2 rc=0 exc=0 pass=15597 fail=0 00:37:17
+    round3 rc=0 exc=0 pass=15597 fail=0 00:40:04
+
+## g0.15598.log　(mtime 2026-12-20 02:44:50)
+    round1 rc=0 exc=0 pass=15598 fail=0 02:39:16
+    round2 rc=0 exc=0 pass=15598 fail=0 02:42:04
+    round3 rc=0 exc=0 pass=15598 fail=0 02:44:50
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -851,7 +1182,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 22:02:29)
+## g0_build.log　(mtime 2026-12-20 03:52:01)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -864,10 +1195,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 22:10:46)
-    round1 rc=0 exc=0 pass=15558 fail=0 22:05:15
-    round2 rc=0 exc=0 pass=15558 fail=0 22:08:00
-    round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
+## g0.log　(mtime 2026-12-20 04:00:21)
+    round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
+    round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
+    round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
 
 ## g0.needlook183.log　(mtime 2026-12-19 17:05:56)
     round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
@@ -907,8 +1238,17 @@
 ## g0_r1.15557.log　(mtime 2026-12-19 20:29:03)
     pass=15557 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 22:05:15)
+## g0_r1.15558.log　(mtime 2026-12-19 22:05:15)
     pass=15558 fail=0
+
+## g0_r1.15597.log　(mtime 2026-12-20 00:34:31)
+    pass=15597 fail=0
+
+## g0_r1.15598.log　(mtime 2026-12-20 02:39:16)
+    pass=15598 fail=0
+
+## g0_r1.log　(mtime 2026-12-20 03:54:47)
+    pass=15598 fail=0
 
 ## g0_r1.needlook183.log　(mtime 2026-12-19 17:00:25)
     pass=15525 fail=1
@@ -943,8 +1283,17 @@
 ## g0_r2.15557.log　(mtime 2026-12-19 20:31:50)
     pass=15557 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 22:08:00)
+## g0_r2.15558.log　(mtime 2026-12-19 22:08:00)
     pass=15558 fail=0
+
+## g0_r2.15597.log　(mtime 2026-12-20 00:37:17)
+    pass=15597 fail=0
+
+## g0_r2.15598.log　(mtime 2026-12-20 02:42:04)
+    pass=15598 fail=0
+
+## g0_r2.log　(mtime 2026-12-20 03:57:34)
+    pass=15598 fail=0
 
 ## g0_r2.needlook183.log　(mtime 2026-12-19 17:03:11)
     pass=15526 fail=0
@@ -979,8 +1328,17 @@
 ## g0_r3.15557.log　(mtime 2026-12-19 20:34:36)
     pass=15557 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 22:10:46)
+## g0_r3.15558.log　(mtime 2026-12-19 22:10:46)
     pass=15558 fail=0
+
+## g0_r3.15597.log　(mtime 2026-12-20 00:40:04)
+    pass=15597 fail=0
+
+## g0_r3.15598.log　(mtime 2026-12-20 02:44:50)
+    pass=15598 fail=0
+
+## g0_r3.log　(mtime 2026-12-20 04:00:21)
+    pass=15598 fail=0
 
 ## g0_r3.needlook183.log　(mtime 2026-12-19 17:05:56)
     pass=15526 fail=0
@@ -1277,6 +1635,62 @@
     round3 rc=0 exc=0 pass=15558 fail=0 22:10:46
     STEP185: OK  (全量合格轮 3/3，pass 期望 15558，本批零新面，+1 是前提断言)
 
+## step186-build-core.log　(mtime 2026-12-20 00:29:06)
+
+## step186-build-verify.log　(mtime 2026-12-20 00:30:24)
+
+## step186.log　(mtime 2026-12-20 00:40:04)
+      前置点名通过（修复在位 + 双尺自证 + 面 39 条 + NC186 已 OK + 对照件可取）
+      185A pass=39 fail=0 红集=0条  realnest185.diag elem_om=true elem_hm_
+      185A pass=39 fail=0 红集=0条  realnest185.diag elem_om=true elem_hm_
+      185A pass=39 fail=0 红集=0条  realnest185.diag elem_om=true elem_hm_
+    VERDICT: GREEN  legs=3 red=0  head=5925c14 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15597 fail=0 00:34:31
+    round1 rc=0 exc=0 pass=15597 fail=0 00:34:31
+    round2 rc=0 exc=0 pass=15597 fail=0 00:37:17
+    round2 rc=0 exc=0 pass=15597 fail=0 00:37:17
+    round3 rc=0 exc=0 pass=15597 fail=0 00:40:04
+    round1 rc=0 exc=0 pass=15597 fail=0 00:34:31
+    round2 rc=0 exc=0 pass=15597 fail=0 00:37:17
+    round3 rc=0 exc=0 pass=15597 fail=0 00:40:04
+    STEP186: OK rid=r20261220002800-2799187  (全量合格轮 3/3，pass 期望 15597=基线 15558 + 新面 39)
+
+## step187-build-core.log　(mtime 2026-12-20 02:33:47)
+
+## step187-build-verify.log　(mtime 2026-12-20 02:35:06)
+
+## step187.log　(mtime 2026-12-20 02:44:51)
+      185A pass=40 fail=0 合计=40（须 40）红集=0条
+      185A pass=40 fail=0 合计=40（须 40）红集=0条
+      185A pass=40 fail=0 合计=40（须 40）红集=0条
+    VERDICT: GREEN  legs=3 red=0  head=936af9b branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15598 fail=0 02:39:16
+    round1 rc=0 exc=0 pass=15598 fail=0 02:39:16
+    round2 rc=0 exc=0 pass=15598 fail=0 02:42:04
+    round2 rc=0 exc=0 pass=15598 fail=0 02:42:04
+    round3 rc=0 exc=0 pass=15598 fail=0 02:44:50
+    round1 rc=0 exc=0 pass=15598 fail=0 02:39:16
+    round2 rc=0 exc=0 pass=15598 fail=0 02:42:04
+    round3 rc=0 exc=0 pass=15598 fail=0 02:44:50
+    STEP187: OK rid=r20261220023241-3468977  (全量合格轮 3/3，pass 期望 15598=基线 15597 + 净增 1)
+
+## step188-build-core.log　(mtime 2026-12-20 03:49:17)
+
+## step188-build-verify.log　(mtime 2026-12-20 03:50:35)
+
+## step188.log　(mtime 2026-12-20 04:00:21)
+    VERDICT: GREEN  legs=3 red=0  head=9ddf81e branch=mutsumi dirty=True
+    VERDICT: GREEN  legs=3 red=0  head=9ddf81e branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
+    round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
+    round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
+    round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
+    round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
+    round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
+    round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
+    round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
+    STEP188: OK rid=r20261220034755-3539832  (全量合格轮 3/3，pass 期望 15598=基数 15598 + 净增 0)
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -1347,6 +1761,12 @@
 
 ## mas185.log　(mtime 2026-12-19 22:01:12)
 
+## mas186.log　(mtime 2026-12-20 00:30:25)
+
+## mas187.log　(mtime 2026-12-20 02:35:07)
+
+## mas188.log　(mtime 2026-12-20 03:50:38)
+
 ## mas_abl.log　(mtime 2026-12-18 19:27:44)
     基线（8 行改判之前）：跨模块包边 631，最小割 20
     单行归因（各自独立，从同一基线出发）：
@@ -1413,6 +1833,45 @@
       SHA256SUMS rc=0，OK 10/10 行
     CLOSE185: OK 注入态双尺自证 + 面锚点原位 + 16 条沿用零改 + manifest 18 条 + 工件沿用相符 22:10:58
 
+## close186.log　(mtime 2026-12-20 00:41:38)
+    chain ok 00:41:38（step186 已绿且进程退出、NC186 已 OK）
+      双尺自证通过（备份逐字节一致 + git 侧差异哈希相符）
+      round1 rc=0 exc=0 pass=15597 fail=0 00:34:31
+      round2 rc=0 exc=0 pass=15597 fail=0 00:37:17
+      round3 rc=0 exc=0 pass=15597 fail=0 00:40:04
+      全量三轮 pass=15597 fail=0 在盘（基线 15558 + 新面 39）
+      SHA256SUMS rc=0，OK 10/10 行
+    CLOSE186: OK 双尺自证 + 面锚点原位（含两处头注订正）+ 17 条沿用零改 + manifest 20 条 + 全量三轮 15597 + 工件起点仍是批181/182 出货值 00:41:38
+
+## close187.log　(mtime 2026-12-20 02:45:13)
+    chain ok 02:45:12（step187 已绿且进程退出、NC187 已 OK）
+      BASE 腿 pass=40 fail=0 ×3，红集合空（坐标系与残留都对）
+      A 臂 pass=34 fail=6 红 6 条逐字命中 arm_set，pass+fail=40 自洽
+      B 臂 pass=25 fail=15 红 15 条逐字命中 arm_set，pass+fail=40 自洽
+      C 臂 pass=35 fail=5 红 5 条逐字命中 arm_set，pass+fail=40 自洽
+      D 臂 pass=34 fail=6 红 6 条逐字命中 arm_set，pass+fail=40 自洽
+      E 臂 pass=38 fail=2 红 2 条逐字命中 arm_set，pass+fail=40 自洽
+      F 臂 pass=32 fail=8 红 8 条逐字命中 arm_set，pass+fail=40 自洽
+      G 臂 pass=29 fail=11 红 11 条逐字命中 arm_set，pass+fail=40 自洽
+      Z 腿 pass=40 fail=0 ×3，红集合空（坐标系与残留都对）
+      round1 rc=0 exc=0 pass=15598 fail=0 02:39:16
+      round2 rc=0 exc=0 pass=15598 fail=0 02:42:04
+      round3 rc=0 exc=0 pass=15598 fail=0 02:44:50
+      全量三轮 pass=15598 fail=0 在盘（基线 15597 出处批 183 的 g0 读数 + 本批净 +1）
+      SHA256SUMS rc=0，OK 10/10 行
+    CLOSE187: OK 零改动三尺 + NC187 七臂逐字复查(每趟 pass+fail=40，与记录件 §十 的 ARMSET 记账一致) + 面锚点 17/2/7/11/3 + 19 条沿用零改 + manifest 20 条（面 sha 已换）+ 全量三轮 15598 + 工件沿用相符 02:45:13
+
+## close188.log　(mtime 2026-12-20 04:00:53)
+      链前置：STEP188: OK rid=r20261220034755-3539832 + NC188: OK 在盘 + 基数同源(15598)
+      三条诱饵臂的假绿自证齐（raw 命中>0 + 剥离后 0 + removed 增大）
+      baseline 格式自证：末尾换行在位（round-trip 口径未破）
+      round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
+      round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
+      round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
+      全量三轮 pass=15598 fail=0 在盘且读数唯一（基数出处批 184 的 g0 三轮，本批 PLUS=0）
+      静态判定 legs=all GREEN 在盘（VERDICT: GREEN  legs=3 red=0  head=9ddf81e branch=mutsumi dirty=True）
+    CLOSE188: OK 双零改动 + 改动集不外溢 + NC188 十臂逐字回 EXPECT(记录件同源) + 基线纯追加 40→50 + 面 40 条 sha 不换 + 20 条树指纹整体同 sha + 全量三轮 15598 唯一 + 工件沿用实算相符 + 11 件一致 + 无反引号 04:00:53
+
 ## artcheck182.log　(mtime 2026-12-19 13:35:49)
 
 ## artcheck183.log　(mtime 2026-12-19 17:50:57)
@@ -1424,6 +1883,14 @@
 ## artcheck184.log　(mtime 2026-12-19 20:56:12)
 
 ## artcheck185.log　(mtime 2026-12-19 22:10:58)
+      SHA256SUMS rc=0，OK 10/10 行
+
+## artcheck186.log　(mtime 2026-12-20 00:46:36)
+
+## artcheck186.pre.log　(mtime 2026-12-20 00:41:38)
+      SHA256SUMS rc=0，OK 10/10 行
+
+## artcheck187.log　(mtime 2026-12-20 02:45:13)
       SHA256SUMS rc=0，OK 10/10 行
 
 ## close184.v1.log.keep　(mtime 2026-12-19 20:35:17)
