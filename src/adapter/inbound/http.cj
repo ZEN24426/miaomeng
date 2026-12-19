@@ -12,7 +12,7 @@ import mihomo.transport.socks5
 // NewHTTP：普通 http 请求入站（改写+中继路径用）。
 public func NewHTTP(target: socks5.Addr, srcConn: net.Conn, conn: net.Conn,
     additions: Array<Addition>): (net.Conn, constant.Metadata) {
-    let metadata = parseSocksAddr(target)
+    let metadata = socks5.parseSocksAddr(target)
     metadata.NetWork = constant.NetWork.TCP
     metadata.Type = constant.Type.HTTP
     metadata.RawSrcAddr = srcConn.RemoteAddr()
@@ -25,7 +25,7 @@ public func NewHTTP(target: socks5.Addr, srcConn: net.Conn, conn: net.Conn,
 // NewHTTPS：CONNECT 请求入站。
 public func NewHTTPS(target: socks5.Addr, conn: net.Conn,
     additions: Array<Addition>): (net.Conn, constant.Metadata) {
-    let metadata = parseSocksAddr(target)
+    let metadata = socks5.parseSocksAddr(target)
     metadata.NetWork = constant.NetWork.TCP
     metadata.Type = constant.Type.HTTPS
     metadata.RawSrcAddr = conn.RemoteAddr()

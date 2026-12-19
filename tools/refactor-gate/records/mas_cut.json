@@ -12,17 +12,5 @@
   "mutsumi-outbound",
   "mortis-ctl"
  ],
- "cut": [
-  {
-   "from": "mutsumi-proto",
-   "to": "mutsumi-inbound",
-   "n": 1,
-   "pairs": [
-    [
-     "mihomo.transport.smux",
-     "mihomo.adapter.inbound"
-    ]
-   ]
-  }
- ]
+ "cut": []
 }

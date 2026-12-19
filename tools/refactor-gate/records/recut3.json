@@ -1,17 +1,5 @@
 {
- "baseline_cut": 1,
+ "baseline_cut": 0,
  "pkg_graph_is_dag": true,
- "rows": [
-  {
-   "pkg_from": "mihomo.transport.smux",
-   "pkg_to": "mihomo.adapter.inbound",
-   "mod_from": "mutsumi-proto",
-   "mod_to": "mutsumi-inbound",
-   "import_lines": 1,
-   "cut_if_removed": 0,
-   "gain": -1,
-   "load_bearing": false,
-   "disposition": "不在包级环上 ⇒ 单向改造即可断开，不必先破环"
-  }
- ]
+ "rows": []
 }

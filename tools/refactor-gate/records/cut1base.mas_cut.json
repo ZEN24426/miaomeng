@@ -1,0 +1,28 @@
+{
+ "order": [
+  "mutsumi-base",
+  "mutsumi-contract",
+  "mutsumi-log",
+  "mutsumi-geo",
+  "mutsumi-resolve",
+  "mutsumi-schema",
+  "mutsumi-core",
+  "mutsumi-proto",
+  "mutsumi-inbound",
+  "mutsumi-outbound",
+  "mortis-ctl"
+ ],
+ "cut": [
+  {
+   "from": "mutsumi-proto",
+   "to": "mutsumi-inbound",
+   "n": 1,
+   "pairs": [
+    [
+     "mihomo.transport.smux",
+     "mihomo.adapter.inbound"
+    ]
+   ]
+  }
+ ]
+}

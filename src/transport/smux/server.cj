@@ -11,7 +11,6 @@ package mihomo.transport.smux
 
 import std.sync.Mutex
 
-import mihomo.adapter.inbound
 import mihomo.common.io
 import mihomo.common.net
 import mihomo.constant
@@ -223,7 +222,7 @@ func SocksAddrToSing(addr: net.Addr, fallback: Array<Byte>): Array<Byte> {
 }
 
 func serveStream(st: net.Conn, tunnel: constant.Tunnel, tp: constant.Type,
-    additions: Array<inbound.Addition>): Unit {
+    additions: Array<socks5.Addition>): Unit {
     let fb = Array<Byte>(2, repeat: 0)
     let (_, fe) = io.ReadFull(st, fb, 0, 2)
     if (fe.isSome()) {
@@ -238,7 +237,7 @@ func serveStream(st: net.Conn, tunnel: constant.Tunnel, tp: constant.Type,
     }
     if ((flags & 1) == 0) {
         let conn = ServerResponseConn(st)
-        let (c, metadata) = inbound.NewSocket(socks5.Addr(target), conn, tp, additions)
+        let (c, metadata) = socks5.NewSocket(socks5.Addr(target), conn, tp, additions)
         tunnel.HandleTCPConn(c, metadata)
         return
     }
@@ -270,7 +269,7 @@ func serveStream(st: net.Conn, tunnel: constant.Tunnel, tp: constant.Type,
         }
         let pkt = UdpServerPacket(st, wmux, sent, rAddr, inAddr, payload,
             packetAddr: packetAddr, dstSing: dst)
-        let (_, metadata) = inbound.NewPacket(socks5.Addr(dst), pkt, tp, additions)
+        let (_, metadata) = socks5.NewPacket(socks5.Addr(dst), pkt, tp, additions)
         tunnel.HandleUDPPacket(pkt, metadata)
     }
     st.Close()
@@ -291,7 +290,7 @@ public func IsMagicAddr(target: socks5.Addr): Bool {
 
 // ServeConn：在已解密的代理连接上承载 sing-mux 会话（MagicDestination 路由）。
 public func ServeConn(conn: net.Conn, tunnel: constant.Tunnel, tp: constant.Type,
-    additions: Array<inbound.Addition>): Unit {
+    additions: Array<socks5.Addition>): Unit {
     let hs = Array<Byte>(2, repeat: 0)
     let (_, he) = io.ReadFull(conn, hs, 0, 2)
     if (he.isSome()) {

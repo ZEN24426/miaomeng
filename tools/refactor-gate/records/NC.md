@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 00:15:22
+生成时间：2026-12-19 12:39:43
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -146,6 +146,25 @@
       pass=6 fail=0  fail行=0
     NC180: OK
 
+## nc181.build-core.log　(mtime 2026-12-19 10:57:44)
+
+## nc181.build-verify.log　(mtime 2026-12-19 10:59:01)
+
+## nc181.log　(mtime 2026-12-19 10:59:02)
+      pass=8 fail=0  fail行=0
+    == NC-A) 壳转调把 additions 换成空数组（模拟重构漏传参数）⇒ 只 A181-3 应红 ==
+      pass=7 fail=1  fail行=1
+    == NC-B) WithDstAddr 壳转调 WithSrcAddr（模拟张冠李戴）⇒ 只 A181-5 应红 ==
+      pass=7 fail=1  fail行=1
+    == NC-C) trimFQDN 的 while 改 if（模拟边界条件退化成单次）⇒ 只 A181-6 应红 ==
+      pass=7 fail=1  fail行=1
+      pass=8 fail=0  fail行=0
+    NC181: OK
+
+## nc182.build-core.log　(mtime 2026-12-19 12:34:42)
+
+## nc182.build-verify.log　(mtime 2026-12-19 12:36:02)
+
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
     NC85: OK
@@ -180,6 +199,10 @@
     round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
     round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
 
+## g0.15509.log　(mtime 2026-12-19 11:10:06)
+    round1 rc=0 exc=0 pass=15509 fail=0 11:07:20
+    round2 rc=0 exc=0 pass=15509 fail=0 11:10:06
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -189,7 +212,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 00:05:46)
+## g0_build.log　(mtime 2026-12-19 11:14:58)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -202,10 +225,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 00:14:04)
-    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
-    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
-    round3 rc=0 exc=0 pass=15501 fail=0 00:14:04
+## g0.log　(mtime 2026-12-19 11:23:15)
+    round1 rc=0 exc=0 pass=15509 fail=0 11:17:43
+    round2 rc=0 exc=0 pass=15509 fail=0 11:20:30
+    round3 rc=0 exc=0 pass=15509 fail=0 11:23:15
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -225,8 +248,11 @@
 ## g0_r1.15501.log　(mtime 2026-12-18 23:56:03)
     pass=15501 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 00:08:32)
-    pass=15501 fail=0
+## g0_r1.15509.log　(mtime 2026-12-19 11:07:20)
+    pass=15509 fail=0
+
+## g0_r1.log　(mtime 2026-12-19 11:17:43)
+    pass=15509 fail=0
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -246,8 +272,11 @@
 ## g0_r2.15501.log　(mtime 2026-12-18 23:58:50)
     pass=15501 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 00:11:18)
-    pass=15501 fail=0
+## g0_r2.15509.log　(mtime 2026-12-19 11:10:06)
+    pass=15509 fail=0
+
+## g0_r2.log　(mtime 2026-12-19 11:20:30)
+    pass=15509 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
     pass=15198 fail=0
@@ -267,8 +296,10 @@
 ## g0_r3.15501.log　(mtime 2026-12-19 00:01:36)
     pass=15501 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 00:14:04)
-    pass=15501 fail=0
+## g0_r3.log　(mtime 2026-12-19 11:23:15)
+    pass=15509 fail=0
+
+## g0_r3.nonum.log　(mtime 2026-12-19 11:10:42)
 
 ## face175.x3.log　(mtime 2026-12-18 08:00:28)
     pass=24 fail=0 RESULT: PASS 
@@ -377,6 +408,70 @@
     round3 rc=0 exc=0 pass=15495 fail=0 19:09:27
     STEP179: OK
 
+## step180.badassert.log　(mtime 2026-12-19 00:01:36)
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+    切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
+    VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
+    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
+    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
+    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
+    round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
+    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
+    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
+    round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
+
+## step180-build-core.log　(mtime 2026-12-19 00:03:09)
+
+## step180-build-verify.log　(mtime 2026-12-19 00:04:27)
+
+## step180.log　(mtime 2026-12-19 00:14:04)
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+    切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
+    VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
+    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
+    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
+    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
+    round3 rc=0 exc=0 pass=15501 fail=0 00:14:04
+    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
+    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
+    round3 rc=0 exc=0 pass=15501 fail=0 00:14:04
+    STEP180: OK
+
+## step180.map8miss.log　(mtime 2026-12-18 23:47:56)
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+      180A pass=6 fail=0
+    FATAL map 与 facts.map8.json 不同源 ⇒ 割条数变化里混了 map 效应（坑 549）
+
+## step181-build-core.log　(mtime 2026-12-19 11:12:19)
+
+## step181-build-verify.log　(mtime 2026-12-19 11:13:40)
+
+## step181.log　(mtime 2026-12-19 11:23:15)
+      181A pass=8 fail=0
+      181A pass=8 fail=0
+      181A pass=8 fail=0
+    合计 0 条
+    切边共 0 条，涉及 import 语句 0 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
+    VERDICT: GREEN  legs=3 red=0  head=ddc8113 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15509 fail=0 11:17:43
+    round1 rc=0 exc=0 pass=15509 fail=0 11:17:43
+    round2 rc=0 exc=0 pass=15509 fail=0 11:20:30
+    round2 rc=0 exc=0 pass=15509 fail=0 11:20:30
+    round3 rc=0 exc=0 pass=15509 fail=0 11:23:15
+    round1 rc=0 exc=0 pass=15509 fail=0 11:17:43
+    round2 rc=0 exc=0 pass=15509 fail=0 11:20:30
+    round3 rc=0 exc=0 pass=15509 fail=0 11:23:15
+    STEP181: OK
+
+## step182-build-verify.log　(mtime 2026-12-19 12:14:39)
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -435,6 +530,12 @@
     合计 1 条
     切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
 
+## mas178.log　(mtime 2026-12-19 11:13:41)
+    模块间包边总数 = 631；可保留（顺向）= 631；⇒ 必须切断/换向的最少边数 = 0（0.0%）
+    最优层序： mutsumi-base < mutsumi-contract < mutsumi-log < mutsumi-geo < mutsumi-resolve < mutsumi-schema < mutsumi-core < mutsumi-proto < mutsumi-inbound < mutsumi-outbound < mortis-ctl
+    合计 0 条
+    切边共 0 条，涉及 import 语句 0 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
+
 ## mas_abl.log　(mtime 2026-12-18 19:27:44)
     基线（8 行改判之前）：跨模块包边 631，最小割 20
     单行归因（各自独立，从同一基线出发）：
@@ -451,43 +552,28 @@
     最优层序： mutsumi-base < mutsumi-contract < mutsumi-log < mutsumi-geo < mutsumi-schema < mutsumi-core < mutsumi-resolve < mutsumi-proto < mutsumi-outbound < mortis-ctl < mutsumi-inbound
     合计 11 条
 
-## step180.badassert.log　(mtime 2026-12-19 00:01:36)
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-    切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
-    VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
-    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
-    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
-    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
-    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
-    round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
-    round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
-    round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
-    round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
+## gperf.181ab.judge.log　(mtime 2026-12-19 12:03:59)
+    PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=0 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
 
-## step180-build-core.log　(mtime 2026-12-19 00:03:09)
+## gperf.181ab.fp.log　(mtime 2026-12-19 11:27:31)
 
-## step180-build-verify.log　(mtime 2026-12-19 00:04:27)
+## gperf.181ab.ncth.log　(mtime 2026-12-19 12:03:59)
 
-## step180.log　(mtime 2026-12-19 00:14:04)
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-    切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
-    VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
-    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
-    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
-    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
-    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
-    round3 rc=0 exc=0 pass=15501 fail=0 00:14:04
-    round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
-    round2 rc=0 exc=0 pass=15501 fail=0 00:11:18
-    round3 rc=0 exc=0 pass=15501 fail=0 00:14:04
-    STEP180: OK
+## chain181perf.log　(mtime 2026-12-19 12:03:59)
+    collect rc=0 12:03:58（124=到达总时限，按 partial 判读，不冒充完整）
+      HOLLOW-OK 181ab：FATAL=0 计数腿=20/需 20（完整性 BAD=4 sha不符=4 属被测件问题，入档判红不作废）
+    PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=0 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
+    PERF VERDICT: RED  arms=16 red=5 noise=1 miss=0 warn=5 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
 
-## step180.map8miss.log　(mtime 2026-12-18 23:47:56)
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-      180A pass=6 fail=0
-    FATAL map 与 facts.map8.json 不同源 ⇒ 割条数变化里混了 map 效应（坑 549）
+## close180.log　(mtime 2026-12-19 00:17:33)
+    chain ok 00:14:07（step180 进程已退出，锁已释放）
+    manifest ok：23 件
+    ART180 rc=0 00:17:33
+    SUMS OK 10 行
+
+## close181.log　(mtime 2026-12-19 11:26:35)
+    chain ok 11:23:18（step181 进程已退出，锁已释放）
+    manifest ok：12 件
+    ART181 rc=0 11:26:35
+    CLI 非注入态 ok（sha 与 brk118 不同）
+    SUMS OK 10 行

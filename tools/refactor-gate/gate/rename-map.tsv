@@ -2,7 +2,7 @@
 # 列: old_pkg	new_pkg	module	files_declaring	verify_import_refs	rule
 mihomo	mutsumi	mutsumi-core	1	0	root
 mihomo.adapter	mutsumi.outbound.api	mutsumi-outbound	2	22	override
-mihomo.adapter.inbound	mutsumi.inbound.api	mutsumi-inbound	8	4	override
+mihomo.adapter.inbound	mutsumi.inbound.api	mutsumi-inbound	8	5	override
 mihomo.adapter.outbound	mutsumi.outbound	mutsumi-outbound	23	18	root
 mihomo.adapter.outboundgroup	mutsumi.outbound.outboundgroup	mutsumi-outbound	7	3	prefix
 mihomo.adapter.provider	mutsumi.outbound.provider	mutsumi-outbound	5	3	prefix
@@ -20,15 +20,15 @@ mihomo.common.deque	mutsumi.base.deque	mutsumi-base	1	0	prefix
 mihomo.common.dnsmsg	mutsumi.resolve.dnsmsg	mutsumi-resolve	6	10	prefix
 mihomo.common.hpack	mutsumi.base.hpack	mutsumi-base	2	1	prefix
 mihomo.common.io	mutsumi.base.io	mutsumi-base	1	37	prefix
-mihomo.common.json	mutsumi.schema.json	mutsumi-schema	2	5	prefix
+mihomo.common.json	mutsumi.schema.json	mutsumi-schema	2	7	prefix
 mihomo.common.list	mutsumi.base.list	mutsumi-base	1	0	prefix
 mihomo.common.lru	mutsumi.base.lru	mutsumi-base	1	0	prefix
 mihomo.common.md5	mutsumi.base.md5	mutsumi-base	1	2	prefix
-mihomo.common.net	mutsumi.base.net	mutsumi-base	19	55	prefix
-mihomo.common.netip	mutsumi.base.netip	mutsumi-base	2	28	prefix
+mihomo.common.net	mutsumi.base.net	mutsumi-base	19	56	prefix
+mihomo.common.netip	mutsumi.base.netip	mutsumi-base	2	30	prefix
 mihomo.common.observable	mutsumi.base.observable	mutsumi-base	1	1	prefix
 mihomo.common.once	mutsumi.base.once	mutsumi-base	1	0	prefix
-mihomo.common.orderedmap	mutsumi.base.orderedmap	mutsumi-base	1	1	prefix
+mihomo.common.orderedmap	mutsumi.base.orderedmap	mutsumi-base	1	2	prefix
 mihomo.common.picker	mutsumi.base.picker	mutsumi-base	1	0	prefix
 mihomo.common.pool	mutsumi.base.pool	mutsumi-base	1	0	prefix
 mihomo.common.queue	mutsumi.base.queue	mutsumi-base	1	0	prefix
@@ -37,7 +37,7 @@ mihomo.common.signal	mutsumi.base.signal	mutsumi-base	1	1	prefix
 mihomo.common.singledo	mutsumi.base.singledo	mutsumi-base	1	0	prefix
 mihomo.common.singleflight	mutsumi.base.singleflight	mutsumi-base	1	1	prefix
 mihomo.common.sockopt	mutsumi.base.sockopt	mutsumi-base	1	0	prefix
-mihomo.common.structure	mutsumi.schema.structure	mutsumi-schema	1	5	prefix
+mihomo.common.structure	mutsumi.schema.structure	mutsumi-schema	1	7	prefix
 mihomo.common.url	mutsumi.base.url	mutsumi-base	1	0	prefix
 mihomo.common.utils	mutsumi.base.utils	mutsumi-base	13	30	prefix
 mihomo.common.xsync	mutsumi.base.xsync	mutsumi-base	1	0	prefix
@@ -68,7 +68,7 @@ mihomo.component.profile	mutsumi.component.profile	mutsumi-core	1	1	prefix
 mihomo.component.profile.cachefile	mutsumi.component.profile.cachefile	mutsumi-core	1	2	prefix
 mihomo.component.proxydialer	mutsumi.component.proxydialer	mutsumi-core	3	1	prefix
 mihomo.component.quic	mutsumi.component.quic	mutsumi-core	16	11	prefix
-mihomo.component.ratelimit	mutsumi.component.ratelimit	mutsumi-core	2	2	prefix
+mihomo.component.ratelimit	mutsumi.component.ratelimit	mutsumi-core	2	1	prefix
 mihomo.component.resolver	mutsumi.resolve.resolver	mutsumi-resolve	8	5	prefix
 mihomo.component.resolver.hosts	mutsumi.resolve.resolver.hosts	mutsumi-resolve	1	0	prefix
 mihomo.component.resource	mutsumi.component.resource	mutsumi-core	2	5	prefix
@@ -79,8 +79,8 @@ mihomo.component.trie	mutsumi.geo.trie	mutsumi-geo	7	4	prefix
 mihomo.component.tun	mutsumi.component.tun	mutsumi-core	7	3	prefix
 mihomo.component.updater	mortis.ctl.component.updater	mortis-ctl	1	1	prefix
 mihomo.component.wildcard	mutsumi.geo.wildcard	mutsumi-geo	1	1	prefix
-mihomo.config	mortis.ctl.config	mortis-ctl	6	10	prefix
-mihomo.constant	mutsumi.contract.constant	mutsumi-contract	11	39	prefix
+mihomo.config	mortis.ctl.config	mortis-ctl	6	11	prefix
+mihomo.constant	mutsumi.contract.constant	mutsumi-contract	13	42	prefix
 mihomo.constant.features	mutsumi.contract.constant.features	mutsumi-contract	1	0	prefix
 mihomo.constant.provider	mutsumi.contract.constant.provider	mutsumi-contract	1	8	prefix
 mihomo.constant.sniffer	mutsumi.contract.constant.sniffer	mutsumi-contract	1	4	prefix
@@ -131,7 +131,7 @@ mihomo.transport.simpleobfs	mutsumi.proto.simpleobfs	mutsumi-proto	1	1	prefix
 mihomo.transport.smux	mutsumi.proto.smux	mutsumi-proto	5	2	prefix
 mihomo.transport.snell	mutsumi.proto.snell	mutsumi-proto	4	4	prefix
 mihomo.transport.socks4	mutsumi.proto.socks4	mutsumi-proto	1	0	prefix
-mihomo.transport.socks5	mutsumi.proto.socks5	mutsumi-proto	1	3	prefix
+mihomo.transport.socks5	mutsumi.proto.socks5	mutsumi-proto	5	4	prefix
 mihomo.transport.ssh	mutsumi.proto.ssh	mutsumi-proto	3	1	prefix
 mihomo.transport.trojan	mutsumi.proto.trojan	mutsumi-proto	1	2	prefix
 mihomo.transport.trusttunnel	mutsumi.proto.trusttunnel	mutsumi-proto	1	0	prefix

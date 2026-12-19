@@ -25,7 +25,11 @@ case "$HERE" in "$BENCH"*) echo "ABORT：台架目录套着仓库目录，会把
 IMPORT_EXCLUDE='\.bak$|\.so$|\.cjo$|\.log$|__pycache__'
 import_missing=""
 import_changed=""
-if ilist=$(git -C "$HERE" ls-files gate stage 2>/dev/null); then
+# 坑 566：白名单只取 `git ls-files`（= 已跟踪件），于是**本批新写、还没 add 的件不在闸内**——
+# 批 178 的整目录探针 stage/probe180/ 正是这种状态，rm -rf 会把它和它下面的 cjpm.toml 一起抹掉，
+# 而 #133 那条"别名可行但会假消边"的可复跑证据就断了（坑 559 反过来要求它必须在仓）。
+# ⇒ 未跟踪件一起纳入盘查（--others），新件没同步到台架时同样是缺件即停。
+if ilist=$( { git -C "$HERE" ls-files gate stage; git -C "$HERE" ls-files --others --exclude-standard gate stage; } 2>/dev/null | sort -u); then
   for r in $ilist; do
     printf '%s' "$r" | grep -qE "$IMPORT_EXCLUDE" && continue
     b="$BENCH/$r"
@@ -48,6 +52,10 @@ else
   echo "NOTE 非 git 环境，跳过坑 530 的覆盖盘查"
 fi
 
+# 坑 566 的取清单时机：rm 之前按**磁盘现状**列 stage 下的一级目录（含未跟踪新目录），
+# 供下面的整目录同步用——只看 git 索引会漏掉本批刚建的探针工程，rm 之后再问更是自我抹除。
+sdirs_pre=$( [ -d "$HERE/stage" ] && find "$HERE/stage" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort -u || true )
+
 rm -rf "$HERE/gate" "$HERE/stage"
 mkdir -p "$HERE/gate/cfg" "$HERE/stage"
 shopt -s nullglob
@@ -55,7 +63,61 @@ cp -p "$BENCH"/gate/*.sh "$BENCH"/gate/*.py "$BENCH"/gate/*.c "$HERE/gate/"
 cp -p "$BENCH"/gate/*.txt "$BENCH"/gate/*.map "$BENCH"/gate/*.tsv "$HERE/gate/" 2>/dev/null || true
 cp -a "$BENCH"/gate/cfg/. "$HERE/gate/cfg/"
 cp -p "$BENCH"/stage/*.cj "$HERE/stage/"
+# 坑 566：stage 下自批 178 起还有**整目录**探针工程（probe180/：cjpm.toml + single/ + cross/），
+# 上面那行 `*.cj` 只拷顶层 ⇒ 补这段同步，别让"证据件在仓里"变成只在坑账里的一句话。
+# ⚠ 清单必须在 **rm -rf 之前**取（$sdirs_pre，见上面坑 530 段后面那两行）：早期这版是在 rm 之后
+#   现问 `git ls-files --others`，而**未跟踪的新目录刚被 rm 抹掉**，查询必然返回空 ⇒ 整目录同步
+#   形同没写（2026-12-19 批 178 回灌实测：仓侧 stage/probe180/ 第二次被静默删掉，只靠台架幸存）。
+# ⚠ 遍历对象仍是**仓内现状**而不是 `$BENCH/stage/*/`：台架里躺着历次的一次性目录
+#   （如批 171 的 stage/ord83.preview/，还是 root 属主），按台架遍历会把它们吸进仓并写成 root 件
+#   （坑 530 的"白名单=仓内清单"口径 + 坑 541 属主纪律）。
+sdirs=$sdirs_pre
+[ -n "$sdirs" ] || echo "  NOTE 仓内清单里没有 stage 子目录 ⇒ 本轮不做子目录同步（缺证据时 snap 脚本会点名）"
+for d in $sdirs; do
+  if [ ! -d "$BENCH/stage/$d" ]; then echo "  SKIP stage/$d：台架里没有 ⇒ 它的件已在上面坑 530/566 盘查里被点名（只有 IMPORT_FORCE=1 才会走到这里，等于同意丢弃）"; continue; fi
+  mkdir -p "$HERE/stage/$d"
+  cp -a "$BENCH/stage/$d/". "$HERE/stage/$d/"
+  echo "  SYNC stage/$d $(find "$HERE/stage/$d" -type f | wc -l) 件"
+done
+nsub=$(find "$HERE/stage" -mindepth 2 -type f 2>/dev/null | wc -l)
+echo "  stage 子目录共 $nsub 件（整目录探针工程靠这段保住，坑 566；缺件由上面的坑 530/566 盘查兜）"
 shopt -u nullglob
+
+# ---- 坑 564 闸（批 178 自报后加）：生成物入库必须"表 == 现树"，靠重算自证、不靠自觉 ----
+# 事故现场：Step 4 的改名唯一真相 rename-map.tsv 是生成物，批 177 提交带的那份少记**同批落树**的
+# constant/auth.cj、limit.cj（改完代码没重算表）⇒ 表与树悄悄分家，而 Step 4 全靠这张数站点。
+# 口径：拷完立刻用仓内生成器按现树重算，与拷来的那份逐行比；不一致就覆盖并点名差值。
+# 两道坑要一起堵：① 生成器在 --root 指错时会写出"只有表头的空表"（比漂更坏），所以行数下界必须断言；
+#                ② set -e + pipefail 下 `diff`/`grep` 无命中会静默带走整个脚本（本脚本第 130 行踩过），
+#                   所以判定型管道一律 `|| true`，失败只在显式分支里 exit。
+RM="$HERE/gate/rename-map.tsv"
+if [ -f "$HERE/gate/gen_rename_map.py" ] && [ -f "$RM" ]; then
+  OLD=$(mktemp); cp -p "$RM" "$OLD"; nold=$(grep -vc '^#' "$OLD")
+  if rerr=$(python3 "$HERE/gate/gen_rename_map.py" 2>&1); then
+    nnew=$(grep -vc '^#' "$RM")
+    [ "$(id -u)" = 0 ] && chown --reference="$OLD" "$RM" 2>/dev/null || true   # 别把 zen 的件写成 root（坑 541）
+    if [ "$nnew" -lt 100 ]; then
+      cp -p "$OLD" "$RM"
+      echo "FATAL（坑 564）：rename-map 重算只得 $nnew 行 ⇒ 多半是 --root/--verify 指错树；已还原 $nold 行原件"
+      printf '%s\n' "$rerr" | sed 's/^/    /'
+      rm -f "$OLD"; exit 1
+    fi
+    if cmp -s "$OLD" "$RM"; then
+      echo "rename-map 自证：与现树逐行一致（$nnew 行）"
+    else
+      echo "RENAME-MAP 漂移（已按现树重算覆盖，提交前按这段 git diff 复核）："
+      echo "    行数 $nold → $nnew，逐行差异 $(diff "$OLD" "$RM" | grep -c '^[<>]' || true) 条"
+      diff "$OLD" "$RM" | head -12 | sed 's/^/    /' || true
+    fi
+  else
+    echo "FATAL（坑 564）：rename-map 重算不过 ⇒ Step 4 前置断了（未归属 / 新名撞车 / verify import 落空）"
+    printf '%s\n' "$rerr" | grep -E '^\[RED\]|^\[WARN\]|^->' | sed 's/^/    /' || true
+    rm -f "$OLD"; exit 1
+  fi
+  rm -f "$OLD"
+else
+  echo "NOTE 台架缺 gen_rename_map.py 或 rename-map.tsv，跳过坑 564 的漂移盘查"
+fi
 
 # 记录层：仓库的 .gitignore 挡掉了 *.log，所以 NC 的结论必须摘要成 .md，
 # 否则"第一批交付物"只有脚本没有反向对照证据 ⇒ 门禁等于可以自称绿过（坑 466/489 同族）。
@@ -80,10 +142,25 @@ mkdir -p "$HERE/records"
 # 现值起点是 facts.cut4base.json + cut4base.mas_cut.json：同一份现 modules.map、但代码取 git HEAD 的旧 src
 # （475 件 / 793 边 / 割 4）采的——与重采的 facts.full.json 归属差异 0、只差 import 改动，
 # 这才是"割 4→1 纯由接缝带来"的同源对照（坑 549）。
+# ⚠ **方向闸**（批 179 立）：本循环原本是"台架 → 仓内"无条件 cp，但 records/facts.full.json 从批 179 起
+# 由 step<NNN>.sh **就地重采进 records**（批 179 的主证就在它里面：OptVal 覆盖 0→1、9 处站点逐字不变），
+# 而台架 out/ 那份常是更早批次的采集（本批实测 out head=`e927c46` vs records head=`ddc8113`，差一批）
+# ⇒ 无条件 cp 会把现值**反向覆盖成旧读数**，台账写 1、证据件写 0，后来人按证据件复核就把主证当假绿。
+# 口径：**内容不同 + 仓内更新 ⇒ 保留仓内并点名**（按内容与 mtime 判，不信 stamp，坑 549/565 同族）。
+# 同理不能再靠"人工记得别拷 facts.full.json"——那和坑 561 里逐批手写 NC 编号是同一个漏法。
+nkeep=0
 for j in baseline.json perf.noise.json perf85.noise.json facts.nc.json \
-         facts.full.json facts.map1.json facts.map8.json mas_cut.json recut3.json bound.json g10ghost.118.json; do
-  [ -f "$BENCH/gate/out/$j" ] && cp -p "$BENCH/gate/out/$j" "$HERE/records/$j" || true
+         facts.full.json facts.map1.json facts.map8.json mas_cut.json recut3.json bound.json g10ghost.118.json \
+         facts.prev182.json facts.182.json facts.cut1base.json cut1base.mas_cut.json; do
+  b="$BENCH/gate/out/$j"; r="$HERE/records/$j"
+  [ -f "$b" ] || continue
+  if [ -f "$r" ] && ! cmp -s "$b" "$r" && [ "$r" -nt "$b" ]; then
+    echo "  KEEP records/$j（仓内 $(date -r "$r" '+%F %T') 新于台架 $(date -r "$b" '+%F %T') ⇒ 不用旧读数覆盖现值）"
+    nkeep=$((nkeep + 1)); continue
+  fi
+  cp -p "$b" "$r" || { echo "ABORT records/$j 回灌不过（属主或磁盘，坑 541）⇒ 别再往下跑，先修可写"; exit 1; }
 done
+[ "$nkeep" = 0 ] || echo "  方向闸拦下 $nkeep 件反向覆盖（上面逐件点名；若某件确实该由台架刷新，先查是谁把仓内版改旧的）"
 {
   echo "# 门禁记录（由 import.sh 从 $BENCH/gate/out 摘要，判定行勿手改）"
   echo
@@ -110,23 +187,32 @@ done
   # mas*.log 是通配（含 mas.refresh.log 与后续批次的 mas<NNN>.log）：每批复算都换新名，别覆盖上一批的
   # 读数——覆盖之后"4→1"就只剩当前值、没有起点（坑 528）。step180*.log 是批 177 的入树链
   # （#123 边 1/2/4 + #107 哨兵面：含「全量三轮 pass=… + NC180: OK + STEP180: OK」这半条链）。
+  # 批 178 起入树链改写成 step1[0-9][0-9]*.log 一条通配（坑 561 同族：白名单里逐批手写编号，
+  # 每批都会漏一次；批号进四位数它也一样漏）。同时把 *.abort*.log / *.partial*.log 排除出 NC.md：
+  # 那是失败轮**现场**（step181.abort1.log 记坑 565、step181.partial1.log 是被后台时限截停的半截链），
+  # 坑账按绝对路径引用 out/ 里的原件即可，灌进结论层只会让人分不清哪份是本批结论（坑 526 同理）。
+  # close1[0-9][0-9]*.log / artcheck*.log 是批 179 起补的通配：本批**没有工件腿**（一个 src 字节都不改），
+  # "工件未变"就只剩 CLOSE182 那条 sha 自证读数。它不进结论层，后来人只能看到 BUILDINFO 里手写的两个
+  # 十六进制串——那是抄来的数，不是跑出来的数（坑 561：判定行不落 md 等于没留证）。
   for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
            "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log \
-           "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step177*.log \
-           "$BENCH"/gate/out/step179*.log \
+           "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step1[0-9][0-9]*.log \
            "$BENCH"/gate/out/bench95.*.log \
            "$BENCH"/gate/out/g10.173ab.log "$BENCH"/gate/out/gperf.173ab.judge*.log \
            "$BENCH"/gate/out/gperf.173ab.fp.log "$BENCH"/gate/out/chain173g10.log \
            "$BENCH"/gate/out/chain173perf.log "$BENCH"/gate/out/g10ghost.118.log \
-           "$BENCH"/gate/out/mas*.log "$BENCH"/gate/out/step180*.log; do
+           "$BENCH"/gate/out/mas*.log "$BENCH"/gate/out/gperf.181ab.judge*.log \
+           "$BENCH"/gate/out/gperf.181ab.fp.log "$BENCH"/gate/out/gperf.181ab.ncth.log \
+           "$BENCH"/gate/out/chain181perf.log \
+           "$BENCH"/gate/out/close1[0-9][0-9]*.log "$BENCH"/gate/out/artcheck*.log; do
     [ -f "$f" ] || continue
     # 重试轮不进仓：一条腿只留最终那份判定。批 171 的 nc173 连出三轮（注入器签名错 → 
     # 引号被吃 → 通过），三份都灌进 NC.md 会让后来人分不清哪份是结论，而失败轮的现场本就
     # 留在验证机 out/ 里、坑账也已引用绝对路径（坑 526）。
-    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log|g10.gh118-*.log) continue ;; esac
+    case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log|g10.gh118-*.log|*.abort*.log|*.partial*.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9]+[A-Z]?: ?(OK|FAIL)|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条' "$f" \
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9]+[A-Z]?: ?(OK|FAIL)|CLOSE[0-9]+[A-Z]?: ?(OK|FAIL)|ART[0-9]+ rc=|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条|SUMS OK|manifest ok|非注入态 ok|^chain ok' "$f" \
       | tail -20 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"

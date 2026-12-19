@@ -1,12 +1,12 @@
 {
-  "head": "e927c46",
+  "head": "ddc8113",
   "branch": "mutsumi",
   "dirty": true,
-  "files": 477,
-  "lines": 127688,
+  "files": 481,
+  "lines": 127794,
   "packages": 142,
   "unmapped_packages": [],
-  "pkg_edges": 790,
+  "pkg_edges": 789,
   "pkg_edge_list": [
     [
       "mihomo.adapter",
@@ -101,7 +101,7 @@
     [
       "mihomo.adapter.inbound",
       "mihomo.transport.socks5",
-      4
+      5
     ],
     [
       "mihomo.adapter.outbound",
@@ -3485,11 +3485,6 @@
     ],
     [
       "mihomo.transport.smux",
-      "mihomo.adapter.inbound",
-      1
-    ],
-    [
-      "mihomo.transport.smux",
       "mihomo.common.context",
       1
     ],
@@ -3581,12 +3576,12 @@
     [
       "mihomo.transport.socks5",
       "mihomo.common.net",
-      1
+      4
     ],
     [
       "mihomo.transport.socks5",
       "mihomo.common.netip",
-      1
+      2
     ],
     [
       "mihomo.transport.socks5",
@@ -3596,7 +3591,7 @@
     [
       "mihomo.transport.socks5",
       "mihomo.constant",
-      1
+      5
     ],
     [
       "mihomo.transport.ssh",
@@ -4599,7 +4594,7 @@
       ]
     },
     "mutsumi-inbound->mutsumi-proto": {
-      "pkg_edges": 42,
+      "pkg_edges": 43,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.transport.socks5",
         "mihomo.listener.anytls->mihomo.transport.anytls",
@@ -4783,7 +4778,7 @@
       ]
     },
     "mutsumi-proto->mutsumi-base": {
-      "pkg_edges": 172,
+      "pkg_edges": 176,
       "pairs": [
         "mihomo.transport.anytls->mihomo.common.atomic",
         "mihomo.transport.anytls->mihomo.common.crypto",
@@ -4874,7 +4869,7 @@
       ]
     },
     "mutsumi-proto->mutsumi-contract": {
-      "pkg_edges": 4,
+      "pkg_edges": 8,
       "pairs": [
         "mihomo.transport.smux->mihomo.constant",
         "mihomo.transport.socks4->mihomo.constant",
@@ -4894,12 +4889,6 @@
         "mihomo.transport.trusttunnel->mihomo.component.http2",
         "mihomo.transport.trusttunnel->mihomo.component.tls",
         "mihomo.transport.tuic->mihomo.component.quic"
-      ]
-    },
-    "mutsumi-proto->mutsumi-inbound": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.transport.smux->mihomo.adapter.inbound"
       ]
     },
     "mutsumi-proto->mutsumi-log": {
@@ -7143,27 +7132,27 @@
     "src/transport/smux/padding.cj:108:out[2] = UInt8((UInt32(padLen) >> 8) & 0xff)",
     "src/transport/smux/padding.cj:109:out[3] = UInt8(UInt32(padLen) & 0xff)",
     "src/transport/smux/padding.cj:111:out[4 + i] = b[offset + sent + i]",
-    "src/transport/smux/server.cj:40:out[0] = statusSuccess",
-    "src/transport/smux/server.cj:42:out[1 + i] = b[offset + i]",
-    "src/transport/smux/server.cj:121:out[0] = statusSuccess",
-    "src/transport/smux/server.cj:126:out[off + i] = ap[i]",
-    "src/transport/smux/server.cj:129:out[off] = UInt8((UInt32(b.size) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:130:out[off + 1] = UInt8(UInt32(b.size) & 0xff)",
-    "src/transport/smux/server.cj:132:out[off + 2 + i] = b[i]",
-    "src/transport/smux/server.cj:173:head[0] = 1",
-    "src/transport/smux/server.cj:177:head[0] = 4",
-    "src/transport/smux/server.cj:186:head[0] = 3",
-    "src/transport/smux/server.cj:187:head[1] = lb[0]",
-    "src/transport/smux/server.cj:197:out[0..head.size] = head[0..head.size]",
-    "src/transport/smux/server.cj:198:out[head.size..out.size] = rest[0..(alen + 2)]",
-    "src/transport/smux/server.cj:207:out[0] = 1",
-    "src/transport/smux/server.cj:208:out[1..5] = ua.IP.AsSlice()",
-    "src/transport/smux/server.cj:209:out[5] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:210:out[6] = UInt8(UInt32(ua.Port) & 0xff)",
-    "src/transport/smux/server.cj:215:out[0] = 4",
-    "src/transport/smux/server.cj:216:out[1..17] = ua.IP.As16()",
-    "src/transport/smux/server.cj:217:out[17] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:218:out[18] = UInt8(UInt32(ua.Port) & 0xff)",
+    "src/transport/smux/server.cj:39:out[0] = statusSuccess",
+    "src/transport/smux/server.cj:41:out[1 + i] = b[offset + i]",
+    "src/transport/smux/server.cj:120:out[0] = statusSuccess",
+    "src/transport/smux/server.cj:125:out[off + i] = ap[i]",
+    "src/transport/smux/server.cj:128:out[off] = UInt8((UInt32(b.size) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:129:out[off + 1] = UInt8(UInt32(b.size) & 0xff)",
+    "src/transport/smux/server.cj:131:out[off + 2 + i] = b[i]",
+    "src/transport/smux/server.cj:172:head[0] = 1",
+    "src/transport/smux/server.cj:176:head[0] = 4",
+    "src/transport/smux/server.cj:185:head[0] = 3",
+    "src/transport/smux/server.cj:186:head[1] = lb[0]",
+    "src/transport/smux/server.cj:196:out[0..head.size] = head[0..head.size]",
+    "src/transport/smux/server.cj:197:out[head.size..out.size] = rest[0..(alen + 2)]",
+    "src/transport/smux/server.cj:206:out[0] = 1",
+    "src/transport/smux/server.cj:207:out[1..5] = ua.IP.AsSlice()",
+    "src/transport/smux/server.cj:208:out[5] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:209:out[6] = UInt8(UInt32(ua.Port) & 0xff)",
+    "src/transport/smux/server.cj:214:out[0] = 4",
+    "src/transport/smux/server.cj:215:out[1..17] = ua.IP.As16()",
+    "src/transport/smux/server.cj:216:out[17] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:217:out[18] = UInt8(UInt32(ua.Port) & 0xff)",
     "src/transport/smux/smux.cj:35:out[0] = 3",
     "src/transport/smux/smux.cj:36:out[1] = UInt8(h.size)",
     "src/transport/smux/smux.cj:38:out[2 + i] = h[i]",
@@ -7628,14 +7617,14 @@
       ]
     },
     "netip.Addr": {
-      "files": 27,
+      "files": 28,
       "sample": [
         "t_adapter.cj",
+        "t_alias181.cj",
         "t_config.cj",
         "t_deps.cj",
         "t_dns.cj",
-        "t_geodata.cj",
-        "t_gost154b.cj"
+        "t_geodata.cj"
       ]
     }
   },

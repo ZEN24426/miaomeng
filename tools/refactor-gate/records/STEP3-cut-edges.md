@@ -342,3 +342,50 @@ python3 ../gate/evalmap.py   /home/zen/cjtmp/gate/out/facts.full.json "mihomo.X�
    已改 `STEP[0-9]+` 并重跑 `import.sh`，三条历史标记一并找回（`grep -n 'STEP1[0-9][0-9]: OK' records/NC.md`）。
    **立坑 561**（口径：汇总正则的编号位数一律写 `+`；跑完记录腿必须按**本批标记名**反查命中数，
    光看 `IMPORT ok` 不算；`|| true` 只用于"整条腿可选"，不许用于"这行可能没命中"）。
+
+## 九、边 3 的下一刀已经有实证落点了（批 178 侦察 #133，代码仍未动）
+
+探针已入仓并跑通：`runuser -u zen -- bash tools/refactor-gate/stage/probe180/run.sh` ⇒ `PROBE133: OK`
+（四条腿：single 别名 / cross 跨 `.a` 别名 / `nm` 符号面 / 拔掉别名的负面对照真变红）。
+逐条读数、三条落点的模块归属推演、以及**对 §七"2 处"的纠正（实测 4 处：`server.cj:226/241/273/294`，
+漏的是 `inbound.NewSocket` / `inbound.NewPacket` 两个工厂调用）**，都写在
+**`records/EDGE3-VISIBILITY-133.md`**，本节只留结论，避免两处数字各说各话：
+
+- 3a 原案（只下沉 `Addition`，2 文件）**不成立**：smux 还吃那两个工厂，别名救不了没下沉的东西。
+- 3b（整件搬迁，108 站点 + 20 个工厂站点）能成，但把纯机械替换摊到 23 个文件上，红线① 的 A/B 面反而更难归因。
+- **推荐 3c**：把 `addition.cj` / `socket.cj` / `packet.cj` / `parseSocksAddr` 下沉到既有包
+  `mihomo.transport.socks5` —— 它与 `transport.smux` **同属 mutsumi-proto**，所以割数下降是**真消边**（方向合法、
+  不靠别名遮），且 `adapter/inbound` 只需留 1 条类型别名 + 约 11 个单行转调壳，25 个 import 者一行不动，
+  也不新增 cjpm 包（避开坑 261 的三处清单）。落 `constant` 与 `common.net` 都会造逆向边，已排除。
+- 代价与防伪：见 **坑 562**。本批用别名是为了省 108 处站点，不是为了让割数好看；
+  真消边的证据是"smux 不再 import `adapter.inbound`"这条 grep，而非 `mas_cut.json` 的数字本身。
+
+## 十、批 178 落地读数：3c 做完，最小割 **1 → 0**（#123 四条接缝全部闭合）
+
+- 入树形态（`src` 10 件）：`adapter/inbound/{addition,socket,packet}.cj` 以 **`git mv`** 移到
+  `transport/socks5/`（历史可追），`parseSocksAddr` / `trimFQDN` 自 `adapter/inbound/util.cj` 摘出成
+  `transport/socks5/metadata.cj`（43 行）；原位置留 **1 条别名 + 12 处单行转调壳**
+  （壳件 53 / 17 / 17 行，`util.cj` −34 行、两处定义归一），改引侧 `adapter/inbound/http.cj`、
+  `transport/smux/server.cj`（§七 纠正过的那 4 处：`:226/241/273/294`）。`modules.map` **一字未改**
+  —— 改 map 就是换尺子（坑 549），本批要的是代码效应。
+- 三道闸（`step181.sh` §1/§5，全文 `cjtmp/gate/out/step181.log`）：
+  ① 起点件自 `git show HEAD:records/facts.full.json` 刻（`facts.cut1base.json`），且**用内容验而非 stamp**
+  （坑 565）：`git archive HEAD src` 抽树重跑 `gate.py` ⇒ 归属差异 **0** 条、`pkg_edges` **790 == 790**、
+  割 **1** 条且恰为 `mutsumi-proto → mutsumi-inbound`；
+  ② 现值 481 件 / 142 包 / **789** 边、同 map 142/142、归属差异 **0** ⇒ 边差 **−1** 恰等于本批消掉的条数；
+  ③ `mas_cut.json` 割 **0**，且 `smux/server.cj` 内 `adapter.inbound` 引用 **False**、起点边不在模块图
+  ⇒ 坑 489/562 的"条数 + 引用清零"两条一起满足。
+- 假消边指纹（必须留在台账里）：`nm -C` 在面二进制里仍读到 `mihomo.transport.socks5.*` 符号 **2 处**
+  ⇒ 源码 import 边已为 0、**符号依赖仍在**。所以"割 0"是**模块图口径**达成，不是依赖消失：
+  链接面上 `adapter.inbound` 依旧拽着 `transport.socks5`。要真正断开得等 ②③（快照化 / 规则展平）把类型本身搬走。
+- 越界账：`bound.py --against facts.cut1base.json` ⇒ 旧 **30** → 新 **30**（净 +0）、`added=[]`、`removed=[]`，
+  但 `pkg_pairs_identical=false`。两条口径别混：`bound.json` 的 30 条只统计**数据面引控制面**（`CTL_SIDE`），
+  而边 3 是 `proto → inbound` 的**反向**边，本就不在这 30 条里；`pkg_edge_list` 少一条是**全量包边**的差。
+  越界要降仍得等 **#71** 的四组处置。`viol_lines` 现值 93。
+- 静态门禁：`facts 181` = 481 件 / 142 包 / `locks=730` / `viol=30`；`check g1,g2,g3` ⇒ **GREEN legs=3 red=0**
+  （G1 `.lock() 730→730`、G2 `toString-eq 18→18`、G3 唯一 WARN 仍是结转 **#70** 的 `OptVal`）。
+- 全量：**3 轮 `rc=0 exc=0 pass=15509 fail=0`**（15501 + 181A 面 8 条）；`NC181: OK`（三臂各只红一条，
+  红集合互不覆盖）；`STEP181: OK`。
+- 结转：**#123 到此收口**（边 1/2/4 = 批 177，边 3 = 批 178）。Step 3 的 ⓪① 达成，剩下的是
+  ②`RuntimeSnapshot` 快照化、③规则展平、④`configMux` 退役、⑤拨号/DNS 挪出锁、⑦PUT /configs 异步化、
+  ⑧`DomainMap` 跳索引 —— 这些才是把符号依赖也拆掉的活。Step 4 前置见 `records/STEP4-PREP.md`。

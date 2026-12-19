@@ -6,8 +6,10 @@
   2. 新包名 = 模块根名 + 「旧包去掉 mihomo. 与模块别名段后的尾巴」；
   3. 尾巴被剥空时落到模块根名（如 mihomo.adapter.outbound -> mutsumi.outbound）；
   4. 三条 override 处理语义重叠的包（见 OVERRIDES 注释），除此之外全部机械生成；
-  5. 出表前断言：142 个包全覆盖、新名两两不同（可逆映射）、verify 深包 import 的
-     127 个包全部在表内 —— 任何一条不成立就退出码 1，禁止留半成品表进 Step 4。
+  5. 出表前断言：包全覆盖（条数随树变，批 178 收盘态 142 个）、新名两两不同（可逆映射）、
+     verify 深包 import 涉及的包全部在表内（批 178 收盘态实测 594 条 / 103 个包，#112 早先
+     认的「127」是成员级切分前的原始串口径）—— 任何一条不成立就退出码 1，禁止留半成品表进 Step 4。
+     表头会打印实测数，别拿注释里的数当尺子（坑 528 同族：读数须来自本次运行）。
 
 用法：gen_rename_map.py [--root /home/zen/MiaoMeng/miaomeng] [--verify /home/zen/MiaoMeng/verify]
 """
