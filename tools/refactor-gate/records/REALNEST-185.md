@@ -192,6 +192,14 @@ D 独占"插入序≠字典序"的语义、E 独占 unsup_*）⇒ 四段分支 +
   ⑤ 账：`marshal` 15→**17**、`provider` 12→**11**、`rawconfig`/`premis`/`chain` 不变 ⇒ **40 条**，
   `WANT_FULL = 15558 + 40 = 15598`、`WANT185 = 40`；**§七 的 `tree186.manifest` 20 条仍是批 184 的 `PREV`**
   （清单数源件，判据增减不动它）。
+  ⑥ **主审补一条票 9/票 10 都没提的硬耦合**（本批读面件时发现，`out/t_realnest185.cj.pre187` 为批 184 起点快照，
+  sha `7ffd7a6cfc08` / 429 行）：面件有**两处早退补偿** —— `:334 Stats.fail.fetchAdd(23)`（`rawconfig.ok` 红即 return）
+  与 `:341 Stats.fail.fetchAdd(22)`（`premis.provider_mapped` 红即 return）。这两个数是**按"该点之后还剩几条判据"**
+  手算写死的（现态 39 条：`rawconfig.ok` 是第 16 条 ⇒ 余 23；`provider_mapped` 第 17 条 ⇒ 余 22）。
+  ⇒ 批 184 把两条新判据插进 `marshal` 组（早退点**之前**）后，二者必须同时 **−1 改为 22 / 21**；
+  漏改不会让面变红，而是让**冒烟腿的 pass+fail 总数对不上 40**（坑 537 的口径正是"pass 恰等判据数"）——
+  即这是一条**只有自洽尺能抓到的隐藏账**，改完必须核 `pass + fail == 40` 而不是只看 `fail=0`。
+
 - **两条不许当成已证的**（票 10 自己标 `推断:`）：
   ① `ProxyInfo().SMUX` 的判据 —— **主审已于 00:58 坐实**：`probe185` 数的是 `p.ProxyInfo().SMUX`
   （面件 :167-180），全仓只有三处赋值 —— `outbound/base.cj:131` 置 `false`、`outbound/singmux.cj:102` 置 `true`、
@@ -221,3 +229,230 @@ D 独占"插入序≠字典序"的语义、E 独占 unsup_*）⇒ 四段分支 +
 - **引用口径**：票 9 的行号是我订正面件头注**之前**的快照（`:354` 前 +10、后 +13，位移自洽非错引）；
   票 10 的行号与现件**逐字吻合**（面 429 行 / yaml.cj 2089 行）。票 10 唯一失效的是它 Q4 第 5 条"三份 AGENTS 未补批 183"
   ——收盘后已同步 ⇒ 立**坑 613**（活树引用要带 行数 + sha + 时刻 的现场指纹）。
+
+## 十、批 184 补牙落地 + NC187 七臂期望（含两处改判，2026-12-20 01:30）
+
+### 10.1 补牙四条（已实测）
+① 新增 `marshal.order_multi`（7 键 `smux_keys`，插入序明显偏离字典序）；② 新增 `marshal.leaf_types`
+（一条 AND 住**文本逐字** + 解回 `Int64`/`Bool`/`HashMap` 三种类型）；③ `provider.file_smux` 期望 0→**1**
+（输入 `:121-131` 真加了 `smux:\n  enabled: true\n  protocol: yamux`）；④ 删结构恒真的 `provider.flat_smux`。
+⇒ 分组尺 **marshal 17 / rawconfig 2 / premis 7 / provider 11 / chain 3 = 40**；两处早退补偿随之
+`fetchAdd(23)→(22)`、`fetchAdd(22)→(21)`（新判据插在早退点**之前**）。三趟冒烟 `pass=40 fail=0 RESULT: PASS`。
+
+### 10.2 七臂期望红集合（**本表是 close187 的独立对照源**，形状固定为 `ARMSET <臂>: <逗号串>`）
+每串按 `sort -u` 字典序写死（驱动逐字比字符串），条目名带 `realnest185.` 前缀：
+
+```
+ARMSET A: realnest185.marshal.empty_top,realnest185.marshal.leaf_types,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar
+ARMSET B: realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.nested_empty,realnest185.marshal.nested_order,realnest185.marshal.quote_has,realnest185.marshal.roundtrip,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux
+ARMSET C: realnest185.marshal.roundtrip,realnest185.marshal.seq_empty,realnest185.marshal.seq_inline,realnest185.marshal.seq_onekey,realnest185.marshal.three
+ARMSET D: realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three
+ARMSET E: realnest185.marshal.unsup_nested,realnest185.marshal.unsup_top
+ARMSET F: realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar
+ARMSET G: realnest185.chain.count,realnest185.chain.parse,realnest185.chain.smux,realnest185.marshal.leaf_types,realnest185.marshal.three,realnest185.provider.file_count,realnest185.provider.file_noerr,realnest185.provider.file_smux,realnest185.provider.inline_count,realnest185.provider.inline_noerr,realnest185.provider.inline_smux
+```
+
+条数 **6 / 15 / 5 / 6 / 2 / 8 / 11**；每臂另核恒等式 `pass + fail == 40`（只有红态才验得出 `fetchAdd` 补偿数，坑 537 扩展）。
+
+### 10.3 两处改判（首跑 NC187 抓出来的，依据是源码回读而不是抄读数）
+- **B 由 12 改 15**（坑 615）。我原本按"批 183 的 11 条 + 新增 `leaf_types`"做增量账，漏了
+  ③ 补牙把 `smux` 块加进 **file 腿输入**这件事本身改变了该腿的敏感度：
+  `NewProxySetProvider`（`adapter/provider/provider.cj:312`，`Marshal` 在 `:319`）对
+  `schema=HashMap{proxies:[elem HashMap]}` 做 marshal，`elem.smux` 是 OrderedMap ⇒ 经 ② 那一段 ⇒
+  删 ② 后 `threwF=true` ⇒ `provider.file_noerr` / `file_count` / `file_smux` 三条一起红。
+  首跑实测 `pass=25 fail=15` 三趟一致，红集合与本表逐字相同（并行台票 11 独立推出同一集合）。
+- **G 由 2 改 11**（坑 616）。原判"provider/chain 不红"的依据是 `decodeBoolValue` 的注释
+  「上游 Bool 目标另收 YAML 1.1 词」——但那条分支的门是 `if (data is String && option.GoYamlMode)`
+  （`common/structure/structure.cj:552`），而全仓 `GoYamlMode: true` 只有 `config/rawconfig.cj:729` 一处，
+  proxy 侧用的是 `adapter/parser.cj:78` 的 `structure.Option(TagName:"proxy", WeaklyTypedInput:true, …)`
+  （`structure.cj:82` 默认 `false`）⇒ `enabled: yes` 落 String 后直接 throw ⇒
+  `provider.inline_*` + `provider.file_*` + `chain.*` 九条全红；marshal 组仍只有把 `true` 写进期望串的
+  `three` 与 `leaf_types` 红（`twin_scalar` 两侧同过 `scalarText` ⇒ 同变 ⇒ 不红；`roundtrip` 只判能否解回 map ⇒ 不红；
+  `hashmap_sorted` 值无 Bool ⇒ 不红；`flat_*`/`empty_*` 输入里既无 `smux` 块也无 Bool ⇒ 不红）。
+  **门控一改即须改判**：若将来 `parser.cj:78` 开 `GoYamlMode`，G 须缩回 2 条。
+
+### 10.4 本表与驱动件的分工（口径说老实）
+`nc187.sh` 的 `arm_set` 与本表的 `ARMSET` 行由 `close187.sh` §2 逐字对拍，但它管的是**记账一致**
+（读文档的人拿到的期望 == 执行件里的期望，改判两处必须同时落），**不是**推导对错的证据——两份都是我写的。
+真正拦"推错"的是 NC 实跑：红集合由被测代码决定，本批 B/G 两臂首跑不符就是这么抓出来的（坑 615/616）。
+
+### 10.5 状态
+首跑 NC187 判 **FAIL**（A/C/D/E/F 命中、B 与 G 因上述两处推错不符）⇒ 按本表改 `arm_set` 后**整轮重跑**，
+以 `NC187: OK` 作为 `step187.sh` 的硬前置（坑 499）。
+
+## 十一、票 13 复audit 的处置记录（2026-12-20 01:50）
+
+票 13 审的是"票 12 那七项处置改完之后有没有新洞"（产出 `/tmp/ca-sbox/out/CA-T13-REAUDIT.md`，193 行）。
+验收（坑 612）：它自报 step187=240 / close187=342 与实读吻合；抽查 5 处引用回原件全命中
+（`nc187.sh:140` 的裸 `sort -u`、`close187.sh:40/136/314-316`、`HANDOVER.md:6105` 的出货行形状）。
+
+| 它的编号 | 判定 | 我的处置 | 依据（实测，不是它的说法） |
+|---|---|---|---|
+| R1 `-nt` 粒度 | 无害（最坏假红） | **不改**，保留严格 `-nt` | 实测 `/home/zen/cjtmp` 在 **btrfs**（`stat -f`），mtime 带纳秒（`%.9Y`=`…493.794893029`）；`[ a -nt b ]` 在 mtime 相等时实测为**假**。`mv` 保留旧 mtime、本轮 `g0.log` 必新 ⇒ 相等情形不可达。它建议的 `! -ot` 会把"相等"放行，方向上不如现状安全，故不采纳 |
+| R2 `LC_ALL=C` 钉错脚本 | 潜在假红（真缺陷） | **待办**：NC 本轮终判后给制串侧 `nc187.sh:140` 钉 `LC_ALL=C`，并**再重跑一轮**（尺子变了要重跑对照，坑 588/542） | 实测 `nc187.sh` 内 `LC_ALL` 命中数 **0**，且正在跑的 nc187 进程环境 `LANG=en_US.UTF-8`。旁证：本轮 A/C/D/E/F 五臂的实得串与我按 C 码点序手写的期望**逐字相同** ⇒ 这批红集合上两种序恰好重合，不是普适成立 |
+| R3 计数钉只数"匹配到的行" | 潜在假绿（静默） | **已修** `close187.sh` §2a'：加"疑似期望行"探针（允许缩进/多余空格/全角冒号）与 `## 十、` 语境钉，两者数量不等即 FATAL | 四形状干跑验牙：正常件 rc=0；单行缩进漂移 rc=1（疑似 7 / 严格 6）；整份平行表 rc=1（命中 14 条）；**它指出的静默路径**（坏一条 + 别处补一条凑满 7）rc=1（疑似 8 / 严格 7），且 `PYTHONOPTIMIZE=1` 下同样拦 |
+| R4 `grep "$f.*$s"` 无界 | 潜在假绿（尺偏松） | **已修**：改 `"${f}[^[:alnum:]]{0,8}${s}"` | 实测正例两条均命中（core/cli 出货行是"名 + `` ` ** `` 4 个非字母数字 + sha"）；反例"core 名配 cli 的 sha"不再命中 |
+| R5 退出路径 | 无害 | **不改**（trap 挪到 `exec` 之后的收益低于改动成本） | 它自己数过：step187 首个 `exit 1` 在 47（`exec` 在 46 之后）、close187 首个在 70（`exec` 在 64 之后），无裸 `exit` 落在 tee 之前；`DONE=1` 已在判定行之后 ⇒ 判定行恒唯一一条 |
+
+两件链件的现值指纹（台架 `cmp` 逐字节一致，坑 542）：
+`step187.sh` 240 行 `77f0336db4d4`、`close187.sh` **357** 行 **`27614cb38941`**（本轮 R3/R4 处置后）、
+`nc187.sh` **240** 行 **`98a2f02592bb`**（`arm_set` 两处改判后）。
+
+另记两票的落点（旁证只当旁证，坑 611）：票 15 盘出全仓 9 个 `structure.Option` 站点里只有
+`config/rawconfig.cj:729` 开了 `GoYamlMode`，6 个 YAML 子解码点全关 ⇒ 挂账 **#160**（本表 §10.3 那条
+"门控一改即须改判"的推广面）；票 14 把 `bound.json` 的 30 条越界边逐条归因完（A21/B7/C2）⇒ 记入 **#71**。
+
+## 十二、票 13 处置后的自查（2026-12-20 02:00，NC 重跑期间）
+
+本轮重跑是"尺子变了要重跑对照"（坑 588）落地的第一次，跑的过程里又抓出**两件我自己造成的**缺陷：
+
+| 编号 | 症状 | 定性 | 处置 |
+|---|---|---|---|
+| 坑 **619** | `nc187.log` 里 B/G 臂的说明文本缺字（「批 184 补牙给面件␣␣加了␣␣块」），stderr 冒 `line 217: :129-131: command not found` | `nc187.sh:217/222` 的 `t="…"` 双引号串里写了 markdown 反引号 ⇒ bash 命令替换。**口径已订正（票 18 Q3 抓到本节这一行与 §十三 自相矛盾）**：后果分两档——轻档是把改判依据（源码行号、块名）**静默削掉**、坏的是审计件；重档是 `:222` 里包的那个词被**真的执行**（`yes` 无限输出灌进 `tee`）⇒ bash 本体 anon-rss **3.7GB**、02:03 被全局 OOM 杀掉整轮（`rc=137`、日志停在半臂、零判定行、SIGKILL 下 trap 不跑），所以它不是"判定不受影响"，它是第二轮中断的**直接原因**，坑 621 由此而立 | ① **待办**：NC 本轮终判后把 217/222 两串里的反引号去掉（脚本正在被 bash 边读边执行，中途不可改）；② **已落** `close187.sh` 新增 §9 静态哨兵：扫三件链件的"双引号串内含反引号（排除整行注释）"，命中即 FAIL。干跑有牙——当前唯一命中就是 217/222 这两处真缺陷，`step187/close187` 自身零误报；判据里那个字符用 `printf '\140'` 取，避免本件命中自己 |
+| 坑 **620** | 票 15 交件自报「`src/common/yaml/yaml.cj` 实读 2103 行 vs 票面 2090，漂移 +13」 | **假信号**：派票那一刻我方 NC187 正在跑，活树是注入态（实测 `git diff` 显示 `// NC-187-C: 删除该分支`；`git show HEAD:` = 2089 行）⇒ 漂移量等于一次删块注入的行数，不是有人偷改产品树 | ① 票 15 的 +13 从"漂移"**改判为"注入态误读"**，不记入活树漂移账；② 票 17 的指纹表一律取 **HEAD 口径**并在票面注明原因；③ 坑 613 补口径：取指纹前先证活树干净（`git status --porcelain src` 空 + `pgrep -f nc[0-9]+\.sh` 无活体），否则改用 HEAD 并注明 |
+
+链件现值刷新（台架 `cmp` 逐字节一致，坑 542）：`close187.sh` 357 → **373** 行 **`dbfc7c2b4588`**（§9 哨兵入体）；
+`nc187.sh` 240 行 `98a2f02592bb`、`step187.sh` 240 行 `77f0336db4d4` 未变。
+
+**NC 重跑中途读数（本轮已闭臂的实得 vs 固化）**：A 臂 6 条、B 臂 **15** 条均「符合期望」——
+即 §10.3 那两处改判（B=15 / G=11，依据是源码回读）与实跑**双向对上**（坑 611 口径，不是抄读数）。
+
+**票 16 已交件并按坑 612 验收通过**：`/tmp/ca-sbox/out/CA-T16-CANCELLEG.md`（28KB）——
+自报的 4 个票面文件 + 5 个补充文件行数与我方实读**全部一致（零漂移）**，抽查 4 处引用逐字命中
+（`hub/route/common.cj:147` 的 `conn.SetDeadline(0)`、`common/observable/observable.cj:111-113` 无 timeout 的
+`mon.wait(cid)`、`hub/route/route.cj:638-647` 非 WS 分支把 err 硬编码成 `None<Exception>`、
+`hub/route/httpserver.cj:555` 的 `catch (_: WriteError)`）。三条真值吸收进 **#110**：
+①四条腿全无主动取消位，只靠写失败被动探测；②WS 分支事后 `SetDeadline(0)` 清掉写超时 ⇒ 半开黑洞时永久阻塞而非报错，
+探测底座本身有洞；③`/logs` 的 `sub.Take()` 无超时 ⇒ 无新日志时 `finally` 永不执行、订阅永不摘除，
+是唯一"真泄漏"腿，且**不在** `#117`（批 175 的 try/finally）覆盖范围内。
+
+**待办（NC 终判后按序做）**：① `nc187.sh:140` 制串侧钉 `LC_ALL=C`（坑 617/R2）；② 去掉 217/222 的反引号（坑 619）；
+③ `cp -p` 同步台架 + `chown zen:zen` + `cmp`；④ **再重跑一轮 NC** 至 `NC187: OK`，
+验牙看新日志里 `smux:` / `GoYamlMode` / `:129-131` 三个 token 原样落盘。
+
+## 十三、第二轮 NC 中断定案（2026-12-20 02:08）与四条待办的落地
+
+上一节写"本轮重跑会跑完七臂"是**未成立的乐观口径**，按实弹结果订正：第二轮跑到 G 臂赋值处就被全局 OOM 杀掉，
+后台任务 **rc=137**，日志停在 A–F 六节 + 7 处「符合期望」而**零判定行**（归档 `out/nc187.oom1.log` / `nc187.oom1.console`）。
+
+根因正是坑 619：`nc187.sh:222` 说明串里的 `` `yes` `` 被命令替换**真的执行**（`yes` 无限输出）⇒ bash 本体
+anon-rss **3.7GB**（`journalctl -k` 02:03:02 点名 pid 3106040）。叠加当时的并行台（12 个码道通道各 ~600MB 常驻）。
+所以坑 619 不是"只削字不出症状"，它是本轮中断的**直接原因**——已在 `ISSUES.md` 就地订正，并单立坑 **621**
+（中断的失效形状是"停在半臂 + 零判定行"，且 SIGKILL 下 trap 不跑 ⇒ 活树可能留注入态）。
+
+四条待办的落地情况（本轮实际做完，非计划）：
+
+| 待办 | 落地 | 现值 |
+|---|---|---|
+| ① locale 钉 | **改法变了**：不在 `:140` 单点钉，而在 `nc187.sh:46` 的 `set -u` 之后统一 `export LC_ALL=C`，`step187.sh:25` 同形（`close187.sh:40` 早有）——三件口径一致，将来新增任何一次比较都不会重犯坑 617 | |
+| ② 去反引号 | 217 / 222 两串的五个反引号对全部裸写；§9 哨兵干跑**三件全干净** | `nc187.sh` 240→**254** 行 `74ac12d1c435`；`step187.sh` 240→**242** 行 `1ab4a8ce8090`；`close187.sh` 357→373→**375** 行 **`e1d855c1fac9`**（§9 的注释与判据文本按 619 订正重写：旧文本把本坑写成"零症状削字"，是错的） |
+| ③ 同步台架 | `cp -p` + `chown zen:zen` + 三件 `cmp` 逐字节一致（坑 542）；`bash -n` 三件通过 | |
+| ④ 重跑 | 清掉 SIGKILL 残留的 `/tmp/nc187.lock`、确认 `git status --porcelain src` 空且 src 内 `NC-187` 标记零命中 ⇒ 02:07:35 起第三轮（pid 3268285，新日志首行即「开工内存余量 MemAvailable=9809MB」） | **已收终判**：`out/nc187.log` 347 行，7 个 `== NC-` 节 + 9 处「符合期望」+ 恰 1 条判定行 `NC187: OK 七臂红集合各自命中，基线与还原后均 pass=40/fail=0`（归档 `out/nc187.ok187.log`） |
+
+新增的第三条门禁（坑 621 的处置件）：开工 `MemAvailable>=4096MB` 才启动，**每臂开跑前**再要 `>=3072MB`，
+不足则主动打印 `NC187: FAIL …` 判定行后退出（trap 自还原）——宁可留一条可读的 FAIL，也不要"停在半臂零判定行"。
+
+## 十四、第三轮 NC 终判后的七臂对账 + step187 首发的假红（2026-12-20 02:32）
+
+### 14.1 七臂红集合：期望（票 11 独立推导 / 票 12 改判）× 实测 × 恒等式，三方全对齐
+
+> **本表初版是错的**：我当时凭记忆写臂义，把 A 写成"恒等臂"、把 B 写成"顶层翻 `GoYamlMode`"。
+> 跑完 `close187` 拿原件复核对不上（原件 A 臂是 6 条红、不是 0）⇒ 下表**逐字取自 `out/nc187.log` 的 `== NC-X)` 行与
+> `out/close187.log` 的 §2 复查行**，不是转述。教训并入坑 612（引用行号回原件）的同类：**臂义也要回原件**。
+
+| 臂 | 注入内容（原件 `== NC-X)` 行原文口径） | 期望红 | 实测 `pass/fail`（三趟恒等） | 命中 |
+|---|---|---|---|---|
+| 基线 | 未注入（`nc187.log:14`） | 0 | `40/0` | 是 |
+| A | 删 `Marshal` **顶层**的 `IsAnyMap` 分支 ⇒ 旧 4 条 + 批 184 新增的 `order_multi`/`leaf_types` 都在顶层 | 6 | `34/6` | 是 |
+| B | 删 `appendMapValue` 的 `IsAnyMap` 分支 ⇒ 嵌套形状 5 + `provider.inline_*` 3 + `provider.file_*` 3 + `chain.*` 3 + `leaf_types` | **15**（票 12 F15 改判） | `25/15` | 是 |
+| C | 只删 `appendSeqEntry` 的 `IsAnyMap` 分支 ⇒ `seq_*` 3 + `three` + `roundtrip` | 5 | `35/5` | 是 |
+| D | `AnyMap` 腿改走**字典序**（丢插入序）⇒ 旧 4 条 + `order_multi` + `leaf_types`；`twin_*` 键升序故不红 | 6 | `34/6` | 是 |
+| E | `scalarText` 末尾 `throw` 换成占位文本 ⇒ `unsup_top`/`unsup_nested` | 2 | `38/2` | 是 |
+| F | `AnyMap` 腿改走**逆插入序**（方向维，替代被 `bucketprobe187` 证伪的 HashMap 桶序臂）⇒ D 的 6 条 + `twin_scalar`/`twin_quote` | 8 | `32/8` | 是 |
+| G | `scalarText` 的 `Bool` 渲染成 `yes`/`no` ⇒ `marshal.three`/`leaf_types` + `provider.file_*` 3 + `provider.inline_*` 3 + `chain.*` 3 | **11**（票 12 F16 改判，与票 11 独立推导同判） | `29/11` | 是 |
+| Z | 还原后（`nc187.log:345`） | 0 | `40/0` + `git status --porcelain src` 空 | 是 |
+
+恒等式 `pass + fail == 40` 在全部臂次上无一例外（`close187.log` §2 逐臂打印"红 N 条逐字命中 arm_set，pass+fail=40 自洽"）；
+`close187` 的记账尺另独立证明**记录件 §十 的七条 ARMSET 与仓内 `arm_set` 逐字相同（6/15/5/6/2/8/11 条）**。
+坑 619 修复的有牙证据是六个 token
+（`yaml.cj:129-131` / `smux 块` / `structure.cj:552` / `option.GoYamlMode` / `adapter/parser.cj:78` / `回解 yes 到 Bool`）
+在新日志里**各恰 1 次原样落盘**，且 `command not found|No such file or directory` 计数 **0**（旧日志被反引号吃掉的就是这些）。
+
+
+### 14.2 step187 第一次实弹：门禁自己造出一个假红（坑 622）
+
+02:29:54 首发即 `STEP187 ABORT：provider.flat_smux 没删净`，`rc=1`、`NEEDS-LOOK rid=r20261220022954-3468015`、未执行任何判据。
+实读证伪：`verify/src/t_realnest185.cj` 里 `check("realnest185.provider.flat_smux"` 命中 **0**（补牙确实删净了），
+被数到的那一次是 `:452` 的说明注释——它写的正是「批 184 删 `provider.flat_smux`（原期望 0）」这件事本身。
+即**"证明已删"的尺子与"解释为何删"的注释共用同一字面量**，该门禁永远不可能过。
+同处还有反向的那半边：`smux:` 的"输入前提在位"只给存在性判据，顶部注释 `:13` 也能满足它（假绿向）。
+
+处置（三件同步改，坑 622 已入 `ISSUES.md`）：
+
+| 件 | 改动 | 现值 |
+|---|---|---|
+| `step187.sh` | `:111` 删净门禁改钉调用点 `check("realnest185\.provider\.flat_smux"`；`:117` 前提门禁改钉 `smux:\\n` 且给下限 ≥2（不再用裸名 + 存在性）；`:186` 诊断输出同口径 | 242→**245** 行 `1b9dbdc6a801` |
+| `close187.sh` | `:245-249` 同一处尺改调用点口径，`smux 块` 下限 ≥2（与 step187 保持同图案，否则两把尺会给出互相矛盾的结论） | 375→**377** 行 `b10ea0c64eee` |
+| 台架 | 两件 `cp -p` + `chown zen:zen` + `cmp` 逐字节一致（坑 542）；`bash -n` 通过；§9 反引号哨兵干跑三件仍全干净 | `nc187.sh` 254 行未动 |
+
+干跑复核（拿**改完之后**的面，即坑 622 的规避③）：`flat_smux 调用点=0`、`smux 输入块=2`、`file_smux 期望1=1` ⇒ 三件门全过。
+02:32:41 起第二轮 step187（pid 3468977，`out/step187.run2.console`），前置点名已通过。
+
+## 十五、票 18（`CA-T18-LEDGER`）验收 + 它抓出的两条台账缺口（2026-12-20 02:40）
+
+**验收（坑 612）**：交件 163 行；`§0` 指纹核对表把 `ISSUES.md`（2963→2977）、`CA-CREDITS-PLAN.md`（41→48）、
+本件（354→393）三处不符全部**正确定性为"派票侧并行编辑"**（它甚至读到了我刚写进去的坑 622 与本节之前的 §十四），
+sha 一律诚实标 `UNVERIFIED`（沙箱不可穿越 `/home/zen`，与票 16/17 同形）。抽查引用**逐条命中原件**：
+`HANDOVER.md:6146`（#142 改判结转批 184）、`:6043`（批 183 收盘订正）、`:5347`（`#174` 是并发会话对 `#121` 的重复登记号，见坑 554）、
+`^## §八十二` 重号（`:4242` 与 `:4591` 两节同名）、`^## §七十一` 命中 0（缺号）、`ISSUES.md:2910` 坑 619 标题旧口径、
+本件 `:311` 与 `:340` 自相矛盾 ⇒ **六处全对，无编造**。
+
+**采纳并落地三条（旧口径同步，票 18 Q3）**：① 本件 `:311` 的坑 619 定性已重写为"两档后果"（见上）；
+② `ISSUES.md:2910` 标题改为"症状分两档——轻则静默削字，重则被真执行致整轮 OOM 中断"；
+③ `CA-CREDITS-PLAN.md` 的 T13 票行补 OOM 一句。**坑账侧**另核出：`ISSUES.md` 550–622 标题连续、无同号两条（它给的 73 个是我 86 个标题里 ≥550 的那一段，两条口径都对，差别在起点）。
+
+**它抓出的两条真缺口（我方账，非它的错）**：
+
+| 缺口 | 事实 | 处置 |
+|---|---|---|
+| **#142**（smux 直连 A/B 性能腿，magic-addr 未解） | §九十六 明写"改判结转批 184"，但批 184 的 `REALNEST-185.md` 与本票池文件对 `#142` **零命中** | 批 184 确实没做 ⇒ **第二次改判结转批 185**，须在 §九十七 明写"结转两次、理由各是什么"，不许再空转一次 |
+| **#23**（SHA1/HMAC 接 OpenSSL `EVP_sha1`） | 批 183 只做了定标闭合，`features.md:4561` 记"立项批 184"，但批 184 无落点 | 同上：§九十七 须明写"立项未实施 ⇒ 结转批 185"，并把定标结论与实现分离记账 |
+
+**勘正我方票面（写进 `CA-CREDITS-PLAN.md`）**：T18 票面 §Q1 说「`#156 #157 #158 #159` 属'只在 CA-CREDITS 出现'一类」——
+它实读 `#15[6-9]\b` 在 `tracking/`+`records/` 全范围命中：**只有 `#156` 存在（孤儿），`#157/#158/#159` 根本不存在**。
+那三个号是我方**任务列表**的 id（本批 step187 三条腿），不是挂账号 ⇒ 票面把它们当挂账候选是我的口径混淆，退件条件里要加"号段先证存在"。
+
+## 十六、批 184 入树链收口：三段终判逐字（原件均取自 `/home/zen/cjtmp/gate/out/`，坑 611/587）
+
+| 腿 | 原件 | 终判行（逐字） |
+|---|---|---|
+| NC187 七臂 | `out/nc187.log`（347 行）`:346` | `NC187: OK 七臂红集合各自命中，基线与还原后均 pass=40/fail=0` |
+| step187（第二轮） | `out/step187.log`（90 行）`:89` | `STEP187: OK rid=r20261220023241-3468977  (全量合格轮 3/3，pass 期望 15598=基线 15597 + 净增 1)` |
+| close187 | `out/close187.log`（66 行）`:65` | `CLOSE187: OK 零改动三尺 + NC187 七臂逐字复查(每趟 pass+fail=40，与记录件 §十 的 ARMSET 记账一致) + 面锚点 17/2/7/11/3 + 19 条沿用零改 + manifest 20 条（面 sha 已换）+ 全量三轮 15598 + 工件沿用相符 02:45:13` |
+
+三段各恰 **1** 条判定行、0 条 `NEEDS-LOOK` / `ABORT`（第一轮 step187 的假红见 §14.2，归档在 `out/step187.run1.console`）。
+
+**读数出处（原件行号）**：
+- `step187.log:6` `185A 判据数=40(须40)`；`:18/:21/:24` 冒烟三趟 `185A pass=40 fail=0 合计=40（须 40）红集=0条`；
+  `:81/:83/:85` 全量三轮 `rc=0 exc=0 pass=15598 fail=0`（02:39:16 / 02:42:04 / 02:44:50）；
+  `:75–78` 按**实测数**归档上一批 g0 读数 `g0*.log -> g0*.15597.log`（坑 528 新名不覆盖），`:79` 对已存在的归档名 `SKIP` 而不是覆盖。
+- `close187.log:5` 尺② 零改动 `差异哈希=e3b0c44298fc1c14 = 钉值`（空差异哈希，证明 src 未动）；
+  `:24` 坑 622 新口径的三件门 `flat_smux 残留=0(须0) file_smux 期望1=1(须1) 输入含 smux 块=2(须≥2)`；
+  `:49` `面 sha 已换：7ffd7a6cfc08… → aff532c3dbb6…（补牙确实落盘）`；`:28/:50` `tree187.manifest` **20 条**且台架↔仓内逐字节一致；
+  `:56` `SHA256SUMS rc=0，OK 10/10 行`；`:57/:58` 工件沿用 `harbor-core-linux-x86_64 2886ef7e661e…` / `miaomeng-cli-linux-x86_64 c159f8599d69…`；
+  `:64` 坑 619 哨兵 `链件双引号串内零反引号`。
+
+**台账同步**：`records/bound.json` 的 `head` `5925c14 → 936af9b`、`against_head` `2a64c85 → 5925c14`，
+`packages 142 / viol_total 30 / viol_lines 93` **不变**且 `added=[] removed=[]` ⇒ 本批（src 零改动）静态图不退化；
+`records/facts.full.json` 随 step187 重采。**批 185 的 PREV 计数按 20 写**（`close187.log:28` 已就地提醒）。
+
+**台架↔仓内对拍（本批收尾）**：全量盘查 **一致 137 / 不一致 0 / 仅台架 0**；
+台架独有件 `diag186.sh`（65 行，批 183 诊断腿）已 `cp -p` 入库为 `tools/refactor-gate/gate/diag186.sh`；
+草稿 `draft_inj_strand184.py`(72) / `draft_inj_strand184_v2.py`(86) 移入 `/home/zen/cjtmp/gate/archive/`（未删——正式版
+`inj_strand184.py` / `ncstrand184.sh` 已在仓内且台架=仓内一致）。
+
+**未推**：本批改动全在工作树（`M REALNEST-185.md / M bound.json / M facts.full.json / ?? 五件 gate 脚本 + tree187.manifest + facts.183base.json`），
+连同前 6 个未推提交一起等业主放行（挂账 #146：push 前须先 L3 深度审查 0 findings）。
+
+
+
