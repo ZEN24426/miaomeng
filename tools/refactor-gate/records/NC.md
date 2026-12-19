@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 13:19:23
+生成时间：2026-12-19 17:51:14
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -77,10 +77,13 @@
       pass=14 fail=0  fail行=0
     == NC-A：删缓存退回每条 getenv ⇒ cache-ignores-force-1/-0/-remove 必须红 ==
       pass=13 fail=1  fail行=1
+      还原已自证（3 件与备份逐字节一致）
     == NC-B：短路显式开关通道 ⇒ set-true-wins / set-true-beats-force-0 必须红 ==
       pass=11 fail=3  fail行=3
+      还原已自证（3 件与备份逐字节一致）
     == NC-C：未决兜底 2=关 写成 1=开 ⇒ env-absent-default-off 必须红 ==
       pass=6 fail=8  fail行=8
+      还原已自证（3 件与备份逐字节一致）
       pass=14 fail=0  fail行=0
     NC176: OK
 
@@ -90,10 +93,13 @@
       pass=228 fail=0  fail行=0
     == NC-A：补零循环恒假（不补零）⇒ 凡前导 0 的样本必须红 ==
       pass=9 fail=219  fail行=219
+      还原已自证（3 件与备份逐字节一致）
     == NC-B：纳秒宽度 9 写成 6 ⇒ 纳秒段必须红 ==
       pass=111 fail=117  fail行=117
+      还原已自证（3 件与备份逐字节一致）
     == NC-C：先写数字再补零（顺序反）⇒ 全红 ==
       pass=18 fail=210  fail行=210
+      还原已自证（3 件与备份逐字节一致）
       pass=228 fail=0  fail行=0
     NC177: OK
 
@@ -113,10 +119,13 @@
       pass=17 fail=0  fail行=0
     == NC-A：注释掉 ApplyConfig 里两处 closeStale 调用 ⇒ 旧的没被关，B 腿必须红 ==
       pass=13 fail=4  fail行=4
+      还原已自证（4 件与备份逐字节一致）
     == NC-B：把身份判定写成同名就关 ⇒ 在用的也被杀，C 腿必须红 ==
       pass=15 fail=2  fail行=2
+      还原已自证（4 件与备份逐字节一致）
     == NC-C：身份戳恒发 0（新旧同号）⇒ 该关的不关，B 腿必须红 ==
       pass=14 fail=3  fail行=3
+      还原已自证（4 件与备份逐字节一致）
       pass=17 fail=0  fail行=0
     NC178: OK
 
@@ -124,10 +133,13 @@
       pass=8 fail=0  fail行=0
     == NC-A：把 UnSubscribe 从 finally 挪回 try 之后（= 修前形态）⇒ 抛出路径跳过收尾，B/C 腿必须红 ==
       pass=5 fail=3  fail行=3
+      还原已自证（5 件与备份逐字节一致）
     == NC-B：UnSubscribe 里摘掉 iterable.Release() ⇒ 摘了 listener 却不减计数，A 对照腿与 B/C 全红 ==
       pass=4 fail=4  fail行=4
+      还原已自证（5 件与备份逐字节一致）
     == NC-C：Subscribe 里摘掉 iterable.Retain() ⇒ 计数根本不涨，A 对照腿必须红（钉对照组有牙） ==
       pass=2 fail=6  fail行=6
+      还原已自证（5 件与备份逐字节一致）
       pass=8 fail=0  fail行=0
     NC179: OK
 
@@ -139,10 +151,13 @@
       pass=6 fail=0  fail行=0
     == NC-A) 构造换成不可重入自旋锁（模拟 SDK 改成非重入语义）⇒ M180-A 必须红 ==
       pass=0 fail=1  fail行=1
+      还原已自证（2 件与备份逐字节一致）
     == NC-B) unlock 成空操作（模拟解锁不生效、非法 unlock 被静默吞掉）⇒ M180-D 与 M180-E 必须红 ==
       pass=4 fail=2  fail行=2
+      还原已自证（2 件与备份逐字节一致）
     == NC-C) lock 与 unlock 都成空操作（模拟这把锁根本没有互斥）⇒ M180-B/C/E/F 必须红 ==
       pass=2 fail=4  fail行=4
+      还原已自证（2 件与备份逐字节一致）
       pass=6 fail=0  fail行=0
     NC180: OK
 
@@ -154,10 +169,13 @@
       pass=8 fail=0  fail行=0
     == NC-A) 壳转调把 additions 换成空数组（模拟重构漏传参数）⇒ 只 A181-3 应红 ==
       pass=7 fail=1  fail行=1
+      还原已自证（3 件与备份逐字节一致）
     == NC-B) WithDstAddr 壳转调 WithSrcAddr（模拟张冠李戴）⇒ 只 A181-5 应红 ==
       pass=7 fail=1  fail行=1
+      还原已自证（3 件与备份逐字节一致）
     == NC-C) trimFQDN 的 while 改 if（模拟边界条件退化成单次）⇒ 只 A181-6 应红 ==
       pass=7 fail=1  fail行=1
+      还原已自证（3 件与备份逐字节一致）
       pass=8 fail=0  fail行=0
     NC181: OK
 
@@ -167,28 +185,286 @@
 
 ## nc182.log　(mtime 2026-12-19 13:01:16)
       pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
     == NC-A) marshal.cj:495 的 OptVal FQN 前缀指到改名后的名字 ⇒ 期望红 [B1,B4] ==
       pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      ⇒ 符合期望（FAIL 红集合=[B1,B4]）
       pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      ⇒ 符合期望（FAIL 红集合=[B1,B4]）
       pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      ⇒ 符合期望（FAIL 红集合=[B1,B4]）
       ⇒ 3 趟红集合都等于期望 [B1,B4]：NC-A 有牙
+      还原已自证（2 件与备份逐字节一致）
     == NC-B) marshal.cj:575 的 OptVal FQN 前缀同样改坏 ⇒ 期望红 [B3,B4]（isEmptyValue 认不出未设值） ==
       pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      ⇒ 符合期望（FAIL 红集合=[B3,B4]）
       pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      ⇒ 符合期望（FAIL 红集合=[B3,B4]）
       pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      ⇒ 符合期望（FAIL 红集合=[B3,B4]）
       ⇒ 3 趟红集合都等于期望 [B3,B4]：NC-B 有牙
+      还原已自证（2 件与备份逐字节一致）
     == NC-C) structure.cj:365 **只改 FQN 半**、简单名半留着 ⇒ 期望红 [C1,C2]（红即证明兜底是死代码，坑 568） ==
       pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      ⇒ 符合期望（FAIL 红集合=[C1,C2]）
       pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      ⇒ 符合期望（FAIL 红集合=[C1,C2]）
       pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      ⇒ 符合期望（FAIL 红集合=[C1,C2]）
       ⇒ 3 趟红集合都等于期望 [C1,C2]：NC-C 有牙
+      还原已自证（2 件与备份逐字节一致）
     == NC-D) structure.cj:377 的 OrderedMap FQN 半改坏 ⇒ 期望红 [C5] ==
       pass=16 fail=1  fail行=1 红集合=[C5]
+      ⇒ 符合期望（FAIL 红集合=[C5]）
       pass=16 fail=1  fail行=1 红集合=[C5]
+      ⇒ 符合期望（FAIL 红集合=[C5]）
       pass=16 fail=1  fail行=1 红集合=[C5]
+      ⇒ 符合期望（FAIL 红集合=[C5]）
       ⇒ 3 趟红集合都等于期望 [C5]：NC-D 有牙
+      还原已自证（2 件与备份逐字节一致）
       pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
     NC182: OK
+
+## nc183.build-core.log　(mtime 2026-12-19 16:52:05)
+
+## nc183.build-verify.log　(mtime 2026-12-19 16:53:20)
+
+## nc183.log　(mtime 2026-12-19 16:53:20)
+      pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
+    == NC-E) marshal.cj:425 的 JsonNull FQN 改坏 ⇒ 期望红 [B2]（B2 的 j 不再裸写 null） ==
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      ⇒ 3 趟读数都等于期望（FAIL 红集合=[B2]）：NC-E 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+    == NC-F) marshal.cj:429 的 RawJson FQN 改坏 ⇒ 期望红 [B2]（与 E 同判据：B2 把 j、r 写在一起） ==
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      pass=16 fail=1  fail行=1 红集合=[B2]
+      ⇒ 符合期望（FAIL 红集合=[B2]）
+      ⇒ 3 趟读数都等于期望（FAIL 红集合=[B2]）：NC-F 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+    == NC-G) marshal.cj:566 的 JsonNull FQN 改坏 ⇒ 期望红 [B5]（isEmptyValue 认不出 ⇒ omitempty 的 j 冒出） ==
+      pass=16 fail=1  fail行=1 红集合=[B5]
+      ⇒ 符合期望（FAIL 红集合=[B5]）
+      pass=16 fail=1  fail行=1 红集合=[B5]
+      ⇒ 符合期望（FAIL 红集合=[B5]）
+      pass=16 fail=1  fail行=1 红集合=[B5]
+      ⇒ 符合期望（FAIL 红集合=[B5]）
+      ⇒ 3 趟读数都等于期望（FAIL 红集合=[B5]）：NC-G 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+    == NC-H) rawconfig:590/:592 **只改两把 FQN 键** ⇒ 期望[]全绿（正证 structure:386 简单名兜底可达，双保险非冗余） ==
+      pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
+      pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
+      pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
+      ⇒ 3 趟读数都等于期望（PASS 红集合=[]）：NC-H 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+    == NC-I) rawconfig:590+:591 把 Prefix 的两把键齐改坏 ⇒ 期望红 [C3]（:381 与 :386 同时落空） ==
+      pass=16 fail=1  fail行=1 红集合=[C3]
+      ⇒ 符合期望（FAIL 红集合=[C3]）
+      pass=16 fail=1  fail行=1 红集合=[C3]
+      ⇒ 符合期望（FAIL 红集合=[C3]）
+      pass=16 fail=1  fail行=1 红集合=[C3]
+      ⇒ 符合期望（FAIL 红集合=[C3]）
+      ⇒ 3 趟读数都等于期望（FAIL 红集合=[C3]）：NC-I 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+    == NC-J) structure.cj:386 的兜底查键改坏 ⇒ 期望红 [C4]（证明 C4 咬的是 :386 而非 :381） ==
+      pass=16 fail=1  fail行=1 红集合=[C4]
+      ⇒ 符合期望（FAIL 红集合=[C4]）
+      pass=16 fail=1  fail行=1 红集合=[C4]
+      ⇒ 符合期望（FAIL 红集合=[C4]）
+      pass=16 fail=1  fail行=1 红集合=[C4]
+      ⇒ 符合期望（FAIL 红集合=[C4]）
+      ⇒ 3 趟读数都等于期望（FAIL 红集合=[C4]）：NC-J 成立
+      还原已自证（3 件与备份逐字节一致，且 git 侧对 HEAD 零差异）
+      pass=17 fail=0  fail行=0 红集合=[]
+      ⇒ 符合期望（PASS 红集合=[]）
+    NC183: OK
+
+## nc184.build-core.log　(mtime 2026-12-19 17:36:26)
+
+## nc184.build-verify.log　(mtime 2026-12-19 17:37:42)
+
+## nc184.log　(mtime 2026-12-19 17:37:48)
+      自校通过：红样本 [sig152.pump.reloads]（该行 pass=15525 fail=1）/ 绿样本 []（20 趟全绿）17:27:39
+      [Z0] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=67 fail=0 rc=0 红集合=[]
+      [A] t1 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [A] t2 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [A] t3 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      A 红集合=[sig152.pump.reloads]（期望 [sig152.pump.reloads]）
+      还原已自证（与备份逐字节一致，且 git 侧对 HEAD 零差异）
+      [B] t1 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [B] t2 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [B] t3 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      B 红集合=[sig152.pump.reloads]（期望 [sig152.pump.reloads]）
+      还原已自证（与备份逐字节一致，且 git 侧对 HEAD 零差异）
+      [Z] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z] t3 pass=67 fail=0 rc=0 红集合=[]
+    NC184: OK 两臂各恰红 1 项（sig152.pump.reloads），还原已自证 17:37:48
+
+## nc184.A.passes　(mtime 2026-12-19 17:32:53)
+      [A] t1 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [A] t2 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [A] t3 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+
+## nc184.B.passes　(mtime 2026-12-19 17:35:21)
+      [B] t1 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [B] t2 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+      [B] t3 pass=66 fail=1 rc=0 红集合=[sig152.pump.reloads]
+
+## nc184.Z0.passes　(mtime 2026-12-19 17:30:13)
+      [Z0] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=67 fail=0 rc=0 红集合=[]
+
+## nc184.Z.passes　(mtime 2026-12-19 17:37:48)
+      [Z] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z] t3 pass=67 fail=0 rc=0 红集合=[]
+
+## nc184.A.passes.bad1　(mtime 2026-12-19 17:25:19)
+      [A] t1 pass=66 fail=1 rc=0 红集合=[]
+      [A] t2 pass=66 fail=1 rc=0 红集合=[]
+      [A] t3 pass=66 fail=1 rc=0 红集合=[]
+
+## nc184.log.bad1　(mtime 2026-12-19 17:26:40)
+      [Z0] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=67 fail=0 rc=0 红集合=[]
+      [A] t1 pass=66 fail=1 rc=0 红集合=[]
+      [A] t2 pass=66 fail=1 rc=0 红集合=[]
+      [A] t3 pass=66 fail=1 rc=0 红集合=[]
+      A 红集合=[]（期望 [sig152.pump.reloads]）
+      还原已自证（与备份逐字节一致，且 git 侧对 HEAD 零差异）
+
+## nc184.Z0.passes.bad1　(mtime 2026-12-19 17:22:36)
+      [Z0] t1 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t2 pass=67 fail=0 rc=0 红集合=[]
+      [Z0] t3 pass=67 fail=0 rc=0 红集合=[]
+
+## 152a.flake.log　(mtime 2026-12-19 17:07:07)
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+
+## 152a.load184.log　(mtime 2026-12-19 17:18:37)
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=66 fail=1
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+
+## 152a.load.log　(mtime 2026-12-19 17:13:00)
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=66 fail=0
+    pass=65 fail=1
+
+## 152a.quiet184.log　(mtime 2026-12-19 17:17:17)
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+    pass=67 fail=0
+
+## 152a.shape.log　(mtime 2026-12-19 17:24:03)
+    SIG152-SHAPE: OK 加固前 reloads 偏离 1/53 → 加固后 0/50（burst 前提恒成立），基线 15527
 
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
@@ -228,6 +504,11 @@
     round1 rc=0 exc=0 pass=15509 fail=0 11:07:20
     round2 rc=0 exc=0 pass=15509 fail=0 11:10:06
 
+## g0.15526.log　(mtime 2026-12-19 13:19:13)
+    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
+    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
+    round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
+
 ## g0_86.log　(mtime 2026-12-18 08:43:46)
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
     round1 rc=0 exc=0 pass=15198 fail=0 08:38:13
@@ -237,7 +518,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 13:10:47)
+## g0_build.log　(mtime 2026-12-19 17:42:20)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -250,10 +531,15 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 13:19:13)
-    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
-    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
-    round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
+## g0.log　(mtime 2026-12-19 17:50:38)
+    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
+    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
+    round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
+
+## g0.needlook183.log　(mtime 2026-12-19 17:05:56)
+    round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
+    round2 rc=0 exc=0 pass=15526 fail=0 17:03:11
+    round3 rc=0 exc=0 pass=15526 fail=0 17:05:56
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -276,8 +562,17 @@
 ## g0_r1.15509.log　(mtime 2026-12-19 11:07:20)
     pass=15509 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 13:13:33)
+## g0_r1.15525.log　(mtime 2026-12-19 17:00:25)
+    pass=15525 fail=1
+
+## g0_r1.15526.log　(mtime 2026-12-19 13:13:33)
     pass=15526 fail=0
+
+## g0_r1.log　(mtime 2026-12-19 17:45:05)
+    pass=15527 fail=0
+
+## g0_r1.needlook183.log　(mtime 2026-12-19 17:00:25)
+    pass=15525 fail=1
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -300,7 +595,13 @@
 ## g0_r2.15509.log　(mtime 2026-12-19 11:10:06)
     pass=15509 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 13:16:19)
+## g0_r2.15526.log　(mtime 2026-12-19 13:16:19)
+    pass=15526 fail=0
+
+## g0_r2.log　(mtime 2026-12-19 17:47:52)
+    pass=15527 fail=0
+
+## g0_r2.needlook183.log　(mtime 2026-12-19 17:03:11)
     pass=15526 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
@@ -324,7 +625,13 @@
 ## g0_r3.15509.log　(mtime 2026-12-19 11:23:15)
     pass=15509 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 13:19:13)
+## g0_r3.15526.log　(mtime 2026-12-19 13:19:13)
+    pass=15526 fail=0
+
+## g0_r3.log　(mtime 2026-12-19 17:50:38)
+    pass=15527 fail=0
+
+## g0_r3.needlook183.log　(mtime 2026-12-19 17:05:56)
     pass=15526 fail=0
 
 ## g0_r3.nonum.log　(mtime 2026-12-19 11:10:42)
@@ -333,6 +640,9 @@
     pass=24 fail=0 RESULT: PASS 
     pass=24 fail=0 RESULT: PASS 
     pass=24 fail=0 RESULT: PASS 
+
+## facecheck183.live.log　(mtime 2026-12-19 17:50:57)
+    FACECHECK: OK 登记表与面件双向对得上（135/530 全中）
 
 ## step2d.171b.log　(mtime 2026-12-18 12:07:11)
       173A pass=30 fail=0
@@ -369,6 +679,7 @@
     round2 rc=0 exc=0 pass=15228 fail=0 09:41:35
     round2 rc=0 exc=0 pass=15228 fail=0 09:41:35
     round3 rc=0 exc=0 pass=15228 fail=0 09:44:21
+    STEP2D: NEEDS-LOOK
 
 ## step2d-build.log　(mtime 2026-12-18 11:48:39)
 
@@ -395,6 +706,7 @@
 ## step177-build.log　(mtime 2026-12-18 15:14:09)
 
 ## step177.log　(mtime 2026-12-18 15:32:40)
+    == 1) 树形态自证（改法在树里、登记成套、没丢既有面）==
       177A pass=228 fail=0
       177A pass=228 fail=0
       177A pass=228 fail=0
@@ -421,6 +733,7 @@
 ## step179-build.log　(mtime 2026-12-18 18:59:46)
 
 ## step179.log　(mtime 2026-12-18 19:09:27)
+      树形态与 NC 读数自证通过
       178A pass=17 fail=0
       179A pass=8 fail=0
       178A pass=17 fail=0
@@ -439,9 +752,11 @@
     STEP179: OK
 
 ## step180.badassert.log　(mtime 2026-12-19 00:01:36)
+      树形态与 NC 读数自证通过
       180A pass=6 fail=0
       180A pass=6 fail=0
       180A pass=6 fail=0
+    == 3) 割复算自证（本批主证：最小割 1 条、且只剩 smux）==
     切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
     VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
     round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
@@ -452,15 +767,18 @@
     round1 rc=0 exc=0 pass=15501 fail=0 23:56:03
     round2 rc=0 exc=0 pass=15501 fail=0 23:58:50
     round3 rc=0 exc=0 pass=15501 fail=0 00:01:36
+    STEP180: NEEDS-LOOK
 
 ## step180-build-core.log　(mtime 2026-12-19 00:03:09)
 
 ## step180-build-verify.log　(mtime 2026-12-19 00:04:27)
 
 ## step180.log　(mtime 2026-12-19 00:14:04)
+      树形态与 NC 读数自证通过
       180A pass=6 fail=0
       180A pass=6 fail=0
       180A pass=6 fail=0
+    == 3) 割复算自证（本批主证：最小割 1 条、且只剩 smux）==
     切边共 1 条，涉及 import 语句 1 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
     VERDICT: GREEN  legs=3 red=0  head=e927c46 branch=mutsumi dirty=True
     round1 rc=0 exc=0 pass=15501 fail=0 00:08:32
@@ -474,9 +792,11 @@
     STEP180: OK
 
 ## step180.map8miss.log　(mtime 2026-12-18 23:47:56)
+      树形态与 NC 读数自证通过
       180A pass=6 fail=0
       180A pass=6 fail=0
       180A pass=6 fail=0
+    == 3) 割复算自证（本批主证：最小割 1 条、且只剩 smux）==
     FATAL map 与 facts.map8.json 不同源 ⇒ 割条数变化里混了 map 效应（坑 549）
 
 ## step181-build-core.log　(mtime 2026-12-19 11:12:19)
@@ -484,9 +804,11 @@
 ## step181-build-verify.log　(mtime 2026-12-19 11:13:40)
 
 ## step181.log　(mtime 2026-12-19 11:23:15)
+      树形态（含主证 grep）与 NC 读数自证通过
       181A pass=8 fail=0
       181A pass=8 fail=0
       181A pass=8 fail=0
+    == 5) 割复算自证（本批主证：最小割 0 条 + 方向合法）==
     合计 0 条
     切边共 0 条，涉及 import 语句 0 行；承重（包级仍在环上）= 0 条；删了不降割的 = 0 条
     VERDICT: GREEN  legs=3 red=0  head=ddc8113 branch=mutsumi dirty=True
@@ -505,9 +827,11 @@
 ## step182-build-verify.log　(mtime 2026-12-19 13:09:28)
 
 ## step182.log　(mtime 2026-12-19 13:19:13)
+      前置自证通过（面/两条反直觉结论锚/面内 FQN 字面量≥7/9 处原位锚/NC 读数/可写）
       182A pass=17 fail=0
       182A pass=17 fail=0
       182A pass=17 fail=0
+      不退化自证：files=481 pkgs=142 edges=789 归属差异=0 越界=30 条（与 HEAD 收盘件逐项相等）
     VERDICT: GREEN  legs=3 red=0  head=0db9513 branch=mutsumi dirty=True
     round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
     round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
@@ -518,6 +842,47 @@
     round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
     round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
     STEP182: OK
+
+## step183-build-core.log　(mtime 2026-12-19 17:39:41)
+
+## step183-build-verify.log　(mtime 2026-12-19 17:40:59)
+
+## step183.log　(mtime 2026-12-19 17:50:38)
+      前置自证通过（六臂读数/还原三链/面与登记/快照自洽/台架一致/记录件/可写）
+    == 1) 构建（本批不改 src；NC183 已把三件还原并自证 ⇒ 这里重建等于把树态再钉一遍）==
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+      不退化自证：files=481 pkgs=142 edges=789 归属差异=0 越界=30 条（与 HEAD 收盘件逐项相等）
+      ⇒ 坐标系自证：六类覆盖逐字相等，9 处站点逐字不变
+    VERDICT: GREEN  legs=3 red=0  head=ff92add branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
+    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
+    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
+    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
+    round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
+    round1 rc=0 exc=0 pass=15527 fail=0 17:45:05
+    round2 rc=0 exc=0 pass=15527 fail=0 17:47:52
+    round3 rc=0 exc=0 pass=15527 fail=0 17:50:38
+    STEP183: OK
+
+## step183.needlook183.log　(mtime 2026-12-19 17:05:56)
+      前置自证通过（六臂读数/还原三链/面与登记/快照自洽/台架一致/记录件/可写）
+    == 1) 构建（本批不改 src；NC183 已把三件还原并自证 ⇒ 这里重建等于把树态再钉一遍）==
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+      不退化自证：files=481 pkgs=142 edges=789 归属差异=0 越界=30 条（与 HEAD 收盘件逐项相等）
+      ⇒ 坐标系自证：六类覆盖逐字相等，9 处站点逐字不变
+    VERDICT: GREEN  legs=3 red=0  head=ff92add branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
+    round2 rc=0 exc=0 pass=15526 fail=0 17:03:11
+    round2 rc=0 exc=0 pass=15526 fail=0 17:03:11
+    round3 rc=0 exc=0 pass=15526 fail=0 17:05:56
+    round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
+    round2 rc=0 exc=0 pass=15526 fail=0 17:03:11
+    round3 rc=0 exc=0 pass=15526 fail=0 17:05:56
+    STEP183: NEEDS-LOOK
 
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
@@ -558,6 +923,8 @@
     PERF VERDICT: GREEN  arms=16 red=0 noise=0 miss=2 warn=2 th_eff 生效=37 条 回退带臂=0（带按臂名索引缺覆盖时用，坑 506）
 
 ## g10ghost.118.log　(mtime 2026-12-18 19:48:10)
+    == 3) 还原三件并逐字节自证（后面几十分钟都在干净树上跑）==
+      三件还原自证通过（与备份逐字节一致、零 NC 残留）
         rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r1.json
         rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r2.json
         rc=0 LOG VERDICT: GREEN  red=0 warn=0 -> /home/zen/cjtmp/gate/out/glog.gh118-fix118-r3.json
@@ -625,4 +992,23 @@
     CLI 非注入态 ok（sha 与 brk118 不同）
     SUMS OK 10 行
 
-## artcheck182.log　(mtime 2026-12-19 13:19:20)
+## close182.log　(mtime 2026-12-19 13:35:30)
+    chain ok 13:35:29（step182 进程已退出、NC182 已绿）
+      src 未变自证：10 件与 tree181.manifest 逐条同 sha（面件 2 件另行入册，本批新增 t_fqn182.cj）
+      SHA256SUMS rc=0，OK 10/10 行
+      工件自证：harbor-core/cli sha256 与批 178 逐字相同（本批无工件腿，出货态未动）
+    CLOSE182: OK 注入态还原 + 9 处字面量原位 + src 10 件同 sha + 工件 sha 不变 13:35:30
+
+## close183.log　(mtime 2026-12-19 17:50:57)
+    chain ok 17:50:55（step183 进程已退出、NC183 已绿）
+      面改动自证：/home/zen/MiaoMeng/verify/src/t_signal152.cj sha=99f92f84443095a0854050ce03d65ff4bfc8601f894191cee28ba1ef3565cfb1 与 #148 登记一致；tree183.manifest = 12 条零改 + 1 条加固 = 13
+      FACECHECK: OK 登记表与面件双向对得上（135/530 全中）
+      SHA256SUMS rc=0，OK 10/10 行
+      工件自证：harbor-core/cli sha256 与批 178 逐字相同（本批无工件腿，出货态未动）
+    CLOSE183: OK 注入态还原(含注入痕 0) + 锚点原位 + 12 件同 sha 且加固面 sha 合登记 + 快照自洽 + 工件 sha 不变 17:50:57
+
+## artcheck182.log　(mtime 2026-12-19 13:35:49)
+
+## artcheck183.log　(mtime 2026-12-19 17:50:57)
+      SHA256SUMS rc=0，OK 10/10 行
+      工件自证：harbor-core/cli sha256 与批 178 逐字相同（本批无工件腿，出货态未动）

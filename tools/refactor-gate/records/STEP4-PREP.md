@@ -51,9 +51,17 @@ mutsumi-contract=6、mutsumi-outbound=4、mutsumi-resolve=4、mutsumi-geo=4、mu
 verify 面的腿在它之后重跑它），并把它的 diff 与改名代码放同一个提交；否则 Step 4 会带着上批的旧计数走。
 表头已声明「生成物，勿手改」，改规则只动 `gen_rename_map.py` + `modules.map`。
 
-## 仍未清的改名前置
+## 仍未清的改名前置（2026-12-19 复核）
 
-- **#70**：`OptVal` 的 FQN 反射向量在 verify 侧零覆盖（G3 唯一 WARN）——改名会把字符串键一起改掉，
-  没有面钉着就没人知道运行时断没断。**开工顺序上它排在改名之前**，且要新增面，
-  所以必须等批 178 收盘（全量基线定了新数）之后再做，别在本批中途动 `main.cj` 的面表。
+- ~~**#70**：`OptVal` 的 FQN 反射向量在 verify 侧零覆盖~~ —— **已关**：批 179 落 `t_fqn182.cj`（182A，17 条）
+  把六类向量全覆盖（`facts.full.json` 的 `fqn_vector_verify_coverage` 六项各 ≥1 件），并有
+  NC182 四臂（A–D）+ 批 180 六臂（E–J）共十条反证钉着"改坏必红"。
+  ⇒ 剩下的改名前置只有两道：**registry 化** 与 **分目录**。
 - 计划口径：`registry 化 → 改名 → 切 workspace → 分目录`，**改名与切 workspace 两个可独立回滚的提交**。
+- ⚠ 改名当天还要顺带清的两处（都是"尺子跟着被测物一起动"型）：
+  ① `gate/omitempty_scan.py:31-32` 把 `isEmptyValue` 的白名单前缀逐字抄了一遍
+  （`mihomo.common.structure.OptVal<` 等，另有简单名→全限定名的映射表）；改名后须同步，
+  否则 #141 那 447 行读数里 407 条 EFFECTIVE 会一夜翻成"永不生效"（尺子自己动，被测物没动，坑 549）。
+  `gate.py` 本身不含 `OptVal<` 字面量（实测 grep=0），前缀只走 `--prefix`（闸①）——别改错文件。
+  ② `records/FQN-VECTORS-70.md` 第五节的 9 处字面量清单是**逐字抄的现树**，改名提交里它必须与代码同批改，
+  否则 `close1NN` 的锚点计数会红在尺子上（坑 549 同族）。

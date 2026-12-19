@@ -194,8 +194,19 @@ done
   # close1[0-9][0-9]*.log / artcheck*.log 是批 179 起补的通配：本批**没有工件腿**（一个 src 字节都不改），
   # "工件未变"就只剩 CLOSE182 那条 sha 自证读数。它不进结论层，后来人只能看到 BUILDINFO 里手写的两个
   # 十六进制串——那是抄来的数，不是跑出来的数（坑 561：判定行不落 md 等于没留证）。
-  for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
-           "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/step2d*.log \
+  # facecheck*.log 是批 180 起补的（坑 581/582 的处置件）：快照自洽的判定行（FACECHECK: OK / FAIL +
+  # 两侧计数）若只留在 out/，下次有人从快照复原 verify 工程时就没处可查"当时到底验过没有"。
+  # 它与上面的 face175*.log 不同族：那是批 175 的 face 腿，通配前缀相似但内容无关，别合并。
+  # 152a*.log + nc184.*.passes 是批 180 #148 补的：reloads 那条红的"红率/形态"证据链原件就在
+  # out/ 下（定性 20 趟、负载 30 趟、加固后各 20/30 趟），不灌进结论层的话，台账里只剩一句
+  # "改面加固过"，红率是 1/53 还是 0/50 无从核对（坑 561 同族）。
+  # nc184.*.bad1 是坑 585 的当事原件：首版 NC184 的红集合提取件恒为 []，A 臂明明 pass=66 fail=1 却被判"没红"。
+  # 留它进结论层是为了让"提取件要先自校"这条纪律有实例可查，而不是只剩脚本里一句注释。
+  for f in "$BENCH"/gate/out/nc1*.log "$BENCH"/gate/out/nc184.*.passes \
+           "$BENCH"/gate/out/nc184.*.bad1 \
+           "$BENCH"/gate/out/152a*.log "$BENCH"/gate/out/nc85.out "$BENCH"/gate/out/g0*.log \
+           "$BENCH"/gate/out/face175*.log "$BENCH"/gate/out/facecheck*.log \
+           "$BENCH"/gate/out/step2d*.log \
            "$BENCH"/gate/out/step2e.17*.log "$BENCH"/gate/out/step1[0-9][0-9]*.log \
            "$BENCH"/gate/out/bench95.*.log \
            "$BENCH"/gate/out/g10.173ab.log "$BENCH"/gate/out/gperf.173ab.judge*.log \
@@ -217,10 +228,56 @@ done
     # 于是 NC.md 里"四臂都有牙"只剩三臂（坑 489 的反面：不是没跑，是跑了却没留全）。
     cap=20
     case "$(basename "$f")" in nc1[0-9][0-9]*.log|step1[0-9][0-9]*.log|close1[0-9][0-9]*.log) cap=60 ;; esac
-    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9]+[A-Z]?: ?(OK|FAIL)|CLOSE[0-9]+[A-Z]?: ?(OK|FAIL)|ART[0-9]+ rc=|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条|SUMS OK|manifest ok|非注入态 ok|^chain ok' "$f" \
+    # 152a* 是批 180 #148 的定性/加固臂（每臂 20~30 趟），默认 20 行会把前半段的红/绿分布切掉，
+    # 而"红率"正是那批读数的唯一结论 ⇒ 给 60；nc184.*.passes 是单臂三趟，10 行足够。
+    case "$(basename "$f")" in 152a*.log) cap=60 ;; nc184.*.passes) cap=10 ;; esac
+    # NC-[A-D]→NC-[A-J]：批 180 的六臂是 E–J，沿用旧字符类会让「NC-J 成立」这种关键读数整批隐身
+    # （snap183 只查 FQN-VECTORS-70.md 里有没有 NC-J，结论层没有就是台账与结论各讲一套）。
+    # FACECHECK/SHA256SUMS rc=/自证 三条同理：坑 581/582 的处置件出的是 "FACECHECK: OK …"、
+    # "SHA256SUMS rc=0，OK 10/10 行"、"还原已自证/零改自证/坐标系自证"，旧式一条都不认——
+    # artcheck182.log 因此在 NC.md 里留下一个**空小节**（有标题无读数，比没有更误导）。
+    # STEP…NEEDS-LOOK 与 SIG152-SHAPE 是批 180 #148 补的：step183 那次出的是 `STEP183: NEEDS-LOOK`，
+    # 旧式只认 OK|FAIL ⇒ 收盘被拒这件事在结论层完全隐身，后来人只看到一轮红读数不知道为什么没收盘。
+    grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-J]|FACECHECK: ?(OK|FAIL)|SHA256SUMS rc=|自证|STEP[0-9]+[A-Z]?: ?(OK|FAIL|NEEDS-LOOK)|CLOSE[0-9]+[A-Z]?: ?(OK|FAIL)|ART[0-9]+ rc=|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条|SUMS OK|manifest ok|非注入态 ok|^chain ok|SIG152-SHAPE|自校通过|红集合=' "$f" \
       | tail -"$cap" | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"
+
+# 顺序自证（坑 583）：批 179 给 close1*/artcheck* 补了通配，NC.md 里却 STILL 没有 CLOSE182: OK 那行——
+# 原因不在通配，在**跑的顺序**：records/NC.md 的 mtime 是 13:19，而 out/close182.log 收尾于 13:35，
+# import 抢在 close 腿之前跑完了。这类错特别隐蔽，因为"通配加了"看起来像"证据进仓了"，
+# 而后来人只会在需要复核"批 179 工件未变"时才发现结论层是空的（坑 561 的反面：留了通道却没走）。
+# 判据写成"out/ 里每条 close 判定行都必须在 NC.md 中出现"——它只报不改（重跑 import 是人的事），
+# 且必须放在重定向块**外面**：块内 stdout 已接到 NC.md，自查会写进自己的对象里。
+lownc=0
+for f in "$BENCH"/gate/out/close1[0-9][0-9]*.log; do
+  [ -f "$f" ] || continue
+  v=$(grep -oE 'CLOSE[0-9]+[A-Z]?: (OK|FAIL)' "$f" | tail -1)
+  [ -n "$v" ] || continue                       # 批 177/178 的 close 腿没这个格式，不追究
+  grep -q "$v" "$HERE/records/NC.md" || { echo "WARN(import) $v 在 out/$(basename "$f") 里却没进 records/NC.md ⇒ import 跑在 close 之前（坑 583），重跑 import.sh"; lownc=$((lownc + 1)); }
+done
+for f in "$BENCH"/gate/out/facecheck*.log; do
+  [ -f "$f" ] || continue
+  v=$(grep -oE 'FACECHECK: ?(OK|FAIL)' "$f" | tail -1)
+  [ -n "$v" ] || continue
+  grep -q "$v" "$HERE/records/NC.md" || { echo "WARN(import) $v 在 out/$(basename "$f") 里却没进 records/NC.md ⇒ 结论层的快照自洽读数缺一份（坑 581/583）"; lownc=$((lownc + 1)); }
+done
+# 批 180 #148 起补的两条：NC 腿与 step 腿的判定行。为什么现在才补——本批第一次出现"结论层没有红率、
+# 只有台账一句话"的场景（reloads 那条），而 STEP183: NEEDS-LOOK 这种**非 OK 非 FAIL** 的判定
+# 旧式根本不认，收盘被拒这件事在 NC.md 里是隐形的。
+for f in "$BENCH"/gate/out/nc1[0-9][0-9].log; do
+  [ -f "$f" ] || continue
+  v=$(grep -oE 'NC[0-9]+: (OK|FAIL)' "$f" | tail -1)
+  [ -n "$v" ] || continue
+  grep -q "$v" "$HERE/records/NC.md" || { echo "WARN(import) $v 在 out/$(basename "$f") 里却没进 records/NC.md ⇒ 反向对照判定缺一份（坑 489/583）"; lownc=$((lownc + 1)); }
+done
+for f in "$BENCH"/gate/out/step1[0-9][0-9].log; do
+  [ -f "$f" ] || continue
+  v=$(grep -oE 'STEP[0-9]+: (OK|FAIL|NEEDS-LOOK)' "$f" | tail -1)
+  [ -n "$v" ] || continue
+  grep -q "$v" "$HERE/records/NC.md" || { echo "WARN(import) $v 在 out/$(basename "$f") 里却没进 records/NC.md ⇒ 入树链判定缺一份（坑 583）"; lownc=$((lownc + 1)); }
+done
+[ "$lownc" = 0 ] && echo "NC.md 顺序自证：out/ 里的 close/facecheck/nc1xx/step1xx 判定行全部落进结论层"
 
 # 语法自检：能解释 ≠ 能跑，但解释都过不去就是抓到了半截文件（坑 487）
 n=0
