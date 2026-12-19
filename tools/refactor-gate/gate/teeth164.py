@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#164 R3 S_ipc 哨兵验牙（八臂，含端到端注入树）。
+"""#164 R3 S_ipc 哨兵验牙（十臂，含端到端注入树）。
 
 臂分两类：
   facts 层（改 JSON）：证明 judge 的每条 R3 判据都有牙；
@@ -22,9 +22,11 @@ TREE = "/home/zen/MiaoMeng/miaomeng"
 WORK = os.path.join(GATE, "work164")
 BASE = os.path.join(OUT, "baseline.json")
 BASE_OLD = os.path.join(OUT, "baseline.json.pre188")   # 未起账 ipc_total 的旧基线
-FACTS0 = os.path.join(OUT, "facts.188.ld3.json")       # 当前尺子的采集件（含 ipc_* 与 lockdial_*）
+FACTS0 = os.environ.get("FACTS0", os.path.join(OUT, "facts.189.ld.json"))  # 当前尺子的采集件（含 ipc_* 与 lockdial_*）；坑 631：不许写死上一批的件，进门有自证闸
 FACTS_NOK = os.path.join(OUT, "facts.188.pre.json")   # 旧采集件：缺 ipc_total / lex_*
 TARGET = "src/tunnel/tunnel.cj"                        # 数据面（mutsumi-core），R3 scope 内
+sys.path.insert(0, GATE)
+from facts_guard import collect_facts, require_facts  # noqa: E402  坑 631：采集件比树旧 ⇒ 进门即 FATAL
 DECOYS = [
     "// 占位：未来 FFI socketpair(2) 与 execve 走这条路\n",
     "/* 嵌套块注释 /* 内含 spawnProcess */ 整段仍是注释 */\n",
@@ -195,6 +197,7 @@ def arms_tree():
 
 
 if __name__ == "__main__":
+    require_facts(FACTS0, collect_facts(GATE, TREE))
     r1 = arms_facts()
     r2, sites = arms_tree()
     res = r1 + r2

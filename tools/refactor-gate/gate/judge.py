@@ -218,7 +218,7 @@ def judge(facts, base, legs, phase="step1"):
                          f"!= files={facts['files']} ⇒ 剥离未覆盖全部 .cj")
         if not facts["lex_removed_ranges"]:
             fails.append("R3 采集面异常：lex_removed_ranges=0 ⇒ strip_cj 疑退化成恒等"
-                         "（真树实测 481 件 / 21006 段注释串被剥离，见 records/IPC188-164.md §二）")
+                         "（真树正常量级：数百件全数剥离 / 万段级区间，见 records/IPC188-164.md §二）")
         # S_lockdial（#165，守挂账 #106）：数据面"持锁跨网络拨号"站点棘轮。
         # 键用**归一化站点串**（file + 空白折叠后的代码），不是行号——行号会随上文插入平移，
         # 拿行号做集合差就是把"没新增持锁拨号"判成新增（xsync_calls_map 同款坑，nc8 首证假红 5 处）。

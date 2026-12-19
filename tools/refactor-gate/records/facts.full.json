@@ -1,9 +1,9 @@
 {
-  "head": "9ddf81e",
+  "head": "cf122cf",
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
-  "lines": 127843,
+  "lines": 127866,
   "packages": 142,
   "unmapped_packages": [],
   "pkg_edges": 789,
@@ -7582,18 +7582,15 @@
   "ipc_by_file": {},
   "ipc_pattern": "\\b(socketpair|mkfifo|shmget|shmat|flock|pipe2|popen|execve|fork|spawnProcess|syscall\\.\\w*Exec)\\b",
   "lex_stripped_files": 481,
-  "lex_removed_ranges": 21006,
+  "lex_removed_ranges": 21013,
   "lockdial_sites": [
-    "src/adapter/outbound/ssh.cj:61->70:dialerV.DialContext(ctx, \"tcp\", addrV)",
     "src/tunnel/tunnel.cj:533->553:connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))"
   ],
-  "lockdial_total": 2,
+  "lockdial_total": 1,
   "lockdial_map": {
-    "src/adapter/outbound/ssh.cj:dialerV.DialContext(ctx,\"\",addrV)": 1,
     "src/tunnel/tunnel.cj:connOpt=Some(rematchProxy.DialContext(context.Background(),metadata))": 1
   },
   "lockdial_by_file": {
-    "src/adapter/outbound/ssh.cj": 1,
     "src/tunnel/tunnel.cj": 1
   },
   "lockdial_pattern": [

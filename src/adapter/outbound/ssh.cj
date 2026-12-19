@@ -6,7 +6,7 @@ package mihomo.adapter.outbound
 import std.collection.ArrayList
 import std.convert.*
 import std.fs
-import std.sync.Mutex
+import std.sync.{AtomicOptionReference, Mutex}
 
 import mihomo.common.base64.StdEncoding
 import mihomo.common.context
@@ -46,7 +46,8 @@ public class Ssh <: Base {
     private let option: SshOption
     private let dialerV: constant.Dialer
     private let sessMux: Mutex = Mutex()
-    private var session: Option<ssht.SshClient> = None
+    // #170（红线① / 挂账 #106 同族形状）：会话指针放无锁原子槽，sessMux 只剩"装指针 / 摘指针"这一小段。
+    private let session: AtomicOptionReference<ssht.SshClient> = AtomicOptionReference<ssht.SshClient>()
     var key: Option<ssht.Ed25519Key> = None
     var hostKeys: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: Array<Byte>(0, repeat: 0))
     var algList: Array<String> = Array<String>(0, repeat: "")
@@ -57,49 +58,71 @@ public class Ssh <: Base {
         this.dialerV = option.Basic.NewDialer(dOpts)
     }
 
+    // sessMux 只护"装指针 / 摘指针"这一小段纯内存操作（#170，红线① / 挂账 #106 同族形状）：
+    // 原先它横跨 DialContext + SSH 握手，于是"首个连接在建会话"会把随后所有连接全挂在两次网络
+    // 往返上——和 tunnel.cj 的 matchRules 是同一个问题，只是这里在出站适配器里。
+    // 代价是冷启动并发首建可能各自拨一条：装不上去的那条自己关掉，绝不留悬垂会话。
     private func ensureSession(ctx: context.Context): (Option<ssht.SshClient>, Option<Exception>) {
+        if (let Some(s) <- session.load()) {
+            if (!s.IsClosed()) {
+                return (Some(s), None)
+            }
+        }
+        let c: net.Conn = try {
+            dialerV.DialContext(ctx, "tcp", addrV)
+        } catch (e: Exception) {
+            return (None, Some(Exception("${addrV} connect error: ${e.message}")))
+        }
+        var keyPub: Option<Array<Byte>> = None<Array<Byte>>
+        var keySeed: Option<Array<Byte>> = None<Array<Byte>>
+        if (let Some(k) <- key) {
+            keyPub = Some(k.pubBlob)
+            keySeed = Some(k.seed)
+        }
+        let (sOpt, e) = ssht.SshClient.Connect(c, option.UserName, option.Password,
+            keyPubBlob: keyPub, keySeed: keySeed, hostKeys: this.hostKeys,
+            hostKeyAlgs: this.algList)
+        if (e.isSome()) {
+            return (None, e)
+        }
+        let fresh = sOpt.getOrThrow()
+        var winner: Option<ssht.SshClient> = sOpt
+        var loser: Option<ssht.SshClient> = None<ssht.SshClient>
         sessMux.lock()
         try {
-            if (let Some(s) <- session) {
-                if (!s.IsClosed()) {
-                    return (Some(s), None)
+            var swapIn = true
+            if (let Some(s0) <- session.load()) {
+                if (!s0.IsClosed()) {
+                    winner = Some(s0)
+                    loser = Some(fresh)
+                    swapIn = false
                 }
-                session = None
             }
-            let c: net.Conn = try {
-                dialerV.DialContext(ctx, "tcp", addrV)
-            } catch (e: Exception) {
-                return (None, Some(Exception("${addrV} connect error: ${e.message}")))
+            if (swapIn) {
+                session.store(sOpt)
             }
-            var keyPub: Option<Array<Byte>> = None<Array<Byte>>
-            var keySeed: Option<Array<Byte>> = None<Array<Byte>>
-            if (let Some(k) <- key) {
-                keyPub = Some(k.pubBlob)
-                keySeed = Some(k.seed)
-            }
-            let (sOpt, e) = ssht.SshClient.Connect(c, option.UserName, option.Password,
-                keyPubBlob: keyPub, keySeed: keySeed, hostKeys: this.hostKeys,
-                hostKeyAlgs: this.algList)
-            if (e.isSome()) {
-                return (None, e)
-            }
-            session = sOpt
-            return (sOpt, None)
         } finally {
             sessMux.unlock()
         }
+        // 冗余那条必须在锁外关：Close() 里有 conn 写，抱着 sessMux 关就又回到持锁跨网络。
+        if (let Some(lc) <- loser) {
+            lc.Close()
+        }
+        return (winner, None<Exception>)
     }
 
     private func dropSession(): Unit {
+        var old: Option<ssht.SshClient> = None<ssht.SshClient>
         sessMux.lock()
         try {
-            match (session) {
-                case Some(s) => s.Close()
-                case None => ()
-            }
-            session = None
+            old = session.load()
+            session.store(None<ssht.SshClient>)
         } finally {
             sessMux.unlock()
+        }
+        // 摘指针与关连接也分两段：Close() 要往 conn 上写 disconnect 报文，同样不许跨网络持锁。
+        if (let Some(s) <- old) {
+            s.Close()
         }
     }
 

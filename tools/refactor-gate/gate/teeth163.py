@@ -19,9 +19,16 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(GATE, "out")
 WORK = tempfile.mkdtemp(prefix="teeth163.")
 # 钉住"用哪份 facts"：基线一旦起账 lockdial_*，缺该键的旧采集件会把期望绿的臂全体拖红
 # （教训见 records/IPC188-164.md §四-1）。
-FACTS = os.path.join(OUT, "facts.188.ld3.json")
+# 但**钉死文件名是同一个坑的另一种形态**（坑 631）：#170 改树并重定基线后，
+# `facts.188.ld3.json` 里还留着 ssh.cj 那条已消除的站点，本件的 equal / narrow /
+# group_gone / ctl_internal 四臂会一起假红。故口径改成"默认件 + 环境变量可换 +
+# 进门先跟现树核一遍"，核不过就 FATAL，而不是让它悄悄换树。
+FACTS = os.environ.get("FACTS", os.path.join(OUT, "facts.189.ld.json"))
 BASE = os.path.join(OUT, "baseline.json")
 KEY = "mortis-ctl->mutsumi-core"
+TREE = os.environ.get("TREE", "/home/zen/MiaoMeng/miaomeng")
+sys.path.insert(0, GATE)
+from facts_guard import collect_facts, require_facts  # noqa: E402  坑 631：采集件比树旧 ⇒ 进门即 FATAL
 
 
 def run(facts, tag):
@@ -90,6 +97,7 @@ def bump_ctl2ctl(facts):               # 臂⑦：控制面内部的边放宽 �
 
 
 if __name__ == "__main__":
+    require_facts(FACTS, collect_facts(GATE, TREE))
     res = [
         arm("equal", lambda f: None, False, ""),
         arm("edge_up", bump, True, "R2 ctl 边权上升"),

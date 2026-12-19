@@ -41,17 +41,23 @@ while busy 'run_gate\.sh g0$' || busy 'step[0-9]+[a-z]*\.sh$' || busy 'chain1[0-
 done
 
 # ---- 前置：件齐 + 台架↔仓内逐字节一致（坑 542）----
-for f in nc188.py gate.py judge.py lex_strip.py; do
+for f in nc188.py gate.py judge.py lex_strip.py facts_guard.py; do
   [ -s "$G/$f" ] || die "缺台架件 $G/$f（坑 536）"
   [ -s "$REPO/tools/refactor-gate/gate/$f" ] || die "缺仓内件 $f（坑 542）"
   cmp -s "$G/$f" "$REPO/tools/refactor-gate/gate/$f" \
     || die "$f 台架与仓内不一致（坑 542）⇒ 先定谁是对的再跑"
 done
 [ -s "$O/baseline.json" ] || die "缺 $O/baseline.json ⇒ 哨兵没有基线可比"
-[ -s "$O/facts.188.ld3.json" ] || die "缺 $O/facts.188.ld3.json（当前尺子的采集件）"
+# 采集件只当"本批重采留下的凭证"，真正判定输入是 nc188.py 现场采的那份。
+# 坑 631：写死上一批的件名（原 facts.188.ld3.json）会在改树后把臂账悄悄换掉，
+#   所以这里既核件在、也核它**和现树同批**（facts_guard 不一致即非零退出 ⇒ die）。
+FACTS=${FACTS:-$O/facts.189.ld.json}
+[ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件）"
+run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG" \
+  || die "采集件与现树不同批（坑 631）⇒ 先重采再跑本件"
 
 say "== NC188 三臂反向对照 $(date +%T) =="
-run "cd $G && python3 nc188.py $O $O/baseline.json $WORK" 2>&1 | tee -a "$LOG"
+run "cd $G && ALLOW_DIRTY='${ALLOW_DIRTY:-}' python3 nc188.py $O $O/baseline.json $WORK" 2>&1 | tee -a "$LOG"
 rc=${PIPESTATUS[0]}
 [ -s "$LOG" ] || die "$LOG 零字节（坑 536）"
 
@@ -64,9 +70,18 @@ BAD=$(grep -c '^\[BAD\]' "$LOG")
   || fail "NC188: FAIL 臂数 $N 通过 $P 失败 $F BAD行 $BAD rc=$rc（恒等式 P+F==N 也一并核）"
 
 # ---- 收尾自证：真树没被写（注入只该落在 cp -al 副本）----
+# 允许清单：批内正在改的那件产品文件本来就是 dirty 的（#170 起本批改 src），
+# 不区分就会把"注入污染"和"本批自己的改动"混成一条 FAIL。默认空 ⇒ 口径同批 185。
+ALLOW=${ALLOW_DIRTY:-}
 ch=
-ch=$(git -C "$REPO" status --porcelain src)
-[ -z "$ch" ] || fail "NC188: FAIL 注入污染了产品树 src（坑 489/620）：$(echo "$ch" | head -3 | tr '\n' ' ')"
+ch=$(git -C "$REPO" status --porcelain src | awk '{print $2}')
+bad=
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case ",$ALLOW," in *",$f,"*) ;; *) bad="$bad $f";; esac
+done <<< "$ch"
+[ -n "$ALLOW" ] && say "  ALLOW_DIRTY 放行：$ALLOW"
+[ -z "$bad" ] || fail "NC188: FAIL 注入污染了产品树 src（坑 489/620）：$bad"
 
 chown zen:zen "$LOG" 2>/dev/null
 say "NC188: OK 三哨兵×三臂 $P/$N 全过，红集合与独立推导双向核对通过，真树 src 零改动"

@@ -1,12 +1,12 @@
 {
-  "head": "e927c46",
+  "head": "cf122cf",
   "branch": "mutsumi",
   "dirty": true,
-  "files": 475,
-  "lines": 127657,
+  "files": 481,
+  "lines": 127866,
   "packages": 142,
   "unmapped_packages": [],
-  "pkg_edges": 793,
+  "pkg_edges": 789,
   "pkg_edge_list": [
     [
       "mihomo.adapter",
@@ -51,7 +51,7 @@
     [
       "mihomo.adapter",
       "mihomo.common.utils",
-      1
+      2
     ],
     [
       "mihomo.adapter",
@@ -101,7 +101,7 @@
     [
       "mihomo.adapter.inbound",
       "mihomo.transport.socks5",
-      4
+      5
     ],
     [
       "mihomo.adapter.outbound",
@@ -649,6 +649,11 @@
       1
     ],
     [
+      "mihomo.component.auth",
+      "mihomo.constant",
+      1
+    ],
+    [
       "mihomo.component.cidr",
       "mihomo.common.io",
       1
@@ -964,6 +969,11 @@
       1
     ],
     [
+      "mihomo.component.ratelimit",
+      "mihomo.constant",
+      1
+    ],
+    [
       "mihomo.component.resolver",
       "mihomo.common.context",
       4
@@ -1190,6 +1200,11 @@
     ],
     [
       "mihomo.component.tls",
+      "mihomo.constant",
+      1
+    ],
+    [
+      "mihomo.component.tls",
       "mihomo.ntp",
       1
     ],
@@ -1407,11 +1422,6 @@
       "mihomo.constant",
       "mihomo.common.utils",
       6
-    ],
-    [
-      "mihomo.constant",
-      "mihomo.component.dialer",
-      1
     ],
     [
       "mihomo.constant",
@@ -2110,7 +2120,7 @@
     ],
     [
       "mihomo.listener.auth",
-      "mihomo.component.auth",
+      "mihomo.constant",
       1
     ],
     [
@@ -2130,18 +2140,8 @@
     ],
     [
       "mihomo.listener.config",
-      "mihomo.component.auth",
-      1
-    ],
-    [
-      "mihomo.listener.config",
-      "mihomo.component.ratelimit",
-      1
-    ],
-    [
-      "mihomo.listener.config",
       "mihomo.constant",
-      1
+      3
     ],
     [
       "mihomo.listener.http",
@@ -2176,7 +2176,7 @@
     [
       "mihomo.listener.http",
       "mihomo.component.auth",
-      2
+      1
     ],
     [
       "mihomo.listener.http",
@@ -2290,13 +2290,8 @@
     ],
     [
       "mihomo.listener.inbound",
-      "mihomo.component.ratelimit",
-      1
-    ],
-    [
-      "mihomo.listener.inbound",
       "mihomo.constant",
-      16
+      18
     ],
     [
       "mihomo.listener.inbound",
@@ -2430,11 +2425,6 @@
     ],
     [
       "mihomo.listener.mixed",
-      "mihomo.component.auth",
-      1
-    ],
-    [
-      "mihomo.listener.mixed",
       "mihomo.constant",
       1
     ],
@@ -2486,11 +2476,6 @@
     [
       "mihomo.listener.reality",
       "mihomo.common.net",
-      1
-    ],
-    [
-      "mihomo.listener.reality",
-      "mihomo.component.ratelimit",
       1
     ],
     [
@@ -2722,11 +2707,6 @@
       "mihomo.listener.socks",
       "mihomo.common.net",
       3
-    ],
-    [
-      "mihomo.listener.socks",
-      "mihomo.component.auth",
-      1
     ],
     [
       "mihomo.listener.socks",
@@ -3505,11 +3485,6 @@
     ],
     [
       "mihomo.transport.smux",
-      "mihomo.adapter.inbound",
-      1
-    ],
-    [
-      "mihomo.transport.smux",
       "mihomo.common.context",
       1
     ],
@@ -3590,7 +3565,7 @@
     ],
     [
       "mihomo.transport.socks4",
-      "mihomo.component.auth",
+      "mihomo.constant",
       1
     ],
     [
@@ -3601,17 +3576,22 @@
     [
       "mihomo.transport.socks5",
       "mihomo.common.net",
-      1
+      4
     ],
     [
       "mihomo.transport.socks5",
       "mihomo.common.netip",
-      1
+      2
     ],
     [
       "mihomo.transport.socks5",
       "mihomo.component.auth",
       1
+    ],
+    [
+      "mihomo.transport.socks5",
+      "mihomo.constant",
+      5
     ],
     [
       "mihomo.transport.ssh",
@@ -4278,12 +4258,6 @@
         "mihomo.context->mihomo.common.utils"
       ]
     },
-    "mutsumi-contract->mutsumi-core": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.constant->mihomo.component.dialer"
-      ]
-    },
     "mutsumi-core->mutsumi-base": {
       "pkg_edges": 180,
       "pairs": [
@@ -4374,20 +4348,24 @@
       ]
     },
     "mutsumi-core->mutsumi-contract": {
-      "pkg_edges": 63,
+      "pkg_edges": 67,
       "pairs": [
+        "mihomo.component.auth->mihomo.constant",
         "mihomo.component.geodata->mihomo.constant",
         "mihomo.component.loopback->mihomo.common.callback",
         "mihomo.component.loopback->mihomo.constant",
         "mihomo.component.nat->mihomo.constant",
         "mihomo.component.process->mihomo.constant",
         "mihomo.component.proxydialer->mihomo.constant",
+        "mihomo.component.ratelimit->mihomo.constant",
         "mihomo.component.resource->mihomo.constant",
         "mihomo.component.resource->mihomo.constant.provider",
         "mihomo.component.sniffer->mihomo.constant",
         "mihomo.component.sniffer->mihomo.constant.sniffer",
+        "mihomo.component.tls->mihomo.constant",
         "mihomo.dns->mihomo.constant",
         "mihomo.dns->mihomo.context",
+        "mihomo.listener.auth->mihomo.constant",
         "mihomo.ntp.ntp->mihomo.constant",
         "mihomo.rules->mihomo.constant",
         "mihomo.rules.common->mihomo.constant",
@@ -4543,7 +4521,7 @@
       ]
     },
     "mutsumi-inbound->mutsumi-contract": {
-      "pkg_edges": 53,
+      "pkg_edges": 55,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.constant",
         "mihomo.listener->mihomo.constant",
@@ -4568,7 +4546,7 @@
       ]
     },
     "mutsumi-inbound->mutsumi-core": {
-      "pkg_edges": 28,
+      "pkg_edges": 23,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.component.dialer",
         "mihomo.listener->mihomo.component.dialer",
@@ -4579,13 +4557,9 @@
         "mihomo.listener.http->mihomo.listener.auth",
         "mihomo.listener.hysteria2->mihomo.component.quic",
         "mihomo.listener.inbound->mihomo.component.auth",
-        "mihomo.listener.inbound->mihomo.component.ratelimit",
         "mihomo.listener.inbound->mihomo.listener.auth",
-        "mihomo.listener.mixed->mihomo.component.auth",
         "mihomo.listener.mixed->mihomo.listener.auth",
-        "mihomo.listener.reality->mihomo.component.ratelimit",
         "mihomo.listener.reality->mihomo.component.tls",
-        "mihomo.listener.socks->mihomo.component.auth",
         "mihomo.listener.socks->mihomo.listener.auth",
         "mihomo.listener.trojan->mihomo.component.http2",
         "mihomo.listener.trojan->mihomo.component.tls",
@@ -4620,7 +4594,7 @@
       ]
     },
     "mutsumi-inbound->mutsumi-proto": {
-      "pkg_edges": 42,
+      "pkg_edges": 43,
       "pairs": [
         "mihomo.adapter.inbound->mihomo.transport.socks5",
         "mihomo.listener.anytls->mihomo.transport.anytls",
@@ -4696,7 +4670,7 @@
       ]
     },
     "mutsumi-outbound->mutsumi-base": {
-      "pkg_edges": 90,
+      "pkg_edges": 91,
       "pairs": [
         "mihomo.adapter->mihomo.common.atomic",
         "mihomo.adapter->mihomo.common.context",
@@ -4804,7 +4778,7 @@
       ]
     },
     "mutsumi-proto->mutsumi-base": {
-      "pkg_edges": 172,
+      "pkg_edges": 176,
       "pairs": [
         "mihomo.transport.anytls->mihomo.common.atomic",
         "mihomo.transport.anytls->mihomo.common.crypto",
@@ -4895,31 +4869,26 @@
       ]
     },
     "mutsumi-proto->mutsumi-contract": {
-      "pkg_edges": 2,
+      "pkg_edges": 8,
       "pairs": [
         "mihomo.transport.smux->mihomo.constant",
+        "mihomo.transport.socks4->mihomo.constant",
+        "mihomo.transport.socks5->mihomo.constant",
         "mihomo.transport.tuic->mihomo.constant"
       ]
     },
     "mutsumi-proto->mutsumi-core": {
-      "pkg_edges": 14,
+      "pkg_edges": 13,
       "pairs": [
         "mihomo.transport.gun->mihomo.component.http2",
         "mihomo.transport.gun->mihomo.component.tls",
         "mihomo.transport.hysteria2->mihomo.component.quic",
         "mihomo.transport.shadowtls->mihomo.component.tls",
         "mihomo.transport.smux->mihomo.component.http2",
-        "mihomo.transport.socks4->mihomo.component.auth",
         "mihomo.transport.socks5->mihomo.component.auth",
         "mihomo.transport.trusttunnel->mihomo.component.http2",
         "mihomo.transport.trusttunnel->mihomo.component.tls",
         "mihomo.transport.tuic->mihomo.component.quic"
-      ]
-    },
-    "mutsumi-proto->mutsumi-inbound": {
-      "pkg_edges": 1,
-      "pairs": [
-        "mihomo.transport.smux->mihomo.adapter.inbound"
       ]
     },
     "mutsumi-proto->mutsumi-log": {
@@ -4981,16 +4950,9 @@
       ]
     },
     "mutsumi-schema->mutsumi-contract": {
-      "pkg_edges": 1,
+      "pkg_edges": 3,
       "pairs": [
         "mihomo.listener.config->mihomo.constant"
-      ]
-    },
-    "mutsumi-schema->mutsumi-core": {
-      "pkg_edges": 2,
-      "pairs": [
-        "mihomo.listener.config->mihomo.component.auth",
-        "mihomo.listener.config->mihomo.component.ratelimit"
       ]
     }
   },
@@ -6694,10 +6656,10 @@
     "src/component/tls/reality.cj:230:base[k] = raw[REALITY_SID_OFF + k]",
     "src/component/tls/reality.cj:237:raw[i] = 0",
     "src/component/tls/reality.cj:257:raw[REALITY_SID_OFF + j] = sealed[j]",
-    "src/component/tls/reality_server.cj:287:aad[at + i] = UInt8(0)",
-    "src/component/tls/reality_server.cj:436:state.lens[RS_EE] = handshakeLen",
-    "src/component/tls/reality_server.cj:441:state.lens[RS_NST] = handshakeLen",
-    "src/component/tls/reality_server.cj:460:state.lens[i] = handshakeLen",
+    "src/component/tls/reality_server.cj:288:aad[at + i] = UInt8(0)",
+    "src/component/tls/reality_server.cj:437:state.lens[RS_EE] = handshakeLen",
+    "src/component/tls/reality_server.cj:442:state.lens[RS_NST] = handshakeLen",
+    "src/component/tls/reality_server.cj:461:state.lens[i] = handshakeLen",
     "src/component/tls/record13.cj:44:out[i] = iv[i]",
     "src/component/tls/record13.cj:50:out[n - 8 + k] = UInt8(out[n - 8 + k] ^ b)",
     "src/component/tls/record13.cj:172:out[i] = inner[i]",
@@ -7170,27 +7132,27 @@
     "src/transport/smux/padding.cj:108:out[2] = UInt8((UInt32(padLen) >> 8) & 0xff)",
     "src/transport/smux/padding.cj:109:out[3] = UInt8(UInt32(padLen) & 0xff)",
     "src/transport/smux/padding.cj:111:out[4 + i] = b[offset + sent + i]",
-    "src/transport/smux/server.cj:40:out[0] = statusSuccess",
-    "src/transport/smux/server.cj:42:out[1 + i] = b[offset + i]",
-    "src/transport/smux/server.cj:121:out[0] = statusSuccess",
-    "src/transport/smux/server.cj:126:out[off + i] = ap[i]",
-    "src/transport/smux/server.cj:129:out[off] = UInt8((UInt32(b.size) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:130:out[off + 1] = UInt8(UInt32(b.size) & 0xff)",
-    "src/transport/smux/server.cj:132:out[off + 2 + i] = b[i]",
-    "src/transport/smux/server.cj:173:head[0] = 1",
-    "src/transport/smux/server.cj:177:head[0] = 4",
-    "src/transport/smux/server.cj:186:head[0] = 3",
-    "src/transport/smux/server.cj:187:head[1] = lb[0]",
-    "src/transport/smux/server.cj:197:out[0..head.size] = head[0..head.size]",
-    "src/transport/smux/server.cj:198:out[head.size..out.size] = rest[0..(alen + 2)]",
-    "src/transport/smux/server.cj:207:out[0] = 1",
-    "src/transport/smux/server.cj:208:out[1..5] = ua.IP.AsSlice()",
-    "src/transport/smux/server.cj:209:out[5] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:210:out[6] = UInt8(UInt32(ua.Port) & 0xff)",
-    "src/transport/smux/server.cj:215:out[0] = 4",
-    "src/transport/smux/server.cj:216:out[1..17] = ua.IP.As16()",
-    "src/transport/smux/server.cj:217:out[17] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
-    "src/transport/smux/server.cj:218:out[18] = UInt8(UInt32(ua.Port) & 0xff)",
+    "src/transport/smux/server.cj:39:out[0] = statusSuccess",
+    "src/transport/smux/server.cj:41:out[1 + i] = b[offset + i]",
+    "src/transport/smux/server.cj:120:out[0] = statusSuccess",
+    "src/transport/smux/server.cj:125:out[off + i] = ap[i]",
+    "src/transport/smux/server.cj:128:out[off] = UInt8((UInt32(b.size) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:129:out[off + 1] = UInt8(UInt32(b.size) & 0xff)",
+    "src/transport/smux/server.cj:131:out[off + 2 + i] = b[i]",
+    "src/transport/smux/server.cj:172:head[0] = 1",
+    "src/transport/smux/server.cj:176:head[0] = 4",
+    "src/transport/smux/server.cj:185:head[0] = 3",
+    "src/transport/smux/server.cj:186:head[1] = lb[0]",
+    "src/transport/smux/server.cj:196:out[0..head.size] = head[0..head.size]",
+    "src/transport/smux/server.cj:197:out[head.size..out.size] = rest[0..(alen + 2)]",
+    "src/transport/smux/server.cj:206:out[0] = 1",
+    "src/transport/smux/server.cj:207:out[1..5] = ua.IP.AsSlice()",
+    "src/transport/smux/server.cj:208:out[5] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:209:out[6] = UInt8(UInt32(ua.Port) & 0xff)",
+    "src/transport/smux/server.cj:214:out[0] = 4",
+    "src/transport/smux/server.cj:215:out[1..17] = ua.IP.As16()",
+    "src/transport/smux/server.cj:216:out[17] = UInt8((UInt32(ua.Port) >> 8) & 0xff)",
+    "src/transport/smux/server.cj:217:out[18] = UInt8(UInt32(ua.Port) & 0xff)",
     "src/transport/smux/smux.cj:35:out[0] = 3",
     "src/transport/smux/smux.cj:36:out[1] = UInt8(h.size)",
     "src/transport/smux/smux.cj:38:out[2 + i] = h[i]",
@@ -7624,45 +7586,55 @@
   ],
   "fqn_vector_verify_coverage": {
     "JsonNull": {
-      "files": 1,
+      "files": 3,
       "sample": [
-        "t_null155.cj"
+        "t_fqn182.cj",
+        "t_null155.cj",
+        "t_realnest185.cj"
       ]
     },
     "RawJson": {
-      "files": 1,
+      "files": 2,
       "sample": [
+        "t_fqn182.cj",
         "t_proxies166.cj"
       ]
     },
     "OptVal": {
-      "files": 0,
-      "sample": []
+      "files": 1,
+      "sample": [
+        "t_fqn182.cj"
+      ]
     },
     "OrderedMap": {
-      "files": 2,
+      "files": 6,
       "sample": [
+        "main.cj",
         "t_config.cj",
-        "t_pos160.cj"
+        "t_fqn182.cj",
+        "t_pos160.cj",
+        "t_realnest185.cj",
+        "t_smux184.cj"
       ]
     },
     "netip.Prefix": {
-      "files": 3,
+      "files": 4,
       "sample": [
         "t_deps.cj",
+        "t_fqn182.cj",
         "t_geodata.cj",
         "t_tun_policy.cj"
       ]
     },
     "netip.Addr": {
-      "files": 27,
+      "files": 29,
       "sample": [
         "t_adapter.cj",
+        "t_alias181.cj",
         "t_config.cj",
         "t_deps.cj",
         "t_dns.cj",
-        "t_geodata.cj",
-        "t_gost154b.cj"
+        "t_fqn182.cj"
       ]
     }
   },
@@ -7776,7 +7748,7 @@
   "factory_cases": {
     "adapter/parser.cj": {
       "desc": "\u51fa\u7ad9\u534f\u8bae\u5de5\u5382",
-      "case_lines": 21,
+      "case_lines": 19,
       "string_cases": 18
     },
     "adapter/outboundgroup/parser.cj": {
@@ -7811,16 +7783,13 @@
   "ipc_by_file": {},
   "ipc_pattern": "\\b(socketpair|mkfifo|shmget|shmat|flock|pipe2|popen|execve|fork|spawnProcess|syscall\\.\\w*Exec)\\b",
   "lockdial_sites": [
-    "src/adapter/outbound/ssh.cj:61->70:dialerV.DialContext(ctx, \"tcp\", addrV)",
     "src/tunnel/tunnel.cj:533->553:connOpt = Some(rematchProxy.DialContext(context.Background(), metadata))"
   ],
-  "lockdial_total": 2,
+  "lockdial_total": 1,
   "lockdial_map": {
-    "src/adapter/outbound/ssh.cj:dialerV.DialContext(ctx,\"\",addrV)": 1,
     "src/tunnel/tunnel.cj:connOpt=Some(rematchProxy.DialContext(context.Background(),metadata))": 1
   },
   "lockdial_by_file": {
-    "src/adapter/outbound/ssh.cj": 1,
     "src/tunnel/tunnel.cj": 1
   },
   "lockdial_pattern": [

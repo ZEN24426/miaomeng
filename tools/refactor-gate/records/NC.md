@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-20 04:14:30
+生成时间：2026-12-20 05:01:40
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -617,11 +617,14 @@
       ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
       还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
 
-## nc188.log　(mtime 2026-12-20 04:13:28)
+## nc188.log　(mtime 2026-12-20 04:32:29)
     NC188: OK 三哨兵×三臂 10/10 全过，红集合与独立推导双向核对通过，真树 src 零改动
 
 ## nc188.post169.log　(mtime 2026-12-20 04:13:28)
     NC188: OK 三哨兵×三臂 10/10 全过，红集合与独立推导双向核对通过，真树 src 零改动
+
+## nc189.log　(mtime 2026-12-20 04:55:09)
+    NC189: OK 六臂 6/6 全过（回退即红 / 诱饵不红 / 加锁回搬点名 / 基线账两向），真树改动集 == ALLOW_DIRTY
 
 ## ncpump185.log　(mtime 2026-12-19 21:59:31)
       D1 t1 pass=72 fail=2 spin=0 parked=1 红集合=[sig152.lead.gate sig152.pump.proc.delivered ] 21:54:43
@@ -847,6 +850,17 @@
       指纹 ok：20 件与 tree186.manifest 逐字节一致
       SUMS OK 10 行（改前 10 行）
     ART186: OK 00:46:36
+
+## art189-cli.log　(mtime 2026-12-20 04:58:49)
+
+## art189-core.log　(mtime 2026-12-20 04:57:42)
+
+## art189-harbor.log　(mtime 2026-12-20 04:59:55)
+
+## art189.log　(mtime 2026-12-20 04:59:56)
+      指纹 ok：21 件与 tree189.manifest 逐字节一致
+      SUMS OK 10 行（改前 10 行）
+    ART189: OK 04:59:56
 
 ## nc184.A.passes.bad1　(mtime 2026-12-19 17:25:19)
       [A] t1 pass=66 fail=1 rc=0 红集合=[]
@@ -1185,7 +1199,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-20 03:52:01)
+## g0_build.log　(mtime 2026-12-20 04:45:36)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -1198,10 +1212,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-20 04:00:21)
-    round1 rc=0 exc=0 pass=15598 fail=0 03:54:48
-    round2 rc=0 exc=0 pass=15598 fail=0 03:57:34
-    round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
+## g0.log　(mtime 2026-12-20 04:53:55)
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round3 rc=0 exc=0 pass=15598 fail=0 04:53:55
 
 ## g0.needlook183.log　(mtime 2026-12-19 17:05:56)
     round1 rc=0 exc=0 pass=15525 fail=1 17:00:25
@@ -1250,7 +1264,7 @@
 ## g0_r1.15598.log　(mtime 2026-12-20 02:39:16)
     pass=15598 fail=0
 
-## g0_r1.log　(mtime 2026-12-20 03:54:47)
+## g0_r1.log　(mtime 2026-12-20 04:48:22)
     pass=15598 fail=0
 
 ## g0_r1.needlook183.log　(mtime 2026-12-19 17:00:25)
@@ -1295,7 +1309,7 @@
 ## g0_r2.15598.log　(mtime 2026-12-20 02:42:04)
     pass=15598 fail=0
 
-## g0_r2.log　(mtime 2026-12-20 03:57:34)
+## g0_r2.log　(mtime 2026-12-20 04:51:08)
     pass=15598 fail=0
 
 ## g0_r2.needlook183.log　(mtime 2026-12-19 17:03:11)
@@ -1340,7 +1354,7 @@
 ## g0_r3.15598.log　(mtime 2026-12-20 02:44:50)
     pass=15598 fail=0
 
-## g0_r3.log　(mtime 2026-12-20 04:00:21)
+## g0_r3.log　(mtime 2026-12-20 04:53:55)
     pass=15598 fail=0
 
 ## g0_r3.needlook183.log　(mtime 2026-12-19 17:05:56)
@@ -1694,6 +1708,36 @@
     round3 rc=0 exc=0 pass=15598 fail=0 04:00:21
     STEP188: OK rid=r20261220034755-3539832  (全量合格轮 3/3，pass 期望 15598=基数 15598 + 净增 0)
 
+## step189-build-core.log　(mtime 2026-12-20 04:42:50)
+
+## step189-build-verify.log　(mtime 2026-12-20 04:44:08)
+
+## step189.log　(mtime 2026-12-20 04:53:55)
+    VERDICT: GREEN  legs=3 red=0  head=cf122cf branch=mutsumi dirty=True
+    VERDICT: GREEN  legs=3 red=0  head=cf122cf branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round3 rc=0 exc=0 pass=15598 fail=0 04:53:55
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round3 rc=0 exc=0 pass=15598 fail=0 04:53:55
+    STEP189: OK rid=r20261220044120-3635393  (全量合格轮 3/3，pass 期望 15598=基数 15598 + 净增 0)
+
+## step189.run.log　(mtime 2026-12-20 04:53:55)
+    VERDICT: GREEN  legs=3 red=0  head=cf122cf branch=mutsumi dirty=True
+    VERDICT: GREEN  legs=3 red=0  head=cf122cf branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round3 rc=0 exc=0 pass=15598 fail=0 04:53:55
+    round1 rc=0 exc=0 pass=15598 fail=0 04:48:22
+    round2 rc=0 exc=0 pass=15598 fail=0 04:51:08
+    round3 rc=0 exc=0 pass=15598 fail=0 04:53:55
+    STEP189: OK rid=r20261220044120-3635393  (全量合格轮 3/3，pass 期望 15598=基数 15598 + 净增 0)
+
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
     SINK=1530000000
@@ -1769,6 +1813,8 @@
 ## mas187.log　(mtime 2026-12-20 02:35:07)
 
 ## mas188.log　(mtime 2026-12-20 03:50:38)
+
+## mas189.log　(mtime 2026-12-20 04:44:11)
 
 ## mas_abl.log　(mtime 2026-12-18 19:27:44)
     基线（8 行改判之前）：跨模块包边 631，最小割 20
@@ -1875,6 +1921,12 @@
       静态判定 legs=all GREEN 在盘（VERDICT: GREEN  legs=3 red=0  head=9ddf81e branch=mutsumi dirty=True）
     CLOSE188: OK 双零改动 + 改动集不外溢 + NC188 十臂逐字回 EXPECT(记录件同源) + 基线纯追加 40→50 + 面 40 条 sha 不换 + 20 条树指纹整体同 sha + 全量三轮 15598 唯一 + 工件沿用实算相符 + 11 件一致 + 无反引号 04:00:53
 
+## close189.log　(mtime 2026-12-20 04:56:28)
+      链前置：STEP189: OK rid=r20261220044120-3635393 + NC188/NC189 双 OK 在盘 + 基数同源(15598)
+      baseline 写法自证：round-trip 逐字节相同（重定基线没换口径）
+      全量三轮 pass=15598 fail=0 唯一 + legs=all GREEN 在盘（PLUS=0：处置没加面）
+    CLOSE189: OK 改动集恰为 src/adapter/outbound/ssh.cj（锁数 2 不变 / 站点离 ssh.cj / 注入痕 0）+ NC189 六臂逐字在盘且与记录件同源 + 基线越界 0 且钉死键零动（pkg_edges 只降不升）+ 面 40 条 sha 不换 + 树指纹 20 条全同并新登 ssh.cj 共 21 条 + 全量三轮 15598 唯一 + 工件起点未漂 + 14 件一致 + 无反引号 04:56:28
+
 ## artcheck182.log　(mtime 2026-12-19 13:35:49)
 
 ## artcheck183.log　(mtime 2026-12-19 17:50:57)
@@ -1895,6 +1947,8 @@
 
 ## artcheck187.log　(mtime 2026-12-20 02:45:13)
       SHA256SUMS rc=0，OK 10/10 行
+
+## artcheck189.log　(mtime 2026-12-20 04:59:56)
 
 ## close184.v1.log.keep　(mtime 2026-12-19 20:35:17)
     chain ok 20:35:17（step184 已绿且进程退出、NC 腿已 OK）

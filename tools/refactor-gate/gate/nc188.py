@@ -249,9 +249,14 @@ def main():
                   lambda d: lockdial_hits(d.splitlines(), rx_lock, rx_dial, rx_unlock),
                   lambda d, f: lockdial_hits(strip_cj(d)[0].splitlines(), rx_lock, rx_dial, rx_unlock))
 
-    dirty = run(["git", "-C", TREE, "status", "--porcelain", "src"]).stdout.strip()
-    res.append(check("真树零改动（坑 489/620）", dirty == "",
-                     f'git status --porcelain src 输出 {len(dirty.splitlines())} 行'))
+    # 真树零改动自证。批内正在改的产品件本来就是 dirty 的（#170 改 ssh.cj），
+    # 所以放行走 **ALLOW_DIRTY 路径整段相等**，不用子串匹配 —— 子串会把同名/前缀路径一起放过。
+    allow = {x.strip() for x in os.environ.get("ALLOW_DIRTY", "").split(",") if x.strip()}
+    dirty = [l[3:].strip() for l in
+             run(["git", "-C", TREE, "status", "--porcelain", "src"]).stdout.splitlines() if l.strip()]
+    extra = [f for f in dirty if f not in allow]
+    res.append(check("真树零改动（坑 489/620）", extra == [],
+                     f'porcelain {len(dirty)} 行 / ALLOW_DIRTY 放行 {sorted(allow)} / 剩余 {extra[:3]}'))
     n = len(res)
     print(f"\n臂数 {n} 通过 {sum(res)} 失败 {n - sum(res)}  ⇒ 恒等式 pass+fail=={n}: "
           f"{sum(res) + (n - sum(res)) == n}")
