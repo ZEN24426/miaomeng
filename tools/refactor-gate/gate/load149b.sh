@@ -59,21 +59,23 @@ echo "== 满载起手 load=$(cat /proc/loadavg)"
 # 3) 逐趟跑，原始输出整段留盘（分桶要回看 diag，别只 grep 摘要）
 RAW=$O/load149b.rounds
 mkdir -p "$RAW" || exit 1
-red=0; moved=0; prembad=0; healbad=0; ran=0
+red=0; moved=0; prembad=0; healbad=0; ran=0; REDF=$RAW/../load149b.rednames
+: > "$REDF" || exit 1
 for i in $(seq 1 "$ROUNDS"); do
   f=$RAW/r$i.txt
   run "cd /home/zen/MiaoMeng/verify && VERIFY_ONLY=152A timeout 600 $CLI" > "$f" 2>&1
   [ -s "$f" ] || { echo "  r$i FATAL 零字节输出（坑 536）"; exit 1; }
   s=$(grep -oE '^pass=[0-9]+ fail=[0-9]+' "$f" | head -1)
   fl=$(grep -c '^FAIL' "$f")
-  [ "$fl" -gt 0 ] && red=$((red + 1))
+  # 红趟的**名字**必须单独收（坑 600：判定行只数 strand.*，同场别的判据红会被"零抖动"盖住）
+  [ "$fl" -gt 0 ] && { red=$((red + 1)); grep -oE '^FAIL [A-Za-z0-9._]+' "$f" | sed 's/^FAIL //' >> "$REDF"; }
   mv=$(sed -n 's/.*sig152\.ign\.diag.* moved=\([a-z]*\).*/\1/p' "$f" | head -1)
   [ "$mv" = true ] && moved=$((moved + 1))
   pm=$(sed -n 's/.*sig152\.strand\.diag.* premis=\([-0-9]*\).*/\1/p' "$f" | head -1)
   [ -n "$pm" ] && [ "$pm" != 1 ] && prembad=$((prembad + 1))
   grep -q '^FAIL sig152\.strand\.' "$f" && healbad=$((healbad + 1))
   ran=$((ran + 1))
-  echo "  r$i $s FAILn=$fl moved=$mv premis=$pm ign[$(grep -oE 'strands=[0-9]+ s0=[0-9]+' "$f" | head -1)] strand[$(sed -n 's/.*strand\.diag \(s0=[0-9]* now=[0-9]* premis=[-0-9]* hadBit=[-0-9]*\).*/\1/p' "$f" | head -1)] $(date +%T) load=$(cut -d' ' -f1 /proc/loadavg)"
+  echo "  r$i $s FAILn=$fl moved=$mv premis=$pm ign[$(grep -oE 'strands=[0-9]+ s0=[0-9]+' "$f" | head -1)] strand[$(sed -n 's/.*strand\.diag \(s0=[0-9]* now=[0-9]* premis=[-0-9]* hadBit=[-0-9]*\).*/\1/p' "$f" | head -1)] lead[$(sed -n 's/.*sig152\.lead\.diag .*caught=\([a-z]*\) signo=\([0-9]*\) tries=\([0-9]*\).*/caught=\1 tries=\3/p' "$f" | head -1)] proc[$(sed -n 's/.*sig152\.pump\.\(proc\|thread\) \(h0=[0-9]* sent=[0-9]* wait=[0-9]* hits=[0-9]*\).*/\1 \2/p' "$f" | head -1)] $(date +%T) load=$(cut -d' ' -f1 /proc/loadavg)"
   [ "$fl" -gt 0 ] && grep '^FAIL' "$f" | head -4 | sed 's/^/      /'
 done
 cleanup; HOGS=()
@@ -86,13 +88,31 @@ for i in $(seq 1 "$ROUNDS"); do
                              if($k ~ /^s0=/)    s=substr($k,4);
                              if($k ~ /^strands=/) t=substr($k,9) }
          print m, s, t }' "$O/load149b.rounds/r$i.txt" | head -1
-done | sort | uniq -c | sort -rn | sed 's/^/  moved= /'
+done | sort | uniq -c | sort -rn | awk '{printf "  桶[moved,s0,strands]=(%s %s %s) 趟数=%s\n",$2,$3,$4,$1}'
 echo "== 5) 新腿满载表现 =="
+sd=""
 for i in $(seq 1 "$ROUNDS"); do
-  awk '/sig152\.strand\.diag/{print}' "$O/load149b.rounds/r$i.txt" | head -1
-done | grep -oE 'premis=[-0-9]+|hadBit=[-0-9]+|heals=[0-9]+|caught=[0-9]+|masked=[a-z]+' | sort | uniq -c | sed 's/^/  /'
+  sd="$sd
+$(awk '/sig152\.strand\.diag/{print}' "$O/load149b.rounds/r$i.txt" | head -1)"
+done
+ns=$(printf '%s\n' "$sd" | grep -c 'strand\.diag')
+[ "$ns" = "$ROUNDS" ] || echo "  WARN strand.diag 只取到 $ns/$ROUNDS 趟 ⇒ 分母别按 $ROUNDS 算（坑 536/591）"
+printf '%s\n' "$sd" | grep -oE 'premis=[-0-9]+|hadBit=[-0-9]+|heals=[0-9]+|caught=[0-9]+|masked=[a-z]+' | sort | uniq -c | sed 's/^/  /'
+# 6) 挂账 #154 的取数面：投递腿有**两种模式**（diag 行随 procMode 变成 pump.proc / pump.thread，
+#    见 t_signal152.cj:579-582，而判据名恒为 sig152.pump.proc.*）。只 grep pump.proc 会静默少样本
+#    （本轮实测 60 趟里有 3 趟是 thread 模式 ⇒ 样本 57），所以这里两种都收并按模式分桶。
+echo "== 6) sig152.pump 投递腿（#154 红率取样，proc/thread 两态分开）=="
+for i in $(seq 1 "$ROUNDS"); do
+  sed -n 's/.*sig152\.pump\.\(proc\|thread\) \(h0=[0-9]* sent=[0-9]* wait=[0-9]* hits=[0-9]*\).*/\1 \2/p' \
+    "$O/load149b.rounds/r$i.txt" | head -1
+done | awk '{mode=$1; split($2,a,"="); split($4,c,"="); split($5,d,"=");
+             n[mode]++; if(c[2]==40) full[mode]++; if(d[2]==a[2]) stall[mode]++ }
+           END{for(m in n) printf "  模式=%s 样本=%s wait 用满(=40)=%s hits 未涨(=h0)=%s\n",m,n[m],full[m]+0,stall[m]+0;
+               if(n["proc"]+n["thread"] != TOT) printf "  WARN 投递腿样本只有 %s/%s 趟（有趟没打出 diag 行）⇒ 别按 60 算红率\n",n["proc"]+n["thread"],TOT}' TOT="$ROUNDS"
 echo "  跑满 $ran/$ROUNDS 趟，红趟=$red，其中 strand.* 红=$healbad，premis≠1 趟=$prembad，moved=true 趟=$moved"
-[ "$healbad" = 0 ] && [ "$prembad" = 0 ] && [ "$ran" = "$ROUNDS" ] \
-  && echo "LOAD149B: OK 满载 $ROUNDS 趟，新腿零抖动（premis 恒 1、strand.* 恒绿）；moved 观测分桶已落 $RAW" \
-  || echo "LOAD149B: NEEDS-LOOK 红趟=$red strand红=$healbad premis≠1=$prembad ⇒ 见 $RAW（若 strand.* 满载才红，这条判据不能进全量基线）"
+redset=$(sort -u "$REDF" 2>/dev/null | tr '\n' ' ')
+[ "$red" -gt 0 ] && [ -z "$redset" ] && { echo "LOAD149B: FAIL 红趟=$red 却取不到红集合 ⇒ 提取口径失效（坑 591）"; exit 1; }
+[ "$healbad" = 0 ] && [ "$prembad" = 0 ] && [ "$ran" = "$ROUNDS" ] && [ "$red" = 0 ] \
+  && echo "LOAD149B: OK 满载 $ROUNDS 趟**全绿**（红趟=0；premis 恒 1、strand.* 恒绿）；moved 观测分桶已落 $RAW" \
+  || echo "LOAD149B: NEEDS-LOOK 红趟=$red 红集合=[$redset] strand红=$healbad premis≠1=$prembad ⇒ 见 $RAW（红集合里没有 strand.* 也要单独挂账，别拿「新腿没红」当整场干净）"
 echo done
