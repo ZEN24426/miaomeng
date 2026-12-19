@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-20 04:01:43
+生成时间：2026-12-20 04:14:30
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -617,7 +617,10 @@
       ⇒ 符合期望（FAIL 红集合=[realnest185.marshal.leaf_types,realnest185.marshal.nested_order,realnest185.marshal.order,realnest185.marshal.order_multi,realnest185.marshal.seq_inline,realnest185.marshal.three,realnest185.marshal.twin_quote,realnest185.marshal.twin_scalar]，三趟一致）
       还原已自证（与备份逐字节一致，且 git 侧差异哈希=e3b0c44298fc1c14 与钉值相同）
 
-## nc188.log　(mtime 2026-12-20 03:47:52)
+## nc188.log　(mtime 2026-12-20 04:13:28)
+    NC188: OK 三哨兵×三臂 10/10 全过，红集合与独立推导双向核对通过，真树 src 零改动
+
+## nc188.post169.log　(mtime 2026-12-20 04:13:28)
     NC188: OK 三哨兵×三臂 10/10 全过，红集合与独立推导双向核对通过，真树 src 零改动
 
 ## ncpump185.log　(mtime 2026-12-19 21:59:31)

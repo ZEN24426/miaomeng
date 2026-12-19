@@ -168,12 +168,16 @@ for f in harbor-core-linux-x86_64 miaomeng-cli-linux-x86_64; do
 done
 NOTE="批 183 src/common/yaml/yaml.cj +51/-1（Marshal 认 OrderedMap，四段分支+两个私有辅助）；段差实测 core .text ${D1} / .cjmetadata ${D2}，cli .text ${D3}"
 n0=$(grep -vc '^#' "$LEDGER")
-python3 "$LEDGER_TOOL" record --batch 183 --dir "$ART" --note "$NOTE" \
+python3 "$LEDGER_TOOL" record --batch 183 --dir "$ART" --note "$NOTE" --strict \
   || { echo "FATAL sizeledger record 失败 ⇒ 包体账没落地（#25）"; exit 1; }
 n1=$(grep -vc '^#' "$LEDGER")
 [ "$n1" = $(( n0 + 2 )) ] || { echo "FATAL 台账从 $n0 行变成 $n1 行（应 +2：core/cli 各一行）⇒ 工具没按预期追加"; exit 1; }
 echo "  NOTE：$NOTE"
 echo "  已追加 $LEDGER（$n0 → $n1 行，批 183 两件）"
+# 坑 625（#168）：链核走**独立证据源**（git 批号 + 该批 commit 动不动 src/），不用台账自身的
+#   delta 列自证——那是恒真判据，只能抓手改笔误；"某批整批没记"正是它测不到的形状。
+python3 "$LEDGER_TOOL" chain \
+  || { echo "FATAL sizeledger chain 不过 ⇒ 台账有漏记（RED），先补批再谈发布（坑 625）"; exit 1; }
 chown -R zen:zen "$ART/SHA256SUMS" "$ART/harbor-core-linux-x86_64" "$ART/miaomeng-cli-linux-x86_64" \
   "$LEDGER" "$PRE" "$BUILD" "$O/size."*186.* 2>/dev/null
 

@@ -37,6 +37,39 @@ S1_STEP4_GAP = set()
 # 后者管"数据面不许 import 控制面"，这条管"控制面别把触手伸得更深/换个门继续伸"（票 19 采纳）。
 CTL_MODULE = "mortis-ctl"
 
+# ---- #169：把 LEG_KEYS 从"注释式清单"接成存在性断言 ----
+# 接之前 LEG_KEYS 没有任何读者：新哨兵登记了键、采集器漏产（或拿旧 facts 件跑新判据），
+# 后果分两种且都坏——`facts["x"]` 直接 KeyError 崩在腿中途（这条腿等于没判，却已经打了
+# 半截绿字），或走 `.get(...)` 静默放过（"凭空少一条判据"，与 #162 修的 allowlist 缺失同形）。
+# 两侧口径不同是有意的：
+#   · **facts 侧缺键 ⇒ 该腿直接判红并跳过其余判据**（采不到就是门禁失效，不许拿"没数"当"没违规"）；
+#   · **baseline 侧缺键 ⇒ 只出 NOTE**（零基线起账是有意机制：`ipc_total` 第一次比对时基线本就没
+#     这列，判红会逼人先改基线而不是先改代码；R3 / S_lockdial 各自还有更严的分支管自己的账）。
+LEG_NAME = {"g1": "G1-boundary", "g2": "G2-shape", "g3": "G3-contract"}
+
+# 采集面自证键：只进 facts（judge 拿它跟 facts 内部的 files 比），不进基线，故豁免 baseline 侧出账。
+BASELINE_EXEMPT = {"g1": {"lex_stripped_files", "lex_removed_ranges"}}
+
+# 三条哨兵早就有"缺键即红"的话术，teeth163/164/165 的注入臂按这些子串核对 ⇒ 逐字保留，
+# 换成通用话术会让那些臂从"红且可解释"退化成"红但说不清"（甚至被判 BAD）。
+MISSING_MSG = {
+    "ctl_side": "R2 无法判定：facts 缺 ctl_side（旧采集件）⇒ 用新 gate.py 重采 facts",
+    "ipc_total": "R3 无法判定：facts 缺 ipc_total（旧采集件）⇒ 用带 lex_strip 的 gate.py 重采",
+    "lockdial_map": "S_lockdial 无法判定：facts 缺 lockdial_map（旧采集件）⇒ 用带 strip_cj 的 gate.py 重采",
+}
+
+
+def missing_msg(leg, key):
+    return MISSING_MSG.get(key, f"{LEG_NAME[leg]} 存在性断言失败：facts 缺键 {key}"
+                              f"（已登记在 LEG_KEYS.{leg}）⇒ 这条判据在空转，用当前 gate.py 重采")
+
+
+def leg_key_gap(facts, base, leg):
+    """返回 (facts 缺的键, baseline 缺的键)，保持 LEG_KEYS 里的登记顺序（红行可复排）。"""
+    keys = LEG_KEYS[leg]
+    return ([k for k in keys if k not in facts],
+            [k for k in keys if k not in base and k not in BASELINE_EXEMPT.get(leg, set())])
+
 
 def ctl_reach_delta(facts_me, base_me, ctl_side):
     """返回 (fails, notes)：pkg_edges 上升 或 出现新包对 = 红；收窄只出 NOTE（不自动改基线）。"""
@@ -161,72 +194,63 @@ def judge(facts, base, legs, phase="step1"):
             fails.append(f"数据面 import json/structure/yaml 上升 "
                          f"{base['schema_import_sites_from_data']} -> "
                          f"{facts['schema_import_sites_from_data']}")
-        # R2（红线②）：控制面反向边权棘轮。缺 ctl_side 的旧 facts 件不静默跳过——
-        # 静默跳过等于"凭空少一条判据"，与 #162 修的 allowlist 缺失同形。
-        if "module_edges" in facts or "module_edges" in base:
-            if "ctl_side" not in facts:
-                fails.append("R2 无法判定：facts 缺 ctl_side（旧采集件）⇒ 用新 gate.py 重采 facts")
-            else:
-                r2f, r2n = ctl_reach_delta(facts.get("module_edges", {}),
-                                           base.get("module_edges", {}), facts["ctl_side"])
-                fails.extend(r2f)
-                notes.extend(r2n)
+        # R2（红线②）：控制面反向边权棘轮。"缺 ctl_side 的旧 facts 件不许静默跳过"这条已由
+        # precheck 的存在性断言兜住（#169，话术在 MISSING_MSG 里逐字保留），这里只算真有数的账。
+        r2f, r2n = ctl_reach_delta(facts["module_edges"], base.get("module_edges", {}),
+                                   facts["ctl_side"])
+        fails.extend(r2f)
+        notes.extend(r2n)
         # R3（红线③：数据面内部禁跨进程 IPC）零基线哨兵。采集一律在 strip_cj 之后（#161），
         # 所以这里除了"新增即红"还要盯**剥离器本身有没有生效**——它失效时 ipc_total 会掉回
         # raw 口径（真树 16 行假红）或伪 0（诱饵被当代码但计数恰好没涨），两种都不许当绿。
-        if "ipc_total" not in facts:
-            fails.append("R3 无法判定：facts 缺 ipc_total（旧采集件）⇒ 用带 lex_strip 的 gate.py 重采")
-        else:
-            bn = base.get("ipc_total")
-            if bn is None:
-                notes.append("R3 基线未含 ipc_total ⇒ 按零基线起账（下次重定基线把实测值写进 baseline）")
-                bn = 0
-            if facts["ipc_total"] > bn:
-                new = sorted(set(facts["ipc_sites"]) - set(base.get("ipc_sites", [])))
-                fails.append(f"R3 数据面新增跨进程 IPC 原语 {facts['ipc_total'] - bn} 处"
-                             f"（{bn} -> {facts['ipc_total']}）：{new[:6]}")
-            elif facts["ipc_total"] < bn:
-                notes.append(f"R3 数据面 IPC {bn} -> {facts['ipc_total']} ⇒ 须重定基线")
-            if facts.get("lex_stripped_files") != facts.get("files"):
-                fails.append(f"R3 采集面异常：stripped_files={facts.get('lex_stripped_files')} "
-                             f"!= files={facts.get('files')} ⇒ 剥离未覆盖全部 .cj")
-            if not facts.get("lex_removed_ranges"):
-                fails.append("R3 采集面异常：lex_removed_ranges=0 ⇒ strip_cj 疑退化成恒等"
-                             "（真树实测 481 件 / 21006 段注释串被剥离，见 records/IPC188-164.md §二）")
+        bn = base.get("ipc_total")
+        if bn is None:
+            notes.append("R3 基线未含 ipc_total ⇒ 按零基线起账（下次重定基线把实测值写进 baseline）")
+            bn = 0
+        if facts["ipc_total"] > bn:
+            new = sorted(set(facts["ipc_sites"]) - set(base.get("ipc_sites", [])))
+            fails.append(f"R3 数据面新增跨进程 IPC 原语 {facts['ipc_total'] - bn} 处"
+                         f"（{bn} -> {facts['ipc_total']}）：{new[:6]}")
+        elif facts["ipc_total"] < bn:
+            notes.append(f"R3 数据面 IPC {bn} -> {facts['ipc_total']} ⇒ 须重定基线")
+        if facts["lex_stripped_files"] != facts["files"]:
+            fails.append(f"R3 采集面异常：stripped_files={facts['lex_stripped_files']} "
+                         f"!= files={facts['files']} ⇒ 剥离未覆盖全部 .cj")
+        if not facts["lex_removed_ranges"]:
+            fails.append("R3 采集面异常：lex_removed_ranges=0 ⇒ strip_cj 疑退化成恒等"
+                         "（真树实测 481 件 / 21006 段注释串被剥离，见 records/IPC188-164.md §二）")
         # S_lockdial（#165，守挂账 #106）：数据面"持锁跨网络拨号"站点棘轮。
         # 键用**归一化站点串**（file + 空白折叠后的代码），不是行号——行号会随上文插入平移，
         # 拿行号做集合差就是把"没新增持锁拨号"判成新增（xsync_calls_map 同款坑，nc8 首证假红 5 处）。
-        if "lockdial_map" not in facts:
-            fails.append("S_lockdial 无法判定：facts 缺 lockdial_map（旧采集件）"
-                         "⇒ 用带 strip_cj 的 gate.py 重采")
+        # facts 侧缺键由 precheck 兜（#169）；**baseline 侧缺键仍在下面判红**——那不是"旧采集件"，
+        # 而是"有人动了哨兵却没重定基线"，拿 None 当零基线放过就等于把这条哨兵清零。
+        bm = base.get("lockdial_map")
+        if bm is None:
+            fails.append("S_lockdial 无法判定：baseline 未起账 lockdial_map"
+                         "⇒ 显式重定基线（把现树站点写进 baseline），不许拿 None 当零基线放过")
         else:
-            bm = base.get("lockdial_map")
-            if bm is None:
-                fails.append("S_lockdial 无法判定：baseline 未起账 lockdial_map"
-                             "⇒ 显式重定基线（把现树站点写进 baseline），不许拿 None 当零基线放过")
+            fm = facts["lockdial_map"]
+            new = sorted(set(fm) - set(bm))
+            gone = sorted(set(bm) - set(fm))
+            # grew 只管"基线里已有的站点次数变多"：全新站点由 new 那条报，
+            # 否则 NC188 注入臂实测会出现"同站点次数上升：[基线里根本没有的站点]+1"这种自相矛盾话术。
+            grew = sorted([f"{k}+{fm[k]-bm[k]}" for k in fm if k in bm and fm[k] > bm[k]])
+            if new:
+                fails.append(f"S_lockdial 新增持锁拨号 {len(new)} 类（红线①/挂账 #106）：{new[:4]}")
+            if grew:
+                fails.append(f"S_lockdial 同站点次数上升：{grew[:4]}")
+            if gone or facts["lockdial_total"] < base.get("lockdial_total", 10 ** 9):
+                notes.append(f"S_lockdial 收窄 {base.get('lockdial_total')} -> "
+                             f"{facts['lockdial_total']}，消除 {len(gone)} 类 {gone[:3]} "
+                             f"⇒ 须重定基线")
             else:
-                fm = facts["lockdial_map"]
-                new = sorted(set(fm) - set(bm))
-                gone = sorted(set(bm) - set(fm))
-                # grew 只管"基线里已有的站点次数变多"：全新站点由 new 那条报，
-                # 否则 NC188 注入臂实测会出现"同站点次数上升：[基线里根本没有的站点]+1"这种自相矛盾话术。
-                grew = sorted([f"{k}+{fm[k]-bm[k]}" for k in fm if k in bm and fm[k] > bm[k]])
-                if new:
-                    fails.append(f"S_lockdial 新增持锁拨号 {len(new)} 类（红线①/挂账 #106）：{new[:4]}")
-                if grew:
-                    fails.append(f"S_lockdial 同站点次数上升：{grew[:4]}")
-                if gone or facts["lockdial_total"] < base.get("lockdial_total", 10 ** 9):
-                    notes.append(f"S_lockdial 收窄 {base.get('lockdial_total')} -> "
-                                 f"{facts['lockdial_total']}，消除 {len(gone)} 类 {gone[:3]} "
-                                 f"⇒ 须重定基线")
-                else:
-                    bt = base.get("lockdial_total")
-                    # 「基线同值」只在真同值时说：B/C 臂实测 total 2->3 或类数上升却走到这一支，
-                    # 旧话术会在红 verdict 里附一句安抚，读报告的人容易只看见后半句。
-                    same = facts["lockdial_total"] == bt and len(fm) == len(bm)
-                    notes.append(f"S_lockdial 站点 {facts['lockdial_total']} 处"
-                                 f"{'（基线同值）' if same else f'（基线 {bt} 处 / {len(bm)} 类 ⇒ 上升见上）'}："
-                                 f"{facts.get('lockdial_by_file', {})}")
+                bt = base.get("lockdial_total")
+                # 「基线同值」只在真同值时说：B/C 臂实测 total 2->3 或类数上升却走到这一支，
+                # 旧话术会在红 verdict 里附一句安抚，读报告的人容易只看见后半句。
+                same = facts["lockdial_total"] == bt and len(fm) == len(bm)
+                notes.append(f"S_lockdial 站点 {facts['lockdial_total']} 处"
+                             f"{'（基线同值）' if same else f'（基线 {bt} 处 / {len(bm)} 类 ⇒ 上升见上）'}："
+                             f"{facts.get('lockdial_by_file', {})}")
         results.append(("G1-boundary", "FAIL" if fails else "PASS", fails,
                         notes + [f"lock_allowlist={allow_path} 豁免 {len(lock_allow)} 条"]))
 
@@ -277,6 +301,35 @@ def judge(facts, base, legs, phase="step1"):
     return results
 
 
+def show(res):
+    for name, status, fails, notes in res:
+        print(f"[{status}] {name}")
+        for x in fails:
+            print(f"    - {x}")
+        for x in notes:
+            print(f"    . {x}")
+    return sum(1 for _n, s, _f, _x in res if s == "FAIL")
+
+
+def precheck(facts, base, legs):
+    """进入 judge() 前的存在性断言（#169）：返回 (blocked, warns)。
+    blocked = [(腿, facts 侧缺的键)] ⇒ 该腿整条判红；warns = baseline 侧欠账，只出账。"""
+    blocked, warns = [], []
+    for lg in legs:
+        mf, mb = leg_key_gap(facts, base, lg)
+        if mf:
+            blocked.append((lg, mf))
+        if mb:
+            warns.append(f"{LEG_NAME[lg]} baseline 未起账键 {mb} ⇒ 按零基线起账，重定基线时补上（#169）")
+    return blocked, warns
+
+
+def verdict(facts, red, legs):
+    print(f"VERDICT: {'RED' if red else 'GREEN'}  legs={len(legs)} red={red}  "
+          f"head={facts.get('head')} branch={facts.get('branch')} dirty={facts.get('dirty')}")
+    return 1 if red else 0
+
+
 def main():
     a = sys.argv
     facts = load(a[a.index("--facts") + 1])
@@ -284,24 +337,34 @@ def main():
     legs = a[a.index("--legs") + 1].split(",") if "--legs" in a else ["g1", "g2", "g3"]
     if "all" in legs:
         legs = ["g1", "g2", "g3"]
+    bad = [lg for lg in legs if lg not in LEG_KEYS]
+    if bad:
+        print(f"FATAL 未知腿 {bad}：LEG_KEYS 只登记了 {sorted(LEG_KEYS)}"
+              "⇒ 拼错的腿会一条判据都不跑，绝不能算绿（#169）", file=sys.stderr)
+        return 2
     phase = a[a.index("--phase") + 1] if "--phase" in a else "step1"
     try:
-        res = judge(facts, base, legs, phase)
+        blocked, warns = precheck(facts, base, legs)
+        for w in warns:
+            print(f"WARN {w}", file=sys.stderr)
+        if blocked:
+            # 坏腿不进判据：拿"没采到"当"没违规"就是假绿，拿 KeyError 崩在半截又是"这条腿没判"。
+            red = 0
+            for lg, keys in blocked:
+                print(f"[FAIL] {LEG_NAME[lg]}")
+                for k in keys:
+                    print(f"    - {missing_msg(lg, k)}")
+                print("    . 存在性断言先红 ⇒ 本腿其余判据未评估（用当前 gate.py 重采 facts，#169）")
+                red += 1
+            rest = [lg for lg in legs if lg not in [b[0] for b in blocked]]
+            if rest:
+                red += show(judge(facts, base, rest, phase))
+            return verdict(facts, red, legs)
+        red = show(judge(facts, base, legs, phase))
     except FileNotFoundError as e:
         print(f"FATAL {e}", file=sys.stderr)
         return 2
-    red = 0
-    for name, status, fails, notes in res:
-        print(f"[{status}] {name}")
-        for x in fails:
-            print(f"    - {x}")
-        for x in notes:
-            print(f"    . {x}")
-        if status == "FAIL":
-            red += 1
-    print(f"VERDICT: {'RED' if red else 'GREEN'}  legs={len(res)} red={red}  "
-          f"head={facts['head']} branch={facts['branch']} dirty={facts['dirty']}")
-    return 1 if red else 0
+    return verdict(facts, red, legs)
 
 
 if __name__ == "__main__":

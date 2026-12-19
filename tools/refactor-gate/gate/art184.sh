@@ -152,11 +152,16 @@ done
 [ -f "$ART/SIZES.csv" ] && rm -f "$ART/SIZES.csv"          # 清掉本腿首跑造的重复台账（正式台账在 $LEDGER）
 n0=$(grep -vc '^#' "$LEDGER")
 NOTE="批 181 装载期两处硬 cast 改 utils.IsAnyMap/AnyMapContains；净减，段差 .text −1072 / .cjmetadata −144 / .eh_frame +8"
-python3 "$LEDGER_TOOL" record --batch 181 --dir "$ART" --note "$NOTE" \
+python3 "$LEDGER_TOOL" record --batch 181 --dir "$ART" --note "$NOTE" --strict \
   || { echo "FATAL sizeledger record 失败 ⇒ 包体账没落地（#25）"; exit 1; }
 n1=$(grep -vc '^#' "$LEDGER")
 [ "$n1" = $(( n0 + 2 )) ] || { echo "FATAL 台账从 $n0 行变成 $n1 行（应 +2：core/cli 各一行）⇒ 工具没按预期追加"; exit 1; }
 echo "  已追加 $LEDGER（$n0 → $n1 行，批 181 两件）"
+# 坑 625（#168）：链核走**独立证据源**——git 里"有哪些批 / 该批动不动 src/"，绝不拿台账自己的
+#   delta 列自证（delta 由本台账上一行算出，写回再读必然成立 = 恒真判据）。
+#   `record --strict` 只管"本批跳批却没 --note 说明"，"某批整批漏记"恰好是它测不到的形状。
+python3 "$LEDGER_TOOL" chain \
+  || { echo "FATAL sizeledger chain 不过 ⇒ 台账有漏记（RED），先补批再谈发布（坑 625）"; exit 1; }
 
 echo "== 判定 =="
 echo "ART184: OK $(date +%T)"
