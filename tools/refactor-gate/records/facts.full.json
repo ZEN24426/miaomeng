@@ -1,5 +1,5 @@
 {
-  "head": "ddc8113",
+  "head": "0db9513",
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
@@ -7586,45 +7586,51 @@
   ],
   "fqn_vector_verify_coverage": {
     "JsonNull": {
-      "files": 1,
+      "files": 2,
       "sample": [
+        "t_fqn182.cj",
         "t_null155.cj"
       ]
     },
     "RawJson": {
-      "files": 1,
+      "files": 2,
       "sample": [
+        "t_fqn182.cj",
         "t_proxies166.cj"
       ]
     },
     "OptVal": {
-      "files": 0,
-      "sample": []
+      "files": 1,
+      "sample": [
+        "t_fqn182.cj"
+      ]
     },
     "OrderedMap": {
-      "files": 2,
+      "files": 3,
       "sample": [
         "t_config.cj",
+        "t_fqn182.cj",
         "t_pos160.cj"
       ]
     },
     "netip.Prefix": {
-      "files": 3,
+      "files": 4,
       "sample": [
         "t_deps.cj",
+        "t_fqn182.cj",
         "t_geodata.cj",
         "t_tun_policy.cj"
       ]
     },
     "netip.Addr": {
-      "files": 28,
+      "files": 29,
       "sample": [
         "t_adapter.cj",
         "t_alias181.cj",
         "t_config.cj",
         "t_deps.cj",
         "t_dns.cj",
-        "t_geodata.cj"
+        "t_fqn182.cj"
       ]
     }
   },

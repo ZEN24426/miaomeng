@@ -1,6 +1,6 @@
 # 门禁记录（由 import.sh 从 /home/zen/cjtmp/gate/out 摘要，判定行勿手改）
 
-生成时间：2026-12-19 12:39:43
+生成时间：2026-12-19 13:19:23
 
 > 同一条腿若出现多份（如 step2d.171.log 与 step2d.171b.log），以 mtime 最新那份为结论；
 > 旧的失败轮不删，是因为坑账要引用它的现场（坑 524/526/529）—— 读记录时别把失败轮当现值。
@@ -161,9 +161,34 @@
       pass=8 fail=0  fail行=0
     NC181: OK
 
-## nc182.build-core.log　(mtime 2026-12-19 12:34:42)
+## nc182.build-core.log　(mtime 2026-12-19 13:00:00)
 
-## nc182.build-verify.log　(mtime 2026-12-19 12:36:02)
+## nc182.build-verify.log　(mtime 2026-12-19 13:01:16)
+
+## nc182.log　(mtime 2026-12-19 13:01:16)
+      pass=17 fail=0  fail行=0 红集合=[]
+    == NC-A) marshal.cj:495 的 OptVal FQN 前缀指到改名后的名字 ⇒ 期望红 [B1,B4] ==
+      pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      pass=15 fail=2  fail行=2 红集合=[B1,B4]
+      ⇒ 3 趟红集合都等于期望 [B1,B4]：NC-A 有牙
+    == NC-B) marshal.cj:575 的 OptVal FQN 前缀同样改坏 ⇒ 期望红 [B3,B4]（isEmptyValue 认不出未设值） ==
+      pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      pass=15 fail=2  fail行=2 红集合=[B3,B4]
+      ⇒ 3 趟红集合都等于期望 [B3,B4]：NC-B 有牙
+    == NC-C) structure.cj:365 **只改 FQN 半**、简单名半留着 ⇒ 期望红 [C1,C2]（红即证明兜底是死代码，坑 568） ==
+      pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      pass=15 fail=2  fail行=2 红集合=[C1,C2]
+      ⇒ 3 趟红集合都等于期望 [C1,C2]：NC-C 有牙
+    == NC-D) structure.cj:377 的 OrderedMap FQN 半改坏 ⇒ 期望红 [C5] ==
+      pass=16 fail=1  fail行=1 红集合=[C5]
+      pass=16 fail=1  fail行=1 红集合=[C5]
+      pass=16 fail=1  fail行=1 红集合=[C5]
+      ⇒ 3 趟红集合都等于期望 [C5]：NC-D 有牙
+      pass=17 fail=0  fail行=0 红集合=[]
+    NC182: OK
 
 ## nc85.out　(mtime 2026-12-18 08:26:21)
     aync-broken        N=1 32MB rc=52 完整性=BAD(0/1) 长度不符=1 sha不符=1 聚合=0.00MB/s 客户端CPU=0.04core-s 服务端CPU=0.02core-s 客户端HWM=32MB 服务端HWM=31MB 客户端GC=0 服务端GC=0
@@ -212,7 +237,7 @@
 
 ## g0_build.15198.log　(mtime 2026-12-18 08:35:28)
 
-## g0_build.log　(mtime 2026-12-19 11:14:58)
+## g0_build.log　(mtime 2026-12-19 13:10:47)
 
 ## g0_build.nonum.log　(mtime 2026-12-18 09:36:04)
 
@@ -225,10 +250,10 @@
     round2 rc=0 exc=0 pass=15116 fail=0 02:13:06
     round3 rc=0 exc=0 pass=15116 fail=0 02:15:48
 
-## g0.log　(mtime 2026-12-19 11:23:15)
-    round1 rc=0 exc=0 pass=15509 fail=0 11:17:43
-    round2 rc=0 exc=0 pass=15509 fail=0 11:20:30
-    round3 rc=0 exc=0 pass=15509 fail=0 11:23:15
+## g0.log　(mtime 2026-12-19 13:19:13)
+    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
+    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
+    round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
 
 ## g0_r1.15198.log　(mtime 2026-12-18 08:38:13)
     pass=15198 fail=0
@@ -251,8 +276,8 @@
 ## g0_r1.15509.log　(mtime 2026-12-19 11:07:20)
     pass=15509 fail=0
 
-## g0_r1.log　(mtime 2026-12-19 11:17:43)
-    pass=15509 fail=0
+## g0_r1.log　(mtime 2026-12-19 13:13:33)
+    pass=15526 fail=0
 
 ## g0_r2.15198.log　(mtime 2026-12-18 08:40:59)
     pass=15198 fail=0
@@ -275,8 +300,8 @@
 ## g0_r2.15509.log　(mtime 2026-12-19 11:10:06)
     pass=15509 fail=0
 
-## g0_r2.log　(mtime 2026-12-19 11:20:30)
-    pass=15509 fail=0
+## g0_r2.log　(mtime 2026-12-19 13:16:19)
+    pass=15526 fail=0
 
 ## g0_r3.15198.log　(mtime 2026-12-18 08:43:46)
     pass=15198 fail=0
@@ -296,8 +321,11 @@
 ## g0_r3.15501.log　(mtime 2026-12-19 00:01:36)
     pass=15501 fail=0
 
-## g0_r3.log　(mtime 2026-12-19 11:23:15)
+## g0_r3.15509.log　(mtime 2026-12-19 11:23:15)
     pass=15509 fail=0
+
+## g0_r3.log　(mtime 2026-12-19 13:19:13)
+    pass=15526 fail=0
 
 ## g0_r3.nonum.log　(mtime 2026-12-19 11:10:42)
 
@@ -367,6 +395,8 @@
 ## step177-build.log　(mtime 2026-12-18 15:14:09)
 
 ## step177.log　(mtime 2026-12-18 15:32:40)
+      177A pass=228 fail=0
+      177A pass=228 fail=0
       177A pass=228 fail=0
       pass=228 fail=0  fail行=0
     == NC-A：补零循环恒假（不补零）⇒ 凡前导 0 的样本必须红 ==
@@ -470,7 +500,24 @@
     round3 rc=0 exc=0 pass=15509 fail=0 11:23:15
     STEP181: OK
 
-## step182-build-verify.log　(mtime 2026-12-19 12:14:39)
+## step182-build-core.log　(mtime 2026-12-19 13:08:12)
+
+## step182-build-verify.log　(mtime 2026-12-19 13:09:28)
+
+## step182.log　(mtime 2026-12-19 13:19:13)
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+      182A pass=17 fail=0
+    VERDICT: GREEN  legs=3 red=0  head=0db9513 branch=mutsumi dirty=True
+    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
+    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
+    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
+    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
+    round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
+    round1 rc=0 exc=0 pass=15526 fail=0 13:13:33
+    round2 rc=0 exc=0 pass=15526 fail=0 13:16:19
+    round3 rc=0 exc=0 pass=15526 fail=0 13:19:13
+    STEP182: OK
 
 ## bench95.172.log　(mtime 2026-12-18 15:02:41)
     eqcheck mismatches=0 SINK=
@@ -577,3 +624,5 @@
     ART181 rc=0 11:26:35
     CLI 非注入态 ok（sha 与 brk118 不同）
     SUMS OK 10 行
+
+## artcheck182.log　(mtime 2026-12-19 13:19:20)

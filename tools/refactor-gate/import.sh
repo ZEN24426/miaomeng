@@ -212,8 +212,13 @@ done
     case "$(basename "$f")" in *.run[0-9]*.log|*.ok.log|*-r[0-9]-base.log|*-r[0-9]-cand.log|g10.gh118-*.log|*.abort*.log|*.partial*.log) continue ;; esac
     echo
     echo "## $(basename "$f")　(mtime $(date -r "$f" '+%F %T'))"
+    # NC 腿的窗口要按"四臂全量"算，不能沿用 20 行：一条 NC 腿的命中行 ≈ 4 臂 ×（小节 + 每趟 pass=/fail=
+    # 读数 + 符合期望行）+ Z 臂 + 判定行，批 179 的 nc182 实测 22 条 ⇒ tail -20 会把 A 臂的头两行切掉，
+    # 于是 NC.md 里"四臂都有牙"只剩三臂（坑 489 的反面：不是没跑，是跑了却没留全）。
+    cap=20
+    case "$(basename "$f")" in nc1[0-9][0-9]*.log|step1[0-9][0-9]*.log|close1[0-9][0-9]*.log) cap=60 ;; esac
     grep -E 'NC[0-9]+[A-Z]?: ?(OK|FAIL)|NC-[A-D]|STEP[0-9]+[A-Z]?: ?(OK|FAIL)|CLOSE[0-9]+[A-Z]?: ?(OK|FAIL)|ART[0-9]+ rc=|round[0-9]+ rc=|pass=[0-9]+ fail=|COLLECT85|GAP|ABORT|FATAL|SINK|none：|均值 |VERDICT|REGRESSED|INCONCLUSIVE|指纹|G10GHOST|TEETH|CLEAN|RESIDUAL|rc=[0-9]+ |模块间包边总数|最优层序|合计 [0-9]+ 条|基线（|单行归因|八行合并落地|切边共 [0-9]+ 条|承重 = [0-9]+ 条|SUMS OK|manifest ok|非注入态 ok|^chain ok' "$f" \
-      | tail -20 | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
+      | tail -"$cap" | sed 's/^/    /' || true   # 无命中的 grep 在 pipefail 下会把整个脚本静默带走（本脚本自己踩过一次）
   done
 } > "$HERE/records/NC.md"
 
