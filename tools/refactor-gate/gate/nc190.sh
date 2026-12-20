@@ -49,7 +49,7 @@ done
 [ -s "$O/baseline.json" ] || die "缺 $O/baseline.json ⇒ 哨兵没有基线可比"
 # 采集件既是 E/F 两臂的对照物，也是 nc190.py 派生期望值（站点类数 / 单文件锁数）的来源。
 # 坑 631：写死上一批的件名会在改树后把臂账悄悄换掉，所以既核件在、也核它**和现树同批**。
-FACTS=${FACTS:-$O/facts.190.ld.json}
+FACTS=${FACTS:-$O/facts.191.ld.json}
 [ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件，step190 §2 产出）"
 [ -s "$O/baseline.json.pre190" ] || die "缺旧基线 $O/baseline.json.pre190 ⇒ F 臂没有对照物"
 [ -s "$O/facts.189.ld.json" ] || die "缺改前采集件 $O/facts.189.ld.json ⇒ E 臂没有对照物"

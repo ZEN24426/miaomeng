@@ -52,7 +52,7 @@ done
 # 采集件只当"本批重采留下的凭证"，真正判定输入是 nc188.py 现场采的那份。
 # 坑 631：写死上一批的件名（原 facts.188.ld3.json）会在改树后把臂账悄悄换掉，
 #   所以这里既核件在、也核它**和现树同批**（facts_guard 不一致即非零退出 ⇒ die）。
-FACTS=${FACTS:-$O/facts.190.ld.json}
+FACTS=${FACTS:-$O/facts.191.ld.json}
 [ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件）"
 run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG" \
   || die "采集件与现树不同批（坑 631）⇒ 先重采再跑本件"

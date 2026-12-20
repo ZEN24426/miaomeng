@@ -16,8 +16,8 @@ package mihomo.tunnel
 //   - proxies["DIRECT"]/["GLOBAL"] 未注册时返回错误（Go 依赖 hub 预置，
 //     空值将空指针；MiaoMeng 显式报错防 None 解包）。
 
-import std.collection.{ArrayList, HashMap}
-import std.sync.{MultiConditionMonitor, ConditionID, Mutex}
+import std.collection.{ArrayList, HashMap, ReadOnlyList, ReadOnlyMap}
+import std.sync.{MultiConditionMonitor, ConditionID, Mutex, AtomicReference}
 
 import mihomo.common.atomic
 import mihomo.common.context
@@ -68,6 +68,185 @@ let udpTimeoutMs: Int64 = 60 * 1000 // default timeout for UDP session（对照 
 let udpInitMutex = Mutex()
 var udpQueues: Array<packetQueue> = Array<packetQueue>(0, { _ => packetQueue(1) })
 var udpInitialized = false
+
+// ---- RuntimeSnapshot（计划内 Step 3-② 骨架）----
+//
+// configMux 保护的那份配置态的**不可变快照**：读侧从此只需一次原子 load，写侧仍在原锁内换表、
+// 出锁前顺手拍下这一代。本批只立对象与双写，把热路径五次取锁换成一次 load 是后续子步（#174）。
+//
+// 只读性的真口径（1.0.6 实测，别照抄教科书）：
+//   - std.collection 里没有 Vec/Vector，只读载体是 ReadOnlyList/ReadOnlyMap/ReadOnlySet **接口**；
+//     HashMap 可直接上转型（零拷贝），实测字段声明成 ReadOnlyMap 后 .remove() 在编译期被拒。
+//   - Array **不能**上转型成 ReadOnlyList，而且 `let` 字段挡不住就地写（实测 s.a[0] = x 编译通过）
+//     ⇒ 规则表用 ArrayList 拷一份换类型。拷贝顺带斩断"拿到数组就地改 ⇒ 污染全局"这条老坑
+//     （Array 赋值共享元素存储，features.md PROBE K）。
+public class RuntimeSnapshot {
+    private let snapRules: ReadOnlyList<constant.Rule>
+    private let snapSubRules: ReadOnlyMap<String, Array<constant.Rule>>
+    private let snapProxies: ReadOnlyMap<String, constant.Proxy>
+    private let snapProviders: ReadOnlyMap<String, P.ProxyProvider>
+    private let snapRuleProviders: ReadOnlyMap<String, P.RuleProvider>
+    private let snapListeners: ReadOnlyMap<String, constant.InboundListener>
+    private let snapMode: constant.TunnelMode
+    private let snapDispatcher: Option<sniffer.Dispatcher>
+    private let snapSniffing: Bool
+
+    init(rules!: ReadOnlyList<constant.Rule>, subRules!: ReadOnlyMap<String, Array<constant.Rule>>,
+        proxies!: ReadOnlyMap<String, constant.Proxy>, providers!: ReadOnlyMap<String, P.ProxyProvider>,
+        ruleProviders!: ReadOnlyMap<String, P.RuleProvider>,
+        listeners!: ReadOnlyMap<String, constant.InboundListener>, mode!: constant.TunnelMode,
+        dispatcher!: Option<sniffer.Dispatcher>, sniffing!: Bool) {
+        this.snapRules = rules
+        this.snapSubRules = subRules
+        this.snapProxies = proxies
+        this.snapProviders = providers
+        this.snapRuleProviders = ruleProviders
+        this.snapListeners = listeners
+        this.snapMode = mode
+        this.snapDispatcher = dispatcher
+        this.snapSniffing = sniffing
+    }
+
+    public static func empty(): RuntimeSnapshot {
+        return RuntimeSnapshot(rules: ArrayList<constant.Rule>(),
+            subRules: HashMap<String, Array<constant.Rule>>(),
+            proxies: HashMap<String, constant.Proxy>(),
+            providers: HashMap<String, P.ProxyProvider>(),
+            ruleProviders: HashMap<String, P.RuleProvider>(),
+            listeners: HashMap<String, constant.InboundListener>(),
+            mode: constant.TunnelMode.Rule, dispatcher: None, sniffing: false)
+    }
+
+    // 热路径读侧：只有查找与计数，交出的是 Option 引用，不给裸容器。
+    public func ruleCount(): Int64 {
+        return snapRules.size
+    }
+
+    public func ruleAt(i: Int64): Option<constant.Rule> {
+        if (i < 0 || i >= snapRules.size) {
+            return None
+        }
+        return Some(snapRules[i])
+    }
+
+    public func lookupProxy(name: String): Option<constant.Proxy> {
+        return snapProxies.get(name)
+    }
+
+    public func lookupProvider(name: String): Option<P.ProxyProvider> {
+        return snapProviders.get(name)
+    }
+
+    public func lookupRuleProvider(name: String): Option<P.RuleProvider> {
+        return snapRuleProviders.get(name)
+    }
+
+    public func lookupListener(name: String): Option<constant.InboundListener> {
+        return snapListeners.get(name)
+    }
+
+    public func subRuleCount(name: String): Int64 {
+        return match (snapSubRules.get(name)) {
+            case Some(v) => v.size
+            case None => -1
+        }
+    }
+
+    public func subRuleAt(name: String, i: Int64): Option<constant.Rule> {
+        return match (snapSubRules.get(name)) {
+            case Some(v) =>
+                if (i < 0 || i >= v.size) {
+                    None
+                } else {
+                    Some(v[i])
+                }
+            case None => None
+        }
+    }
+
+    public func mode(): constant.TunnelMode {
+        return snapMode
+    }
+
+    public func sniffing(): Bool {
+        return snapSniffing
+    }
+
+    // dispatcherEnabled：快照里那份 dispatcher 的开关位。**故意不用"是否 Some"当判据**——
+    // 上一张面的收尾会把 dispatcher 留成 Some(disabled)，presence 位在套跑序里是恒真的（坑 622），
+    // 只有翻转位能证明"这一代确实把 UpdateSniffer 的结果带出来了"。
+    public func dispatcherEnabled(): Bool {
+        return match (snapDispatcher) {
+            case Some(d) => d.Enable()
+            case None => false
+        }
+    }
+
+    // 冷路径枚举面（ctl 侧对拍/面板用；每次付一份键拷贝，热路径不许调）。
+    public func proxyNames(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (k in snapProxies.keys()) {
+            out.add(k)
+        }
+        return out
+    }
+
+    public func providerNames(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (k in snapProviders.keys()) {
+            out.add(k)
+        }
+        return out
+    }
+
+    public func ruleProviderNames(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (k in snapRuleProviders.keys()) {
+            out.add(k)
+        }
+        return out
+    }
+
+    public func listenerNames(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (k in snapListeners.keys()) {
+            out.add(k)
+        }
+        return out
+    }
+
+    public func subRuleNames(): ArrayList<String> {
+        let out = ArrayList<String>()
+        for (k in snapSubRules.keys()) {
+            out.add(k)
+        }
+        return out
+    }
+}
+
+private let CURRENT = AtomicReference<RuntimeSnapshot>(RuntimeSnapshot.empty())
+
+// currentSnapshot：读侧唯一入口。硬规则——每"操作"（一条 TCP 连接选路 / 一个 UDP 会话）最多 load
+// 一次，快照作参数沿调用链下传，被调函数内不许再取（今天 Rules()/ProxiesFn()/ProvidersFn()/
+// RuleProvidersFn()/currentMode() 各取一次 configMux，正是这个温床）。
+public func currentSnapshot(): RuntimeSnapshot {
+    return CURRENT.load()
+}
+
+// publishSnapshot：写侧唯一入口。swap 拿回上一代——快照不拥有活跃资源，上一代只是交给 retire 的句柄，
+// 本批无资源可回收（红线③：数据面内部禁跨进程 IPC，retire 也留在同进程）。
+public func publishSnapshot(next: RuntimeSnapshot): RuntimeSnapshot {
+    return CURRENT.swap(next)
+}
+
+// snapNowLocked：在**当前 configMux 临界区内**为 st 拍一张快照。锁内只多一次引用拷贝与规则表的
+// O(规则数) 指针数组拷贝（µs 级）；把拼装搬到锁外会跨代撕裂，一致性比这点拷贝贵。
+func snapNowLocked(st: tunnelState): RuntimeSnapshot {
+    return RuntimeSnapshot(rules: ArrayList<constant.Rule>(st.rules), subRules: st.subRules,
+        proxies: st.proxies, providers: st.providers, ruleProviders: st.ruleProviders,
+        listeners: st.listeners, mode: st.mode, dispatcher: st.snifferDispatcher,
+        sniffing: st.sniffingEnable)
+}
 
 // ---- Tunnel 实例 ----
 
@@ -147,7 +326,9 @@ public func SetSniffing(b: Bool): Unit {
             if (d.Enable()) {
                 configMux.lock()
                 state.sniffingEnable = b
+                let snap = snapNowLocked(state)
                 configMux.unlock()
+                publishSnapshot(snap)
             }
         case None =>
             ()
@@ -185,7 +366,9 @@ public func UpdateRules(newRules: Array<constant.Rule>, newSubRule: HashMap<Stri
     state.rules = newRules
     state.ruleProviders = rp
     state.subRules = newSubRule
+    let snap = snapNowLocked(state)
     configMux.unlock()
+    publishSnapshot(snap)
 }
 
 func ProxiesFn(): HashMap<String, constant.Proxy> {
@@ -229,20 +412,26 @@ public func UpdateProxies(newProxies: HashMap<String, constant.Proxy>, newProvid
     configMux.lock()
     state.proxies = newProxies
     state.providers = newProviders
+    let snap = snapNowLocked(state)
     configMux.unlock()
+    publishSnapshot(snap)
 }
 
 public func UpdateListeners(newListeners: HashMap<String, constant.InboundListener>): Unit {
     configMux.lock()
     state.listeners = newListeners
+    let snap = snapNowLocked(state)
     configMux.unlock()
+    publishSnapshot(snap)
 }
 
 public func UpdateSniffer(dispatcher: sniffer.Dispatcher): Unit {
     configMux.lock()
     state.snifferDispatcher = Some(dispatcher)
     state.sniffingEnable = dispatcher.Enable()
+    let snap = snapNowLocked(state)
     configMux.unlock()
+    publishSnapshot(snap)
 }
 
 // ---- Mode / FindProcessMode ----
@@ -263,7 +452,9 @@ public func Mode(): constant.TunnelMode {
 public func SetMode(m: constant.TunnelMode): Unit {
     configMux.lock()
     state.mode = m
+    let snap = snapNowLocked(state)
     configMux.unlock()
+    publishSnapshot(snap)
 }
 
 public func FindProcessMode(): process.FindProcessMode {

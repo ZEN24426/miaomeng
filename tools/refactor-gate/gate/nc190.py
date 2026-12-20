@@ -40,7 +40,7 @@ BASE = sys.argv[2] if len(sys.argv) > 2 else os.path.join(OUT, "baseline.json")
 WORK = sys.argv[3] if len(sys.argv) > 3 else os.path.join(GATE, "work190")
 TREE = os.environ.get("TREE", "/home/zen/MiaoMeng/miaomeng")
 TARGET = "src/tunnel/tunnel.cj"
-FACTS_NEW = os.environ.get("FACTS_NEW", os.path.join(OUT, "facts.190.ld.json"))
+FACTS_NEW = os.environ.get("FACTS_NEW", os.path.join(OUT, "facts.191.ld.json"))
 FACTS_OLD = os.environ.get("FACTS_OLD", os.path.join(OUT, "facts.189.ld.json"))
 BASE_OLD = os.environ.get("BASE_OLD", os.path.join(OUT, "baseline.json.pre190"))
 SNAP_PRE = os.environ.get("TUNNEL_OLD", os.path.join(OUT, "tunnel.cj.pre190"))
@@ -144,14 +144,28 @@ def main():
                      f"（若这里 LT≠0 说明基线还没跟着重定）"))
 
     # ---- B 回退：拿改前的 tunnel.cj 整件覆盖副本 ----
-    # 依据优先取 HEAD（本批未提交时 HEAD 就是改前件），提交后 HEAD 变成改后件 ⇒ 自动退回快照件。
-    # 两条都拿不到、或拿到的和现树逐字节相同 ⇒ 直接 FATAL，不许 B 臂空转着报绿（坑 489）。
+    # 锚口径（坑 644，批 188 复跑本腿时翻出来的）：原先按"HEAD 与本树不同形 ⇒ HEAD 就是改前件"选锚，
+    #   这在处置**尚未提交**时成立；一旦该处置提交进 HEAD（批 187 已入 ea6132c），HEAD:tunnel.cj 就成了
+    #   改后件 ⇒ B 臂覆盖后 lockdial_total 0->0（无站点可红）、C 臂取段里的 dial 已不在锁窗内（raw 0 条），
+    #   两臂同时红而报出来像"哨兵没牙"。⇒ 候选必须用**同一把锁窗状态机**量过：含真站点才算改前件；
+    #   全都不含即 FATAL（坑 638 同规：不许合成假锚记绿，也不许空转着报绿）。
+    rl, rd, ru = (re.compile(x) for x in bf["lockdial_pattern"])
+    cands = []
     if head.returncode == 0 and head.stdout != cur:
-        old_src, src_note = head.stdout, "HEAD 的改前件"
-    elif os.path.isfile(SNAP_PRE):
-        old_src, src_note = open(SNAP_PRE, encoding="utf-8").read(), f"快照件 {os.path.basename(SNAP_PRE)}"
-    else:
-        raise SystemExit(f"FATAL HEAD 已含本批改动且缺快照件 {SNAP_PRE} ⇒ B/C 两臂没有改前形状可用")
+        cands.append((head.stdout, "HEAD 的改前件"))
+    if os.path.isfile(SNAP_PRE):
+        snap = open(SNAP_PRE, encoding="utf-8").read()
+        if snap != cur:
+            cands.append((snap, f"快照件 {os.path.basename(SNAP_PRE)}"))
+    picked = [(s, n) for (s, n) in cands if lockdial_hits(s.splitlines(keepends=True), rl, rd, ru) >= 1]
+    if not picked:
+        raise SystemExit("FATAL 候选改前件 [%s] 里按锁窗状态机量不到站点 ⇒ B/C 两臂没有锚可用（不许拿无站点件空转凑绿）"
+                         "先确认处置是否真入树、快照是不是改前件（坑 638/644）"
+                         % (", ".join(n for _, n in cands) or "无候选：HEAD 与本树同形且缺快照件"))
+    old_src, src_note = picked[0]
+    if len(picked) > 1:
+        print(f"  锚候选 {len(cands)} 件，取首个含站点者 {src_note}（弃用项："
+              f"{', '.join(n for s, n in cands if n != src_note)}）")
     if old_src == cur or "configMux.lock()" not in old_src or "rematchProxy.DialContext" not in old_src:
         raise SystemExit(f"FATAL {src_note} 与现树同形或不含'lock 在前 Dial 在后'的形状 ⇒ "
                          f"B 臂（回退即红）是空转，先确认处置是否真入树、快照是否真是改前件")
@@ -178,8 +192,14 @@ def main():
     # 两种包裹形状各来一份（块注释验嵌套/边界，行注释验逐行前缀）；取段而不是整件，
     # 是为了让 raw 口径的命中可数——拿整份文件比，真码自己的命中会把 raw 抬起来（J 臂旧假绿同族）。
     ol = old_src.splitlines(keepends=False)
-    i = next(n for n, l in enumerate(ol) if "configMux.lock()" in l)
-    j = next(n for n, l in enumerate(ol) if "rematchProxy.DialContext" in l)
+    try:
+        i = next(n for n, l in enumerate(ol) if "configMux.lock()" in l)
+        j = next(n for n, l in enumerate(ol) if "rematchProxy.DialContext" in l)
+    except StopIteration:
+        raise SystemExit(f"FATAL {src_note} 里找不到 lock / rematchProxy.DialContext 锚 ⇒ C 臂没有区段可注（坑 638）")
+    if j <= i:
+        raise SystemExit(f"FATAL {src_note} 里 lock(行{i+1}) 不在 DialContext(行{j+1}) 之前 ⇒ "
+                         f"这不是'持锁拨号'的改前形状，锚取错了（坑 644）")
     region = ol[i:j + 1]
     safe = [l.replace("*/", "* /") for l in region]
     block = "/* NC190 诱饵：#106 处置掉的旧 matchRules 形状，原样留在块注释里\n" + \
