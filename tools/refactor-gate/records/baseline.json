@@ -3,7 +3,7 @@
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
-  "lines": 128084,
+  "lines": 128090,
   "packages": 142,
   "unmapped_packages": [],
   "pkg_edges": 789,
@@ -7627,14 +7627,14 @@
       ]
     },
     "netip.Addr": {
-      "files": 29,
+      "files": 30,
       "sample": [
         "t_adapter.cj",
         "t_alias181.cj",
         "t_config.cj",
+        "t_delay195.cj",
         "t_deps.cj",
-        "t_dns.cj",
-        "t_fqn182.cj"
+        "t_dns.cj"
       ]
     }
   },
