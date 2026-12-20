@@ -7,7 +7,7 @@
 
   A 恒等（树层）    真树端到端 ⇒ 绿，且 lockdial_total == 基线 == 0、sites 为空
                     （先证"现树确实没有持锁拨号"，后面几臂才有意义）
-  B 回退（树层）    拿 **HEAD 里改前的 tunnel.cj** 覆盖硬链副本 ⇒ 必须红，点名 tunnel.cj 的
+  B 回退（树层）    拿**改前件**（优先快照件 $O/tunnel.cj.pre190，其次 HEAD 里与现树不同形者）覆盖硬链副本 ⇒ 必须红，点名 tunnel.cj 的
                     rematchProxy.DialContext，且**只**红这一条（证的是退回去一定响、且不会顺带多报）
   C 注释诱饵（树层）把改前那段"lock 在前、Dial 在后"的原码分别包进块注释与行注释 ⇒ 不许红，
                     带四条假绿自证（raw 确有命中 / 剥离后 0 条 / lex_removed_ranges 增大 /
@@ -23,6 +23,7 @@
 所有期望值一律从 facts / baseline **现值派生**，不写死树相关常数（坑 631）——本批之后树上
 已无任何站点，任何写死的站点名/行号都会让臂空转。
 """
+import hashlib
 import json
 import os
 import re
@@ -117,12 +118,23 @@ def main():
     LT = b0["lockdial_total"]                    # 基线站点类数（本批重定后现值 0）
     cur_path = os.path.join(TREE, TARGET)
     cur = open(cur_path, encoding="utf-8").read()
-    # 现树若与 HEAD 同形 ⇒ 要么处置没入树，要么 teeth189a 那条"临时退回改前形状"的腿还在跑
-    # （那期间整棵树是反证用的改前态，任何以现树为基准的臂都会读出现值=期望值=改前账的假绿）。
+    # 前提尺换锚（批 192 实测 ⇒ 坑 675）。旧尺写作"现树与 HEAD 逐字节相同 ⇒ FATAL"，其语义前提是
+    #   **处置尚未提交**：#106 已在批 187 入树、批 189 又动过一行注释 ⇒ HEAD 现即改后件，旧尺在任何
+    #   "提交后复跑"里必红（批 192 的 rebase195 §5 就是被它拦下的，红因在尺不在树）。
+    #   本件 :172 早已把改前件固化成快照件，目的就是"提交后复跑"——同一口径当时只落到注入侧，没落到前提侧。
+    #   新尺钉**冻结的改后锚**（sha12 + 行数，可 env 覆盖）：处置没入树 ⇒ 不等；反证腿把树临时退回改前态
+    #   ⇒ 也不等。比"与 HEAD 不同形"更强（后者只排除同形，不排除第三种形状），且不随提交与否失效。
     head = run(["git", "-C", TREE, "show", f"HEAD:{TARGET}"])
-    if head.returncode == 0 and head.stdout == cur:
-        raise SystemExit("FATAL 现树 tunnel.cj 与 HEAD 逐字节相同 ⇒ 处置不在树里，或有反证腿正把树"
-                         "临时退回改前形状（坑 435：等它跑完再跑本件）")
+    want_sha = os.environ.get("EXPECT_TL_SHA", "581983240380")
+    want_ln = int(os.environ.get("EXPECT_TL_LINES", "1337"))
+    got_sha = hashlib.sha256(cur.encode("utf-8")).hexdigest()[:12]
+    got_ln = len(cur.splitlines())
+    if got_sha != want_sha or got_ln != want_ln:
+        raise SystemExit(f"FATAL 现树 {TARGET} sha12={got_sha} 行数={got_ln} ≠ 冻结改后锚 {want_sha}/{want_ln}"
+                         "（尺名=sha256 前 12 + splitlines 计数；换形状后须显式覆盖 EXPECT_TL_SHA/EXPECT_TL_LINES，"
+                         "不许放宽判据凑绿）⇒ 处置不在树里，或有反证腿正把树临时退回改前形状（坑 435/675）")
+    print(f"[GUARD] 现树 {TARGET} sha12={got_sha} 行数={got_ln} == 改后锚（尺=sha256-12+行计数，坑 675 由"
+          f"\"与 HEAD 不同形\"换锚；HEAD 侧现形={hashlib.sha256(head.stdout.encode('utf-8')).hexdigest()[:12] if head.returncode == 0 else '取不到'}）")
     # lock_files_data 是 [[rel, n], …] 清单，按整路径取，别拿 endswith 撞同名件
     hits = [(k, n) for k, n in bf["lock_files_data"] if k == TARGET]
     if not hits:

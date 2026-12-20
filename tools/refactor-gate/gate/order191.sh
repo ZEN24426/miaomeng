@@ -23,6 +23,7 @@
 set -u
 export LC_ALL=C
 G=${G:-/home/zen/cjtmp/gate}                      # 台架根：尺子 + lex_strip + 冻结锚
+EXPECT=${ORDER191_EXPECT:-/home/zen/cjtmp}        # 落点前缀（坑 656/666，挂账 #188 处置）
 REPO=${REPO:-/home/zen/MiaoMeng/miaomeng}
 O=$G/out
 LOG=$O/order191.log
@@ -48,6 +49,13 @@ fail(){ say "$*"; exit 1; }
 # 用 say 会把判定痕丢进 tee 的 stderr（坑 649 同族：日志得说自己怎么跑起来的）。
 MYPG=$(ps -o pgid= -p $$ | tr -d ' ')
 [ "$(id -u)" = 0 ] || { echo "FATAL 本件自带 chown 兜底，必须以 root 启动（坑 529）uid=$(id -u)"; exit 1; }
+# 落点前缀闸（挂账 #188 / 坑 666）：本件产物（LOG、TE、各臂 .out/.mut、WORK 副本）全由 $G 派生 ⇒
+# 只把 cwd 换到沙箱不等于落点在沙箱（坑 656）。批 191 现取：十条链件九条有这道闸，缺的恰是最早写的本件，
+# 所以"闸已铺满"这类覆盖账必须逐件现取重扫，不得沿用写它那一批的枚数（坑 648① 的覆盖层版本）。
+case "$O" in
+  "$EXPECT"/*) : ;;
+  *) echo "FATAL 落点越界（坑 656/666）O=$O 不在前缀 $EXPECT 内；沙箱跑请同行前缀赋值 G=/tmp/… 或 ORDER191_EXPECT=/tmp"; exit 1 ;;
+esac
 exec 9>/tmp/order191.lock
 flock -n 9 || { echo "FATAL 已有另一条 order191 持锁 ⇒ 坑 435 不许并发"; exit 1; }
 mkdir -p "$O" "$WORK"; : > "$LOG"
