@@ -38,17 +38,21 @@ EXPECT_SHA=${EXPECT_TUNNEL_SHA:-581983240380}     # 批 189 #177 落盘后现测
 EXPECT_PUB=${EXPECT_PUB:-6}
 OLD_TEETH_SHA12=${OLD_TEETH_SHA12:-c7d57804b0c8}  # 批 188 历史锚，用于「旧 5 条逐字未动」核对
 
-mkdir -p "$O" "$WORK"; : > "$LOG"
-# #179①：清上轮各臂残留读数/改形痕，防"旧红充新绿/旧绿充新红"
-rm -f "$O"/order191.*.out "$O"/order191.*.mut
 say(){ printf '%s\n' "$*" | tee -a "$LOG"; }
 die(){ say "FATAL $*"; exit 1; }
 fail(){ say "$*"; exit 1; }
 
+# ---- 守卫先于一切副作用（#179 未闭项的处置，参照 art192.sh:48-51）----
+# 旧版把 mkdir / : > LOG / rm -f 排在 id 守卫与 flock 之前 ⇒ 非 root 误跑先喷一串 Permission denied
+# 再 FATAL（副作用先于守卫）。此处两条 FATAL 走**裸 echo**：此刻 $LOG 还不存在，
+# 用 say 会把判定痕丢进 tee 的 stderr（坑 649 同族：日志得说自己怎么跑起来的）。
 MYPG=$(ps -o pgid= -p $$ | tr -d ' ')
-[ "$(id -u)" = 0 ] || die "本件自带 chown 兜底，必须以 root 启动（坑 529）uid=$(id -u)"
+[ "$(id -u)" = 0 ] || { echo "FATAL 本件自带 chown 兜底，必须以 root 启动（坑 529）uid=$(id -u)"; exit 1; }
 exec 9>/tmp/order191.lock
-flock -n 9 || die "已有另一条 order191 持锁 ⇒ 坑 435 不许并发"
+flock -n 9 || { echo "FATAL 已有另一条 order191 持锁 ⇒ 坑 435 不许并发"; exit 1; }
+mkdir -p "$O" "$WORK"; : > "$LOG"
+# #179①：清上轮各臂残留读数/改形痕，防"旧红充新绿/旧绿充新红"
+rm -f "$O"/order191.*.out "$O"/order191.*.mut
 busy(){ local p g; for p in $(pgrep -f "$1"); do g=$(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$g" ] && continue; [ "$g" = "$MYPG" ] && continue; return 0; done; return 1; }
 # v3 默认 SELFTEST=0（入树版必须等套跑/入树腿/反证腿退净，坑 435/563）；
 # 显式设 ORDER191_SELFTEST=1 才跳等待，且日志带 [SELFTEST] 串 ⇒ close 侧据此拒绝采信（坑 489）。
