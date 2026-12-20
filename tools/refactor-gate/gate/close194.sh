@@ -874,18 +874,22 @@ while IFS= read -r rel; do
 done <<<"$CHGLIST"
 [ "$MAN4_MISS" = 0 ] || die "改动集 $NQ 件里 $MAN4_MISS 件不在盘 ⇒ tree194 候选盘会缺行，先对账"
 CAND=$O/tree194.cand
-# 自指闸（批 191 写腿时想到的重跑陷阱）：$MAN194 若还没提交，它会以"未跟踪"身份进 $CHGLIST ⇒
-#   候选盘给**自己**登一行，而盘里没有自己的哈希，下一轮 cmp 必红且红因难懂（候选 39 行 vs 盘 38 行）。
-#   所以这里点名拦：要么先提交这枚盘，要么它压根不该在改动集里。
-if printf '%s\n' "$CHGLIST" | grep -qxF "tools/refactor-gate/records/tree194.manifest"; then
-  die "改动集里出现候选盘自身（tools/refactor-gate/records/tree194.manifest 未提交）⇒ 上一轮已建盘却没入库：候选盘会给自己登一行、与盘不逐字节同（假红）。处置：先 git add 该盘并提交，再复跑本腿（坑 528/646）"
-fi
+# 自指剔除（批 191 写腿时想到的重跑陷阱）：候选盘自己若已在改动集里（上一轮建了盘，无论提交与否都会
+#   出现在 diff∪status 里），**盘不给自己登行**——盘里没有自己的哈希，登了就是永远对不上（首跑 38 行、
+#   重跑候选 39 行 ⇒ §10 末的 cmp 必红且红因难懂）。剔除后两条路收敛到同一个候选盘：
+#   首跑 = 新建固化，重跑 = cmp 逐字节同 ⇒ 本腿可重入（坑 667 幂等口径）。
+REL4=${MAN194#"$K/"}
+CHG4=$(printf '%s\n' "$CHGLIST" | grep -vxF "$REL4"); rcS=$?
+[ "$rcS" = 0 ] || [ "$rcS" = 1 ] || die "grep -vxF 自指尺退出码 $rcS（0/1 之外即异常）⇒ 剔除没落地（坑 660）"
+NSELF=$(( $(printf '%s\n' "$CHGLIST" | grep -c .) - $(printf '%s\n' "$CHG4" | grep -c .) ))
+[ "$NSELF" -le 1 ] || die "改动集里出现 $NSELF 行候选盘自身路径（尺名：剔除前后行数差）⇒ 名册重复，先对账"
+[ "$NSELF" = 0 ] || say "  注：候选盘自身 $REL4 在改动集里（重跑态），已剔除不给自己登行（尺名：剔除前后行数差实测 $NSELF）"
 { cat "$MAN192"; while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     abs=$K/$rel
     printf '%s  %s\n' "$(sha256sum < "$abs" | cut -d' ' -f1)" "$abs"
-  done <<<"$CHGLIST"; } | LC_ALL=C awk '{print $2 "\t" $0}' | LC_ALL=C sort | LC_ALL=C cut -f2- > "$CAND"
-NADD4=$(printf '%s\n' "$CHGLIST" | grep -c .)
+  done <<<"$CHG4"; } | LC_ALL=C awk '{print $2 "\t" $0}' | LC_ALL=C sort | LC_ALL=C cut -f2- > "$CAND"
+NADD4=$(printf '%s\n' "$CHG4" | grep -c .)
 NMAN4=$(grep -c . "$CAND")
 [ "$NMAN4" = "$((PREV_N + NADD4))" ] || die "候选盘 $NMAN4 条 ≠ 起点 $PREV_N + 新增 $NADD4（尺名：grep -c . 现取）⇒ 有改动件已在盘上重复登记（坑 638）"
 MAN4_PDIFF=$(comm -12 <(LC_ALL=C awk '{print $2}' "$MAN192" | LC_ALL=C sort) <(LC_ALL=C cut -d' ' -f3- "$CAND" | LC_ALL=C sort) | wc -l)
@@ -902,7 +906,8 @@ MAN4_NDEL=$(printf '%s\n' "$MAN4_DEL" | grep -c .)
 MAN4_NBAD=$(printf '%s\n' "$MAN4_ADD" | awk '{print $2}' | grep -vc "^$K/tools/refactor-gate/")
 [ "$MAN4_NBAD" = 0 ] || die "新增登记里 $MAN4_NBAD 行不在 tools/refactor-gate/ 下（尺名：awk 取路径 + grep -vc 前缀）⇒ 界外件混入指纹盘（坑 637）"
 if [ -s "$MAN194" ]; then
-  cmp -s "$CAND" "$MAN194" || die "已存在的 $MAN194 与本轮候选盘不逐字节同（实测差异 $(cmp -l "$CAND" "$MAN194" 2>/dev/null | wc -l) 字节）⇒「只建不改」被违反（坑 528），改盘须走新批号"
+  cmp -s "$CAND" "$MAN194" \
+    || die "已存在的 $MAN194 与本轮候选盘不逐字节同（实测差异 $(cmp -l "$CAND" "$MAN194" 2>/dev/null | wc -l) 字节）⇒「只建不改」被违反（坑 528）。两种情形：①本批重跑且登记件被改过（该件 sha 漂了）⇒ 盘尚未收盘定稿，删掉 $MAN194 重建并复跑；②已收盘批次想换盘 ⇒ 走新批号，不许覆盖（先问 $MAN194 是哪一批的起点，坑 652）"
   MANST=已存在逐字同
 else
   if [ "$MKMAN" = 1 ]; then
@@ -1141,7 +1146,7 @@ SEG=(
   "ORDER191 ${ON} 臂 通过 ${OP} 失败 ${OF}（==驱动实测 ${NDRV}==锚 ${ORDER191_N}）+ 牙串 ${ont} 条 sha12=${TE_SHA12}==批 189 固化盘"
   "基线键序 ${WANT_KEYS} 键方向不改 + ${PND} 个钉死键与收盘现采同值 + 越界 0 键（head/dirty 只回显，dirty 与 §2 未提交 ${NWT} 条互印）"
   "三面 ${SHA185}/${SHA189}/${SHA190} 一字不换 + 面树 ${VF} 件/面件 ${VA}/锚 ${VNANCH} 条、起点后漂动 ${VD} 件、指纹 cmp=SAME、批 190 侧交叉 cmp=${XPRE}（坑 652：本批是首代固化）"
-  "全量三轮 pass=${PASSGOT} fail=0 唯一（${np} 种；对照基数 ${FULL_BASE}+净增 ${S_PLUS}==期望 ${EXPECT_FULL}）+ 冒烟 ${SPASS} 条/轮×${nsmoke} 轮 + teeth190a 三口径 ${narm}/${nred}/${nokf}"
+  "全量三轮 pass=${PASSGOT} fail=0 唯一（${np} 种；对照基数 ${FULL_BASE}+净增 ${S_PLUS}==期望 ${EXPECT_FULL}）+ 冒烟 ${SPASS}/轮×${nsmoke} 轮 + teeth190a 三口径 ${narm}/${nred}/${nokf}"
   "记录件 ${RECDOC} 固化串 ${nf} 条双侧命中（文档有 + 本批日志逐字有）+ 表行 ${ntbl} 条 sha256-12 与盘上对拍全中 + TBD-194 占位 ${ntbd} + 旧锚 ${OLDANCHOR_TUNNEL} 冻结未回填"
   "起点盘 tree192 ${MN} 条漂离实测 ${MDR} 条 + tree194 ${NMAN4} 条 ${MANST}"
   "工件 ${NART} 枚==art193 清单行 ${NHEAD4} 且实算==SUMS==批 190 出货锚三向等值、mtime 早于起表（本批不重建、不落 beta1、SHA256SUMS 只读）"
@@ -1185,7 +1190,9 @@ chknum PG4 "$PG4"
 [ "$PG4" = "$PASSGOT" ] || die "判定行 pass=$PG4 ≠ §7 现取 $PASSGOT（坑 662：末尾统一插值被覆写）"
 read -r J_Q0 J_Q1 J_QL0 J_QL1 <<<"$(printf '%s' "$JLINE" | sed -nE 's/.*越界 ([0-9]+)→([0-9]+) 条\/([0-9]+)→([0-9]+) 行.*/\1 \2 \3 \4/p' | head -1)"
 for v in J_Q0 J_Q1 J_QL0 J_QL1; do chknum "$v" "${!v}"; done
-[ "$(printf '%s' "$JLINE" | grep -aoF ' 条/' | wc -l)" = 1 ] || die "判定行里「 条/」出现次数 ≠ 1（实测尺名：grep -aoF 计数）⇒ 越界抽取有歧义（坑 648②/664）"
+U4ANCH="越界 ${NC_Q0}→${NC_Q1} 条/"
+[ "$(printf '%s' "$JLINE" | grep -aoF -- "$U4ANCH" | wc -l)" = 1 ] \
+  || die "判定行里「$U4ANCH」出现次数 $(printf '%s' "$JLINE" | grep -aoF -- "$U4ANCH" | wc -l)（须恰 1，尺名：grep -aoF 出现次数）⇒ 越界读数有歧义，反抽值不可信（坑 648②/664）；本批死过一次：锚写裸串「 条/」时与冒烟段的「$SPASS 条/轮」撞成两次，当场红 ⇒ 唯一性锚必须带值而不只钉分隔符"
 { [ "$J_Q0" = "$NC_Q0" ] && [ "$J_Q1" = "$NC_Q1" ] && [ "$J_QL0" = "$NC_QL0" ] && [ "$J_QL1" = "$NC_QL1" ]; } \
   || die "判定行越界两读 $J_Q0→$J_Q1/$J_QL0→$J_QL1 ≠ §7 现取 $NC_Q0→$NC_Q1/$NC_QL0→$NC_QL1 ⇒ 变量在 §7 之后被覆写（坑 662）"
 say "$JLINE"
