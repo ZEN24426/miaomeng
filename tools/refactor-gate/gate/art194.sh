@@ -415,6 +415,13 @@ for v in jAS jCS jCC k2CB; do chknum "$v" "${!v}"; done
 { [ "$jAS" = "$A_SEEN" ] && [ "$jCS" = "$C_SEEN" ] && [ "$jCC" = "$C_CLASS" ] && [ "$k2CB" = "$C_BT" ]; } \
   || die "判定行里的静态尺四数抽[$jAS $jCS $jCC $k2CB] ≠ §5 现取[$A_SEEN $C_SEEN $C_CLASS $C_BT]（尺名：sed 反抽 vs 机读行）⇒ 同刻之外还有一处覆写（坑 662/668）"
 # 打印前再读一次 close 侧机读盘（盘上出处 == 判定行里的数，才是"两把尺真的同值"而不是"同刻插值自己跟自己比"，坑 668）
+# 本件侧也重读一次机读盘（与 close 侧对称）：判定行只印了 $A_SEEN 一个数，而 A_CLASS/A_BT 是 §5 现取值
+#   ——若 §5 之后它们被覆写，判定行这一侧就只剩"同刻插值自己跟自己比"（坑 668 的形状），补上才有牙。
+AR4NOW=$(awk '$1=="STATICART194"{print $2" "$3" "$4}' "$STF4" | tail -1)
+read -r mSEEN mCLASS mBT <<<"$AR4NOW"
+[ -n "${mSEEN:-}" ] || die "打印前重读 $STF4 抽不出 STATICART194 三数（尺名：awk 首列整词锚定）⇒ 本件侧机读盘被换形或截断（坑 536/646）"
+{ [ "$jAS" = "$mSEEN" ] && [ "$A_CLASS" = "$mCLASS" ] && [ "$A_BT" = "$mBT" ]; } \
+  || die "本件侧三数 判定行[$jAS]/现取[$A_CLASS/$A_BT] ≠ 机读盘 $STF4 重读[$mSEEN/$mCLASS/$mBT]（尺名：awk 重读 vs sed 反抽）⇒ §5 之后 A_* 被覆写或盘被换（坑 662/668）"
 CR4NOW=$(awk '$1=="STATIC4"{print $2" "$3" "$4}' "$CSF4" | tail -1)
 read -r kSEEN kCLASS kBT <<<"$CR4NOW"
 [ -n "${kSEEN:-}" ] || die "打印前重读 $CSF4 抽不出 STATIC4 三数（尺名：awk 首列整词锚定）⇒ 对照侧在判定这一刻已不可用（坑 536）"
