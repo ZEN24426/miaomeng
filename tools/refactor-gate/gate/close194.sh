@@ -905,6 +905,45 @@ MAN4_NDEL=$(printf '%s\n' "$MAN4_DEL" | grep -c .)
 # 新增行的路径必须全落 tools/refactor-gate/（与 §1 界内账交叉）
 MAN4_NBAD=$(printf '%s\n' "$MAN4_ADD" | awk '{print $2}' | grep -vc "^$K/tools/refactor-gate/")
 [ "$MAN4_NBAD" = 0 ] || die "新增登记里 $MAN4_NBAD 行不在 tools/refactor-gate/ 下（尺名：awk 取路径 + grep -vc 前缀）⇒ 界外件混入指纹盘（坑 637）"
+# ---- 删盘重建归因（坑 668 修法 ⇒ 本批作废过一版首代盘，留档 $O/tree194.manifest.b191a）----
+#   「删掉重建」这把动作最容易藏第二笔账：重建时若顺手多登/漏登一件，新盘条数照旧、起点盘的漂离照旧，
+#   只有拿**作废盘**当对照侧才看得见 ⇒ 路径集差必须 0；整行差必须恰等于 2×漂动件数（同件一进一出）；
+#   每件漂动还要点名落在**本批修法触碰过的件**清单上，清单外一件即红。
+B194=$O/tree194.manifest.b191a
+B4WANT=${B194_WANT:-gate/close194.sh records/BOUND-194-71.md}
+B4LD=不适用
+if [ -s "$B194" ]; then
+  B4PATH=$(comm -3 <(LC_ALL=C awk '{print $2}' "$B194" | LC_ALL=C sort) <(LC_ALL=C awk '{print $2}' "$CAND" | LC_ALL=C sort) | grep -c .)
+  [ "$B4PATH" = 0 ] || { comm -3 <(LC_ALL=C awk '{print $2}' "$B194" | LC_ALL=C sort) <(LC_ALL=C awk '{print $2}' "$CAND" | LC_ALL=C sort) | sed 's/^/    路径差: /' | tee -a "$LOG"; die "作废盘与新候选盘路径集差 $B4PATH 条（尺名：comm -3 实测计数）⇒ 删盘重建顺手增删了登记件，与 §1 改动集不同源（坑 652）"; }
+  B4LD=$(LC_ALL=C comm -3 <(LC_ALL=C sort "$B194") <(LC_ALL=C sort "$CAND") | grep -c .)
+  B4WHO=$(LC_ALL=C comm -3 <(LC_ALL=C sort "$B194") <(LC_ALL=C sort "$CAND") | awk '{print $2}' | LC_ALL=C sort -u)
+  B4NWHO=$(printf '%s\n' "$B4WHO" | grep -c .)
+  [ "$B4NWHO" != 0 ] || B4NWHO=0
+  [ "$B4LD" = "$((2 * B4NWHO))" ] || die "作废盘与新候选盘整行差 $B4LD 行 ≠ 2×漂动件 $B4NWHO（尺名：comm -3 与 sort -u 双尺）⇒ 有件一进两出或差集与路径集打架（坑 648①/660）"
+  B4UNG=0
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    rel=${p#"$K/"}
+    if ! printf '%s\n' "$B4WANT" | tr ' ' '\n' | grep -qxF -- "$rel"; then
+      say "  FATAL 漂动件 $rel 不在坑 668 修法清单[$B4WANT]内（尺名：逐件 grep -qxF 点名）⇒ 删盘重建动了说不清的第三件（坑 652）"; B4UNG=$((B4UNG + 1))
+    fi
+  done <<<"$B4WHO"
+  [ "$B4UNG" = 0 ] || die "删盘重建归因红 $B4UNG 件（尺名：上面循环实测计数）⇒ 本批作废盘的对照不成立，先对账再收盘"
+  if [ "$B4NWHO" = 0 ]; then
+    say "  删盘重建归因 OK：作废盘与新候选盘整行差 0（本批修法没碰登记件）"
+  else
+    B4DETAIL=""
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      o=$(grep -F " $p" "$B194" | cut -c1-12); n=$(grep -F " $p" "$CAND" | cut -c1-12)
+      [ "$o" != "$n" ] || die "同路径 $p 两版 sha12 同为 $o 却进了整行差集 ⇒ comm 与取值两把尺打架（坑 660）"
+      B4DETAIL="$B4DETAIL ${p#"$K/"}:$o→$n"
+    done <<<"$B4WHO"
+    say "  删盘重建归因 OK：作废盘 $B194（首代 $(grep -c . "$B194") 条）→ 新候选盘 $(grep -c . "$CAND") 条｜路径集差 0｜整行差 $B4LD 行 = 2×$B4NWHO 件$B4DETAIL（逐件点名在坑 668 修法清单内）"
+  fi
+else
+  say "  删盘重建归因：$B194 不在盘（尺名：[ -s ] 现取）⇒ 本批无作废盘，该腿不适用"
+fi
 if [ -s "$MAN194" ]; then
   cmp -s "$CAND" "$MAN194" \
     || die "已存在的 $MAN194 与本轮候选盘不逐字节同（实测差异 $(cmp -l "$CAND" "$MAN194" 2>/dev/null | wc -l) 字节）⇒「只建不改」被违反（坑 528）。两种情形：①本批重跑且登记件被改过（该件 sha 漂了）⇒ 盘尚未收盘定稿，删掉 $MAN194 重建并复跑；②已收盘批次想换盘 ⇒ 走新批号，不许覆盖（先问 $MAN194 是哪一批的起点，坑 652）"
@@ -1148,7 +1187,7 @@ SEG=(
   "三面 ${SHA185}/${SHA189}/${SHA190} 一字不换 + 面树 ${VF} 件/面件 ${VA}/锚 ${VNANCH} 条、起点后漂动 ${VD} 件、指纹 cmp=SAME、批 190 侧交叉 cmp=${XPRE}（坑 652：本批是首代固化）"
   "全量三轮 pass=${PASSGOT} fail=0 唯一（${np} 种；对照基数 ${FULL_BASE}+净增 ${S_PLUS}==期望 ${EXPECT_FULL}）+ 冒烟 ${SPASS}/轮×${nsmoke} 轮 + teeth190a 三口径 ${narm}/${nred}/${nokf}"
   "记录件 ${RECDOC} 固化串 ${nf} 条双侧命中（文档有 + 本批日志逐字有）+ 表行 ${ntbl} 条 sha256-12 与盘上对拍全中 + TBD-194 占位 ${ntbd} + 旧锚 ${OLDANCHOR_TUNNEL} 冻结未回填"
-  "起点盘 tree192 ${MN} 条漂离实测 ${MDR} 条 + tree194 ${NMAN4} 条 ${MANST}"
+  "起点盘 tree192 ${MN} 条漂离实测 ${MDR} 条 + tree194 ${NMAN4} 条 ${MANST} + 作废盘对照整行差 ${B4LD} 行/${B4NWHO:-0} 件（尺名：comm -3 与 sort -u 双尺，逐件点名在坑 668 修法清单内）"
   "工件 ${NART} 枚==art193 清单行 ${NHEAD4} 且实算==SUMS==批 190 出货锚三向等值、mtime 早于起表（本批不重建、不落 beta1、SHA256SUMS 只读）"
   "台架↔仓内 ${n8} 件走账（待登记 ${nUNREG}、待回灌 ${nSINGLE}、文档单侧 ${ndoc}）+ nc194.sh 单侧点名 ${NSHA4}/${NLINE4} 行==本批现取锚"
   "文本哨兵 在盘 ${VF4} 件、字符类非 ASCII ${VC4} 处、反引号 ${VB4} 处（坑 619/664/665）+ 四条链件 bash -n 全过 + 落点越界闸 ${TATCH4} 件缺 ${MISS4N} 件（坑 666 豁免逐件点名）"
@@ -1174,8 +1213,10 @@ for a in "${ANCH4[@]}"; do
 done
 [ "$nanch" = "${#ANCH4[@]}" ] || die "锚循环实测 $nanch ≠ 清单枚数 ${#ANCH4[@]}（两把尺同数才许记，坑 648①）"
 [ "$nanchbad" = 0 ] || die "判定行锚唯一性红 $nanchbad/$nanch 条 ⇒ 判定行文案漂了，不许作收盘锚"
-# 判定行**反抽自证**（坑 648② + 坑 662）：把要印的等式与关键读数从 JLINE 里整行锚定抽回来现算，
-#   变量被后续节覆写时，红在打印之前而不是之后。
+# 判定行**反抽自证**（坑 648② + 坑 662 + 坑 668）：把要印的等式与关键读数从 JLINE 里整行锚定抽回来现算，
+#   然后钉回**更早的冻结出处**（§0 的 step194 抽取常量 `S_*`、§1 的冻结串 `$IDENT`），
+#   而**不是**钉回同刻插值的活变量——`SEG` 数组在打印前一刻才插值，抽回来再和 `$PASSGOT`/`$NC_Q0`
+#   比是「两侧同出一个变量」的恒真式（坑 638 第四次同族，本批首版就是这么写的）。
 IDS=$(printf '%s\n' "$JLINE" | grep -oE '净额恒等式 [0-9]+\+[0-9]+==[0-9]+')
 [ "$(printf '%s\n' "$IDS" | grep -c .)" = 1 ] || die "JLINE 里的净额恒等式抽出不止一条或零条（实测 [$IDS]，尺名：grep -oE 整串锚定）⇒ 判定行文案漂了（坑 648②）"
 set -- $(printf '%s' "$IDS" | sed -E 's/净额恒等式 ([0-9]+)\+([0-9]+)==([0-9]+)/\1 \2 \3/')
@@ -1187,14 +1228,33 @@ set -- $(printf '%s' "$IDS" | sed -E 's/净额恒等式 ([0-9]+)\+([0-9]+)==([0-
 PG4=$(printf '%s' "$JLINE" | sed -nE 's/.*全量三轮 pass=([0-9]+) fail=0 唯一.*/\1/p' | head -1)
 chknum PG4 "$PG4"
 [ "$(printf '%s' "$JLINE" | grep -aoE '全量三轮 pass=[0-9]+ fail=0 唯一' | wc -l)" = 1 ] || die "全量串在判定行里不止一次或零次（尺名：grep -aoE 出现次数）⇒ 反抽值不可信（坑 648②）"
-[ "$PG4" = "$PASSGOT" ] || die "判定行 pass=$PG4 ≠ §7 现取 $PASSGOT（坑 662：末尾统一插值被覆写）"
+[ "$PG4" = "$S_PASS" ] \
+  || die "判定行 pass=$PG4 ≠ §0 从 step194 判定行抽的冻结常量 $S_PASS（§7 现取 $PASSGOT；尺名：反抽 JLINE）⇒ 收盘腿与入树腿不同轮或变量被覆写（坑 662/668；本腿首版比的是同刻插值的 \$PASSGOT，恒真无牙）"
+FTRIPLE=$(printf '%s' "$JLINE" | sed -nE 's/.*对照基数 ([0-9]+)\+净增 ([0-9]+)==期望 ([0-9]+).*/\1 \2 \3/p' | head -1)
+[ "$(printf '%s' "$JLINE" | grep -aoE '对照基数 [0-9]+\+净增 [0-9]+==期望 [0-9]+' | wc -l)" = 1 ] \
+  || die "判定行里「对照基数 …==期望 …」出现 $(printf '%s' "$JLINE" | grep -aoE '对照基数 [0-9]+\+净增 [0-9]+==期望 [0-9]+' | wc -l) 次（尺名：grep -aoE 出现次数，须恰 1）⇒ 反抽值不可信（坑 648②）"
+set -- $FTRIPLE
+[ "$#" = 3 ] || die "对照基数三数抽取后参数个数为 $#（原文 [$FTRIPLE]）⇒ 抽取错位（坑 646）"
+for v in 1 2 3; do chknum "对照基数第 $v 数" "${!v}"; done
+[ "$(( $1 + $2 ))" = "$3" ] || die "判定行自己的对照算式不自洽：[$FTRIPLE]（尺名：反抽三数后 $1+$2 现算）⇒ 变量在 §7 之后被覆写（坑 662）"
+[ "$1" = "$S_BASE" ] || die "判定行对照基数 $1 ≠ §0 冻结 $S_BASE（§7 现取 $FULL_BASE）⇒ 两腿读的对照件不同版本（坑 652/668）"
+[ "$2" = "$S_PLUS" ] || die "判定行净增 $2 ≠ §0 冻结 $S_PLUS ⇒ 面增减定性漂了（坑 668）"
+[ "$3" = "$S_PASS" ] || die "判定行期望 $3 ≠ §0 冻结 $S_PASS ⇒ 期望常量与实印不是同一轮（坑 668）"
 read -r J_Q0 J_Q1 J_QL0 J_QL1 <<<"$(printf '%s' "$JLINE" | sed -nE 's/.*越界 ([0-9]+)→([0-9]+) 条\/([0-9]+)→([0-9]+) 行.*/\1 \2 \3 \4/p' | head -1)"
 for v in J_Q0 J_Q1 J_QL0 J_QL1; do chknum "$v" "${!v}"; done
 U4ANCH="越界 ${NC_Q0}→${NC_Q1} 条/"
 [ "$(printf '%s' "$JLINE" | grep -aoF -- "$U4ANCH" | wc -l)" = 1 ] \
   || die "判定行里「$U4ANCH」出现次数 $(printf '%s' "$JLINE" | grep -aoF -- "$U4ANCH" | wc -l)（须恰 1，尺名：grep -aoF 出现次数）⇒ 越界读数有歧义，反抽值不可信（坑 648②/664）；本批死过一次：锚写裸串「 条/」时与冒烟段的「$SPASS 条/轮」撞成两次，当场红 ⇒ 唯一性锚必须带值而不只钉分隔符"
-{ [ "$J_Q0" = "$NC_Q0" ] && [ "$J_Q1" = "$NC_Q1" ] && [ "$J_QL0" = "$NC_QL0" ] && [ "$J_QL1" = "$NC_QL1" ]; } \
-  || die "判定行越界两读 $J_Q0→$J_Q1/$J_QL0→$J_QL1 ≠ §7 现取 $NC_Q0→$NC_Q1/$NC_QL0→$NC_QL1 ⇒ 变量在 §7 之后被覆写（坑 662）"
+{ [ "$J_Q0" = "$S_Q0" ] && [ "$J_Q1" = "$S_Q1" ] && [ "$J_QL0" = "$S_QL0" ] && [ "$J_QL1" = "$S_QL1" ]; } \
+  || die "判定行越界两读 $J_Q0→$J_Q1/$J_QL0→$J_QL1 ≠ §0 从 step194 抽的冻结值 $S_Q0→$S_Q1/$S_QL0→$S_QL1（§7 现取 $NC_Q0→$NC_Q1/$NC_QL0→$NC_QL1；尺名：反抽 JLINE 整行锚定）⇒ 变量在 §7 之后被覆写或两腿不同轮（坑 662/668；本腿首版比同刻的 \$NC_Q0，恒真无牙）"
+MLD=$(printf '%s' "$JLINE" | sed -nE 's/.*整行差 ([0-9]+) 行\/([0-9]+) 件.*/\1 \2/p' | head -1)
+[ "$(printf '%s' "$JLINE" | grep -aoE '整行差 [0-9]+ 行/[0-9]+ 件' | wc -l)" = 1 ] \
+  || die "判定行里「整行差 … 行/… 件」出现 $(printf '%s' "$JLINE" | grep -aoE '整行差 [0-9]+ 行/[0-9]+ 件' | wc -l) 次（尺名：grep -aoE 出现次数，须恰 1）⇒ 反抽值不可信（坑 648②）"
+set -- $MLD
+[ "$#" = 2 ] || die "作废盘对照两数抽取后参数个数为 $#（原文 [$MLD]）⇒ 抽取错位（坑 646）"
+for v in 1 2; do chknum "作废盘对照第 $v 数" "${!v}"; done
+[ "$(( 2 * $2 ))" = "$1" ] \
+  || die "判定行里作废盘对照「整行差 $1 行 / $2 件」不满足 行=2×件（尺名：反抽两数现算）⇒ §10 那把 comm 尺与判定行不是同一轮（坑 668 同族：报告数与判据数分叉）"
 say "$JLINE"
 grep -q '^CLOSE194: OK ' "$LOG" || { echo "FATAL 判定行没落盘（坑 179③：逐行 tee 后仍要现盘复核）LOG=$LOG"; exit 1; }
 say done
