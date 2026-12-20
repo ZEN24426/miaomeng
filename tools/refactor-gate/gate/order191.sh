@@ -1,96 +1,95 @@
 #!/bin/bash
-# order191.sh —— 批 188（#174）「锁内拍快照、出锁后发布」这条主张的**顺序哨兵驱动**（纯源码形状，不编译）。
+# order191.sh（批 189 回灌定稿版 v3）—— 「锁内拍快照、出锁后发布」顺序哨兵驱动，六臂扩到**九臂**。
+# 来源 /home/zen/cjtmp/o191v2/order191.sh（两轮验收过的候选件）；本版按工单 §5c 完成回灌适配：
+#   ① 产物落**入树口径**（$O=$G/out、LOG=$O/order191.log、TE=$O/order191.teeth.txt、WORK=$G/work191o）；
+#   ② 假绿自证腿的旧尺锚**冻结成独立件** $G/order191.legacy188.py（批 188 六臂尺，逐字节 = 回灌前仓内件），
+#      并加"锚 ≠ 新尺"硬闸：回灌后若还拿 $G/order191.py 当旧尺，三臂旧尺会当场变红 ⇒ 该腿静默恒红（坑 638 同族）；
+#   ③ 默认 ORDER191_SELFTEST=0（入树版必须走互斥等待），显式设 1 才跳，且日志仍打 [SELFTEST] 标；
+#   ④ 坑 542 由"留痕"改回**硬对拍**：仓内 gate/order191.py 与台架 $G/order191.py 不一致直接 FATAL；
+#   ⑤ 本轮性锚 EXPECT_SHA 随 #177 落盘更新（tunnel.cj 只改注释、行数不变，sha 必换）。
 #
-# 为什么要有这一件（本批自审出的主盲点，票 26 第 6 项问的正是它）：本批 src 的主张有两句——
-#   ①「六处写侧都补了发布」        ⇒ teeth190a 八臂逐个删发布点，行为面必须红（已证，有牙）；
-#   ②「拍快照在锁内、发布在 unlock 之后」⇒ 此前**没有任何机器判据**撑着。
-# 行为面对 ② 天然没牙：把 publishSnapshot(snap) 整行搬回 unlock 之前，快照内容一字不变 ⇒ 面 35 条照样绿。
-# 而 ② 才是本处置的全部意义（锁区间只剩纯内存扫描，swap 与 retire 都在锁外，读侧才真的"永不排在发布后面"）。
-# ⇒ 只能用源码形状钉：order191.py 逐函数核 lock < snapNowLocked < unlock < publish，
-#   且 unlock↔publish 之间不得再出现 lock()。本件给这把尺**验牙**。
-#
-# 六臂（每臂都在 $WORK 的副本上改形，产品树只读；期望红/绿的**理由各不相同**）：
-#   A_clean        原样             ⇒ 绿（主证锚）
-#   B_inlock       UpdateProxies 的 publish 搬回 unlock 之前 ⇒ 红，点名"发布搬回锁内"（②的反证主臂）
-#   C_decoy        SetMode 里加一行**提到 publishSnapshot 的注释** ⇒ 不许红（票 24 F6 同族：注释不是站点）
-#   D_nounlock     SetSniffing 删掉 unlock()                 ⇒ 红，点名"持锁发布（锁区间含 swap）"
-#   E_snapoutside  UpdateListeners 把 snapNowLocked 搬到 unlock 之后 ⇒ 红，点名"拍快照在锁外"
-#   F_commented    SetSniffing 注掉 publishSnapshot(snap)     ⇒ 红，点名"缺发布站点"
-#      ⇒ F 同时是本件的**对照态探测器**：teeth190a 的 A1–A6 就是这个形状，若哪天有腿在 teeth 窗口里
-#        采"现树账"，这把尺会立刻把"少一处发布"报出来（坑 435/563 的第二道闸）。
-#
-# 纪律（沿用 nc191.sh，逐条都有代价在先）：
-#   坑 435/563 必须等套跑/入树腿/改形状反证腿退出——本件 A 臂的期望是"现树恰好六处正确形状"，
-#     在 teeth 改形窗口里跑会把对照态当基线（故另有下面的形状闸 + F 臂兜底）；
-#   坑 489 绿必须带牙 ⇒ 四关：F==0、P+F==N、N==WANT_ARMS、rc==0；且**每个红臂还要核点名的函数与文案**，
-#     只核 rc=1 会把"红错了地方"读成合格（坑 638 的静默没落点是同一种病）；
-#   坑 508 判定/中止行的退出码不得被管道吃掉 ⇒ 一律 PIPESTATUS；
-#   坑 536 零字节读数 FATAL；坑 542 台架与仓内件逐字节一致；坑 561/580 判定行 tee 落盘；
-#   坑 631 本轮性锚：A 臂跑前核现树 sha12 == $EXPECT_SHA（本批工件锚），不符即 FATAL——
-#     否则"上批的绿日志 + 这批的树"或反过来都能把这条链糊过去；
-#   票 24 F6 牙串清单 $O/order191.teeth.txt 由本件**机器抽取**（不是手抄），close191 §2 逐字回查。
+# 相对批 188 驱动的变更：
+#   ① 九臂：沿用 A–F 六臂臂名与文案，新增
+#      G_blockcmt(SetSniffing 真 unlock 换块注释) / H_trailing(UpdateSniffer unlock 挪成 publish 行尾注释)
+#      / I_earlyclose(UpdateProxies 早开早关+另起一对锁)，三臂各钉一条独立主张、故意选不同函数使红集合两两可区分。
+#   ② #179②③：N 由臂列表**实测计数**（不再 N=$WANT_ARMS 双双恒真），再单独断言 N==WANT_ARMS；
+#      判定行文案随 $N 插值（step191/close191 消费端只 grep 静态前缀 ORDER191: OK，勿改成含数字全串，坑 645）。
+#   ③ #179①：开局 rm -f "$O"/order191.*.out "$O"/order191.*.mut；每臂 mutate 前先 : > "$O/order191.$tag.out"。
+#   ④ busy 正则对齐 step191（nc[a-z]*[0-9]+\.sh$）；#179⑤ 的 nc191.sh 侧补 order191\.sh$ **未在本件做**
+#      （产品仓只读纪律），记入 NOTES 待回灌。
+#   ⑤ 双向假绿自证（工单 §2 末条）：G/H/I 三副本各同时喂 **冻结的六臂旧尺** $OLD_PY(只读) 与新尺，
+#      把「原尺 rc / 新尺 rc」对照表落进本日志，证明这把尺曾经没牙、现在有了。
+#   ⑥ 牙串：旧 5 条逐字保留（close191 §2b 历史锚 c7d57804b0c8），只追加 3 条新串 ⇒ teeth sha 必须换。
 set -u
 export LC_ALL=C
-G=${G:-/home/zen/cjtmp/gate}
+G=${G:-/home/zen/cjtmp/gate}                      # 台架根：尺子 + lex_strip + 冻结锚
 REPO=${REPO:-/home/zen/MiaoMeng/miaomeng}
 O=$G/out
 LOG=$O/order191.log
 TE=$O/order191.teeth.txt
 SRC=$REPO/src/tunnel/tunnel.cj
 REPO_PY=$REPO/tools/refactor-gate/gate/order191.py
-BENCH_PY=$G/order191.py
+BENCH_PY=${BENCH_PY:-$G/order191.py}              # 新尺（九臂版）
+OLD_PY=${OLD_PY:-$G/order191.legacy188.py}        # 冻结的批 188 六臂尺，只读对照
+TEHIST=${TEHIST:-$G/out/order191.teeth.188.txt}   # 冻结的批 188 牙串（旧 5 条历史锚）
 WORK=${WORK:-$G/work191o}
-WANT_ARMS=${WANT_ARMS:-6}
-# 本批固化锚（与 close191 §2、AGENTS 基线同源；改 src 必须同步改这里，否则本件直接 FATAL 而不是悄悄绿）。
-EXPECT_SHA=${EXPECT_TUNNEL_SHA:-813d359817cf}
+WANT_ARMS=${WANT_ARMS:-9}
+EXPECT_SHA=${EXPECT_TUNNEL_SHA:-581983240380}     # 批 189 #177 落盘后现测（行数仍 1337）
 EXPECT_PUB=${EXPECT_PUB:-6}
+OLD_TEETH_SHA12=${OLD_TEETH_SHA12:-c7d57804b0c8}  # 批 188 历史锚，用于「旧 5 条逐字未动」核对
 
 mkdir -p "$O" "$WORK"; : > "$LOG"
+# #179①：清上轮各臂残留读数/改形痕，防"旧红充新绿/旧绿充新红"
+rm -f "$O"/order191.*.out "$O"/order191.*.mut
 say(){ printf '%s\n' "$*" | tee -a "$LOG"; }
 die(){ say "FATAL $*"; exit 1; }
 fail(){ say "$*"; exit 1; }
 
 MYPG=$(ps -o pgid= -p $$ | tr -d ' ')
-[ "$(id -u)" = 0 ] || die "本件自带 runuser/属主兜底，必须以 root 启动（坑 529）uid=$(id -u)"
+[ "$(id -u)" = 0 ] || die "本件自带 chown 兜底，必须以 root 启动（坑 529）uid=$(id -u)"
 exec 9>/tmp/order191.lock
 flock -n 9 || die "已有另一条 order191 持锁 ⇒ 坑 435 不许并发"
 busy(){ local p g; for p in $(pgrep -f "$1"); do g=$(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$g" ] && continue; [ "$g" = "$MYPG" ] && continue; return 0; done; return 1; }
-# ORDER191_SELFTEST=1 只用于**副本树**上的台架自检（真树正被别的腿改形时验尺子本身）。
-# 它会把 [SELFTEST] 打进日志，而 close191 的 2b 节一见该串即 FATAL ⇒ 自检轮不可能被当成入树证据。
+# v3 默认 SELFTEST=0（入树版必须等套跑/入树腿/反证腿退净，坑 435/563）；
+# 显式设 ORDER191_SELFTEST=1 才跳等待，且日志带 [SELFTEST] 串 ⇒ close 侧据此拒绝采信（坑 489）。
 if [ "${ORDER191_SELFTEST:-0}" = 1 ]; then
-  say "[SELFTEST] 本轮跳过互斥等待（坑 435/563 的互斥由调用方负责：请只在副本树上跑）⇒ 本日志不得作为收盘证据"
+  say "[SELFTEST] 本轮跳过互斥等待（台架副本语境，坑 435 的互斥由调用方负责）⇒ 本日志不得作为入树收盘证据"
 else
 while busy 'run_gate\.sh g0$' || busy 'step[0-9]+[a-z]*\.sh$' || busy 'close[0-9]+[a-z]*\.sh$' \
    || busy 'chain1[0-9][0-9]perf\.sh$' || busy 'load1[0-9a-z]*\.sh$' || busy 'quiet1[0-9]+\.sh$' \
-   || busy 'teeth[0-9]+[a-z]*\.sh$' || busy 'nc1[0-9]+\.sh$'; do
+   || busy 'teeth[0-9]+[a-z]*\.sh$' || busy 'nc[a-z]*[0-9]+\.sh$' || busy 'order191\.sh$'; do
   say "  仍在等套跑/入树腿/收盘腿/改形状反证腿退出（坑 435/563）$(date +%T)"; sleep 15
 done
 fi
 
-# ---- 前置：件齐 + 台架↔仓内逐字节一致（坑 542）----
+# ---- 前置：件齐（坑 536）+ 坑 542 硬对拍 + 冻结锚必须 ≠ 新尺 ----
 [ -s "$SRC" ] || die "缺产品树件 $SRC（坑 536）"
-[ -s "$REPO_PY" ] || die "缺仓内件 gate/order191.py（坑 542）"
-[ -s "$BENCH_PY" ] || die "缺台架件 $BENCH_PY（坑 536）⇒ 先 cp -p 回灌再跑"
-cmp -s "$BENCH_PY" "$REPO_PY" || die "order191.py 台架与仓内不一致（坑 542）⇒ 先定谁是对的再跑"
+[ -s "$BENCH_PY" ] || die "缺新尺 $BENCH_PY（坑 536）"
+[ -s "$OLD_PY" ] || die "缺旧尺 $OLD_PY（对照腿要用，坑 536）"
+[ -s "$G/lex_strip.py" ] || die "缺词法件 $G/lex_strip.py（坑 640：必须复用同一把）"
+cmp -s "$BENCH_PY" "$REPO_PY" || die "台架尺 $BENCH_PY 与仓内 $REPO_PY 不逐字节相同（坑 542）⇒ 先同步再跑"
+cmp -s "$OLD_PY" "$REPO/tools/refactor-gate/gate/order191.legacy188.py" \
+  || die "冻结旧尺台架件与仓内件不逐字节相同（坑 650：回灌是单向的）⇒ 先双向对拍再跑"
+cmp -s "$OLD_PY" "$BENCH_PY" && die "冻结旧尺 $OLD_PY 与新尺同值 ⇒ 假绿自证腿会静默恒红，锚已失效（坑 638）"
 
 # ---- 本轮性 / 形状闸（坑 631 + 坑 435）----
 sha12=$(sha256sum "$SRC" | cut -c1-12)
 say "[GUARD] 现树 tunnel.cj sha12=$sha12 期望=$EXPECT_SHA 行数=$(wc -l < "$SRC") 发布点行级=$(grep -c '^[[:space:]]*publishSnapshot(snap)$' "$SRC")"
 [ "$sha12" = "$EXPECT_SHA" ] || die "现树 sha12=$sha12 ≠ 本批锚 $EXPECT_SHA ⇒ 要么树被改过、要么本件常数没跟上批（坑 631）"
 NPUB=$(grep -c '^[[:space:]]*publishSnapshot(snap)$' "$SRC")
-[ "$NPUB" = "$EXPECT_PUB" ] || die "发布点行级 $NPUB ≠ 期望 $EXPECT_PUB ⇒ 现树正处于改形/对照态（坑 435/563），本件全部期望值失效"
-nMark=$(grep -c 'TEETH190A\|__nc191_' "$SRC")
-[ "${nMark:-1}" = 0 ] || die "现树还留着反证注入痕 $nMark 处（坑 620）⇒ 有腿没还原，别在这棵树上采基线"
+[ "$NPUB" = "$EXPECT_PUB" ] || die "发布点行级 $NPUB ≠ 期望 $EXPECT_PUB ⇒ 现树正处于改形/对照态（坑 435/563）"
+nMark=$(grep -c 'TEETH190A\|__nc191_\|ORDER191 [GHI] ' "$SRC")
+[ "${nMark:-1}" = 0 ] || die "现树留着反证注入痕 $nMark 处（坑 620）⇒ 别在这棵树上采基线"
 
-# ---- 改形器：只在 $WORK 副本上动，锚点命中数 != 1 直接退出码 2（坑 638 不许静默没落点）----
+# ---- 改形器（v2 副本）：原六 op 逐字沿用 + 新三 op；锚点命中数 != 1 直接退出码 2（坑 638）----
 cat > "$WORK/mut191.py" <<'PY'
 import re, sys
-FN = re.compile(r'^(?:public |private |internal |abstract )?func ([A-Za-z_][A-Za-z0-9_]*)')
+FN = re.compile(r'^(?:\w+ )*func ([A-Za-z_][A-Za-z0-9_]*)')   # 与新尺同步放宽（§1③ 空跑已证命中集合不变）
 src, dst, fn, op = sys.argv[1:5]
 lines = open(src, errors="replace").read().split("\n")
 heads = [(i, FN.match(l).group(1)) for i, l in enumerate(lines) if FN.match(l)]
 body = None
-if fn == "":            # A_clean：纯副本，不找落点（改形是 no-op）
+if fn == "":
     if op != "clean":
         print("FATAL 空函数名只允许配 op=clean，实为 %s ⇒ 臂表写漏了" % op); sys.exit(2)
 else:
@@ -101,7 +100,6 @@ else:
     if body is None:
         print("FATAL 函数 %s 不在树上 ⇒ 臂没落点（坑 638）" % fn); sys.exit(2)
 lo, hi = body if body else (0, len(lines))
-idx = lambda s: [i for i in range(lo, hi) if s in lines[i]]
 def one(ws, what):
     n = [i for i in range(lo, hi) if lines[i].strip() in ws]
     if len(n) != 1:
@@ -113,11 +111,10 @@ if op == "clean":
 elif op == "inlock":
     u = one(["configMux.unlock()"], "unlock")
     if u + 1 != p:
-        print("FATAL unlock(%d) 与 publish(%d) 不相邻 ⇒ 形状与本件假设不符，先确认改动" % (u + 1, p + 1)); sys.exit(2)
+        print("FATAL unlock(%d) 与 publish(%d) 不相邻 ⇒ 形状与本件假设不符" % (u + 1, p + 1)); sys.exit(2)
     lines[u], lines[p] = lines[p], lines[u]
 elif op == "nounlock":
-    u = one(["configMux.unlock()"], "unlock")
-    lines[u] = ""
+    lines[one(["configMux.unlock()"], "unlock")] = ""
 elif op == "snapout":
     s = one(["let snap = snapNowLocked(state)"], "snapNowLocked")
     u = one(["configMux.unlock()"], "unlock")
@@ -128,6 +125,23 @@ elif op == "comment":
     lines[p] = "    // publishSnapshot(snap) // ORDER191 decoy-disabled"
 elif op == "decoy":
     lines.insert(p + 1, "    // 注意：publishSnapshot(snap) 之所以在这行，是因为快照必须在锁内拍（注释诱饵）")
+elif op == "blockcmt":  # G：真 unlock 整行换成块注释（假 unlock：旧尺子串命中它 ⇒ 绿；新尺剥离后消失 ⇒ 红）
+    u = one(["configMux.unlock()"], "unlock")
+    lines[u] = " " * (len(lines[u]) - len(lines[u].lstrip())) + "/* configMux.unlock() */ ORDER191 G blockcmt"
+elif op == "trailing":  # H：unlock 删行、挪成 publish 行的行尾注释（旧尺行首//判据+子串命中 ⇒ 绿；新尺 ⇒ 红）
+    u = one(["configMux.unlock()"], "unlock")
+    if u + 1 != p:
+        print("FATAL unlock(%d) 与 publish(%d) 不相邻 ⇒ 形状与本件假设不符" % (u + 1, p + 1)); sys.exit(2)
+    lines[u] = ""
+    lines[p] = lines[p].rstrip() + " // configMux.unlock() ORDER191 H trailing"
+elif op == "earlyclose":  # I：早开早关（swap snap/unlock）+ publish 前另起一对锁（旧尺 any(在前) 判据 ⇒ 绿；新尺 ⇒ 红）
+    s = one(["let snap = snapNowLocked(state)"], "snapNowLocked")
+    u = one(["configMux.unlock()"], "unlock")
+    if s + 1 != u or u + 1 != p:
+        print("FATAL snap(%d)/unlock(%d)/publish(%d) 不连续 ⇒ 形状与本件假设不符" % (s + 1, u + 1, p + 1)); sys.exit(2)
+    lines[s], lines[u] = lines[u], lines[s]
+    lines[p:p] = [" " * (len(lines[u]) - len(lines[u].lstrip())) + "configMux.lock()",
+                  " " * (len(lines[u]) - len(lines[u].lstrip())) + "configMux.unlock()"]
 else:
     print("FATAL 未知 op %s" % op); sys.exit(2)
 open(dst, "w").write("\n".join(lines))
@@ -138,6 +152,7 @@ PY
 arm(){ # $1=tag $2=fn $3=op $4=期望rc $5=期望点名子串 $6=期望函数名(可空)
   local tag=$1 fn=$2 op=$3 wrc=$4 pat=$5 wfn=$6
   local f="$WORK/$tag.cj"
+  : > "$O/order191.$tag.out"                     # #179①：每臂读数先置空，零字节/残留当场可辨
   python3 "$WORK/mut191.py" "$SRC" "$f" "$fn" "$op" > "$O/order191.$tag.mut" 2>&1
   local mrc=${PIPESTATUS[0]}
   [ "$mrc" = 0 ] || { say "  $tag 改形失败：$(cat "$O/order191.$tag.mut")"; return 1; }
@@ -150,7 +165,6 @@ arm(){ # $1=tag $2=fn $3=op $4=期望rc $5=期望点名子串 $6=期望函数名
   else
     [ "$rc" = 1 ] || { say "  $tag 期望红却 rc=$rc（尺子没牙 ⇒ 该形状退化不会被拦）"; return 1; }
     grep -qF "$pat" "$O/order191.$tag.out" || { say "  $tag 红了但没点名「$pat」⇒ 红的是别处，不算这条主张的牙"; return 1; }
-    # 函数名只在 BAD 行里找：末尾那行汇总带着**全部六个期望名**，不限定就会把"红错臂"读成合格（坑 638）。
     [ -z "$wfn" ] && : || { grep -E '^\[BAD\]' "$O/order191.$tag.out" | grep -qF -- "$wfn" \
       || { say "  $tag 的 BAD 行没落在函数 $wfn 上（锚错臂，坑 638）"; return 1; }; }
   fi
@@ -158,44 +172,83 @@ arm(){ # $1=tag $2=fn $3=op $4=期望rc $5=期望点名子串 $6=期望函数名
   return 0
 }
 
-say "== ORDER191 顺序哨兵六臂 $(date +%T) =="
+say "== ORDER191 顺序哨兵（期望 $WANT_ARMS 臂，实测 N 见臂账行） $(date +%T) =="
 nOk=0
-for spec in "A_clean::clean:0::" \
-            "B_inlock:UpdateProxies:inlock:1:发布搬回锁内:UpdateProxies" \
-            "C_decoy:SetMode:decoy:0::" \
-            "D_nounlock:SetSniffing:nounlock:1:持锁发布:SetSniffing" \
-            "E_snapoutside:UpdateListeners:snapout:1:拍快照在锁外:UpdateListeners" \
-            "F_commented:SetSniffing:comment:1:缺发布站点:SetSniffing"; do
+ARMS=( "A_clean::clean:0::" \
+       "B_inlock:UpdateProxies:inlock:1:发布搬回锁内:UpdateProxies" \
+       "C_decoy:SetMode:decoy:0::" \
+       "D_nounlock:SetSniffing:nounlock:1:持锁发布:SetSniffing" \
+       "E_snapoutside:UpdateListeners:snapout:1:拍快照在锁外:UpdateListeners" \
+       "F_commented:SetSniffing:comment:1:缺发布站点:SetSniffing" \
+       "G_blockcmt:SetSniffing:blockcmt:1:锁窗配平失败:SetSniffing" \
+       "H_trailing:UpdateSniffer:trailing:1:只存在于行尾注释:UpdateSniffer" \
+       "I_earlyclose:UpdateProxies:earlyclose:1:早开早关:UpdateProxies" )
+for spec in "${ARMS[@]}"; do
   IFS=: read -r tag fn op wrc pat wfn <<<"$spec"
   if arm "$tag" "$fn" "$op" "$wrc" "$pat" "$wfn"; then nOk=$((nOk + 1)); else say "$tag: NEEDS-LOOK"; fi
 done
-N=$WANT_ARMS
+N=${#ARMS[@]}                       # #179②：臂数**实测计数**，不再 N=$WANT_ARMS（那条使 nOk+F==N 与 N==WANT 双双恒真）
 F=$((N - nOk))
 say "臂数 $N 通过 $nOk 失败 $F"
 
 # ---- 四关（坑 489）----
 [ "$F" = 0 ] || fail "ORDER191: FAIL 失败臂 $F（详见上面 NEEDS-LOOK 行）"
 [ "$((nOk + F))" = "$N" ] || fail "ORDER191: FAIL 恒等式 nOk+F=$((nOk + F)) ≠ N=$N"
-[ "$N" = "$WANT_ARMS" ] || fail "ORDER191: FAIL 臂数 $N ≠ 期望 $WANT_ARMS ⇒ 有人增删臂却没同步本件"
+[ "$N" = "$WANT_ARMS" ] || fail "ORDER191: FAIL 实测臂数 $N ≠ 期望 $WANT_ARMS ⇒ 有人增删臂却没同步本件"
 grep -q '^臂数 ' "$LOG" || die "汇总行没落盘（判定行缺失 = 没跑完，不是跑绿了）"
+
+# ---- 现树正证：六处站点 lock/snap/unlock/publish 行号逐条回显 ----
+say "现树正证（A_clean 臂读数全文）:"
+sed 's/^/    /' "$O/order191.A_clean.out" | tee -a "$LOG"
+
+# ---- 双向假绿自证（工单 §2 末条 / 坑 628）：三新形副本各喂 旧尺(只读) 与 新尺，对照表落日志 ----
+say "假绿自证（同一副本：旧尺=曾经没牙 / 新尺=现在有了）:"
+for tag in G_blockcmt H_trailing I_earlyclose; do
+  python3 "$OLD_PY" "$WORK/$tag.cj" > "$O/order191old.$tag.out" 2>&1; orc=${PIPESTATUS[0]}
+  python3 "$BENCH_PY" "$WORK/$tag.cj" > "$O/order191new.$tag.out" 2>&1; nrc=${PIPESTATUS[0]}
+  [ "$orc" = 0 ] || die "$tag 旧尺 rc=$orc ≠ 0 ⇒ 「旧尺恒绿」前提破了，本臂不再是有效反证（坑 628）"
+  [ "$nrc" = 1 ] || die "$tag 新尺 rc=$nrc ≠ 1 ⇒ 新尺没牙（洞没补上）"
+  say "  $tag 原尺 rc=$orc(绿) / 新尺 rc=$nrc(红)  新尺点名: $(grep -E '^\[BAD\]' "$O/order191new.$tag.out" | head -1 | cut -c1-96)"
+done
 
 # ---- 收尾自证：产品树一个字节没被写（改形只落 $WORK 副本，坑 489/620）----
 cmp -s "$SRC" "$WORK/A_clean.cj" || die "产品树在腿执行期间被改写（本件只该读它）⇒ 本轮全部读数作废"
 [ "$(sha256sum "$SRC" | cut -c1-12)" = "$EXPECT_SHA" ] || die "收尾 sha 与开头不一致 ⇒ 有并发腿在改形（坑 435）"
 
-# ---- 牙串机器抽取（票 24 F6）----
-# 抽的是**不含行号的稳定文案串**：BAD 行带着 tunnel.cj 行号，行号会随 src 改动漂移，
-# 若把它当固化串交给 close191 §2 回查 ⇒ 下批只是多写一行注释就会红（假信号，票 26 第 7 项问的恒真串反面）。
+# ---- 牙串机器抽取（票 24 F6）：旧 5 条逐字在前（冻结锚 $TEHIST），新 3 条只追加 ⇒ sha 必须换 ----
 : > "$TE"
-for m in "发布站点 $EXPECT_PUB/$EXPECT_PUB 顺序断链 0 处" "发布搬回锁内" "持锁发布（锁区间含 swap）" "拍快照在锁外" "缺发布站点"; do
-  grep -qF -- "$m" "$O"/order191.*.out 2>/dev/null || die "各臂读数里找不到「$m」⇒ 尺子的文案形状变了，本件与 close191 §2 已不同源（票 24 F6）"
+for m in "发布站点 $EXPECT_PUB/$EXPECT_PUB 顺序断链 0 处" "发布搬回锁内" "持锁发布（锁区间含 swap）" "拍快照在锁外" "缺发布站点" \
+         "只存在于块注释" "只存在于行尾注释" "早开早关"; do
+  grep -qF -- "$m" "$O"/order191.*.out 2>/dev/null || die "各臂读数里找不到「$m」⇒ 尺子的文案形状变了，本件与 close 侧已不同源（票 24 F6）"
   printf '%s\n' "$m" >> "$TE"
 done
 nt=$(grep -c . "$TE")
-[ "$nt" = 5 ] || die "牙串抽到 $nt 条 ≠ 5 ⇒ 期望清单被改过（坑 536）"
-say "  牙串 $TE：$nt 条，机器抽取自本轮各臂读数，sha12=$(sha256sum "$TE" | cut -c1-12)"
+[ "$nt" = 8 ] || die "牙串抽到 $nt 条 ≠ 8（旧 5 + 新 3）⇒ 期望清单被改过（坑 536）"
+# 旧 5 条逐字未动核对（若旧锚文件在且可读）：前 5 行与历史 teeth.txt 必须 cmp 全等
+[ "$TE" != "$TEHIST" ] || die "牙串输出路径与历史锚同文件 ⇒ 旧 5 条核对会自我确认（假白名单）"
+if [ -r "$TEHIST" ]; then
+  head -5 "$TE" > "$O/order191.teeth.oldpart"
+  cmp -s "$O/order191.teeth.oldpart" "$TEHIST" \
+    || die "前 5 条与冻结锚 $TEHIST（sha12=$OLD_TEETH_SHA12）不逐字一致 ⇒ 历史证据锚成孤儿，违硬约束"
+  say "  旧 5 条逐字核对：与 $TEHIST（sha12=$(sha256sum "$TEHIST" | cut -c1-12)）cmp 全等"
+else
+  die "缺冻结锚 $TEHIST（批 188 牙串）⇒ 旧 5 条无从交叉核对，本腿不作数（坑 536/638）"
+fi
+newsha=$(sha256sum "$TE" | cut -c1-12)
+[ "$newsha" != "$OLD_TEETH_SHA12" ] || die "teeth sha12 未换（=$newsha）⇒ 追加没生效（工单 §2：追加后 sha 必须换）"
+say "  牙串 $TE：$nt 条（旧 5 + 新 3），新 sha12=$newsha（历史锚 $OLD_TEETH_SHA12 冻结在 $TEHIST，close192 固化清单同步 +3）"
 sed 's/^/    /' "$TE" | tee -a "$LOG"
 
+# ---- 红集合可区分性（坑 611）：G/H/I 三臂 BAD 行两两不同源即非派生红 ----
+g1=$(grep -E '^\[BAD\]' "$O/order191.G_blockcmt.out" | head -1 | sed 's/[0-9]\+/N/g')
+h1=$(grep -E '^\[BAD\]' "$O/order191.H_trailing.out" | head -1 | sed 's/[0-9]\+/N/g')
+i1=$(grep -E '^\[BAD\]' "$O/order191.I_earlyclose.out" | head -1 | sed 's/[0-9]\+/N/g')
+if [ "$g1" = "$h1" ] || [ "$g1" = "$i1" ] || [ "$h1" = "$i1" ]; then
+  say "  [WARN] 三新臂归一化 BAD 行有重合 ⇒ 存在派生红，需按坑 611 复核是否合并臂"
+else
+  say "  三新臂红集合两两可区分（G=块注释/SetSniffing、H=行尾注释/UpdateSniffer、I=早开早关/UpdateProxies），无派生红"
+fi
+
 chown zen:zen "$LOG" "$TE" 2>/dev/null
-say "ORDER191: OK 六臂 $nOk/$N 全过（原样恒绿 / publish 搬回锁内即红 / 注释诱饵不红 / 删 unlock 即红 / 快照搬锁外即红 / 注掉发布即红=对照态可探），现树 sha=$sha12 未变、改形只落副本"
+say "ORDER191: OK $N 臂 $nOk/$N 全过（原样恒绿 / publish 搬回锁内即红 / 注释诱饵不红 / 删 unlock 即红 / 快照搬锁外即红 / 注掉发布即红 / 块注释伪装 unlock 即红 / 行尾注释冒充 unlock 即红 / 早开早关即红；三新形旧尺全绿⇒假绿自证成立），现树 sha=$sha12 未变、改形只落副本"
 exit 0

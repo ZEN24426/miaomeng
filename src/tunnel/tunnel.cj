@@ -761,7 +761,7 @@ public func matchRules(metadata: constant.Metadata, helper: constant.RuleMatchHe
 // MatchStep：scanOnce 一轮扫描的产出。Done 表示结果已定（含 miss 的 DIRECT 兜底）；
 // MetaUpdate 表示命中 Rematch 代理，**必须由调用方在锁外**拨号更新 metadata（#106）。
 // 臂名刻意避开 `Dial`：S_lockdial 的 RE_DIAL 第一条腿是 `\bDial[A-Za-z_]*\s*\(`，
-// 写成 `MatchStep.Dial(...)` 会被当成一个"持锁拨号站点"（本批实测，坑待立）。
+// 写成 `MatchStep.Dial(...)` 会被当成一个"持锁拨号站点"（批 187 实测，坑 639）。
 enum MatchStep {
     Done((Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>)) | MetaUpdate(constant.Proxy, constant.Rule)
 }

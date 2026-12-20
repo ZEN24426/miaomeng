@@ -39,8 +39,9 @@ flock -n 9 || die "已有另一条 nc191 持锁 ⇒ 坑 435 不许并发"
 #   tee/pgrep 串，写漏这一条就是台架自己锁死自己）。
 busy(){ local p g; for p in $(pgrep -f "$1"); do g=$(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' '); [ -z "$g" ] && continue; [ "$g" = "$MYPG" ] && continue; return 0; done; return 1; }
 while busy 'run_gate\.sh g0$' || busy 'step[0-9]+[a-z]*\.sh$' || busy 'chain1[0-9][0-9]perf\.sh$' \
-   || busy 'load1[0-9a-z]*\.sh$' || busy 'quiet1[0-9]+\.sh$' || busy 'teeth[0-9]+[a-z]*\.sh$'; do
-  say "  仍在等套跑/入树腿/改形状反证腿退出（坑 435/563）$(date +%T)"; sleep 15
+   || busy 'load1[0-9a-z]*\.sh$' || busy 'quiet1[0-9]+\.sh$' || busy 'teeth[0-9]+[a-z]*\.sh$' \
+   || busy 'order191\.sh$'; do
+  say "  仍在等套跑/入树腿/改形状反证腿/顺序哨兵退出（坑 435/563，#179⑤ 补 order191）$(date +%T)"; sleep 15
 done
 
 # ---- 前置：件齐 + 台架↔仓内逐字节一致（坑 542）----

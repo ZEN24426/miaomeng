@@ -21,7 +21,7 @@ import mihomo.constant.provider as P
 import mihomo.rules.common
 
 // SetTunnel 注入全局 Tunnel（config 层启动时调用一次）。
-// 注意：**当前零调用点**，且不能像上游那样在解析前注入——RuleSet 若在 matchRules 里经
+// 注意：**当前零调用点**，且不能像上游那样在解析前注入——RuleSet 若在扫描段（scanOnce 锁内）经
 // tunnel.RuleProviders() 取表，会对同一把 configMux 递归加锁。可重入是真（探针 tools/refactor-gate/stage/mux180.cj 定案，
 // 见 records/MUXREENTER-107.md；批 168 任务 #41 记的"不可重入 ⇒ 自死锁"现场件已不存在，按未证处理），
 // 所以不会挂死；但热路径每条 RULE-SET 连接要在这把锁上多递归一层，跨线程的其它连接全排在它后面
