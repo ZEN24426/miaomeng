@@ -909,8 +909,10 @@ MAN4_NBAD=$(printf '%s\n' "$MAN4_ADD" | awk '{print $2}' | grep -vc "^$K/tools/r
 #   「删掉重建」这把动作最容易藏第二笔账：重建时若顺手多登/漏登一件，新盘条数照旧、起点盘的漂离照旧，
 #   只有拿**作废盘**当对照侧才看得见 ⇒ 路径集差必须 0；整行差必须恰等于 2×漂动件数（同件一进一出）；
 #   每件漂动还要点名落在**本批修法触碰过的件**清单上，清单外一件即红。
+#   口径：清单一律按 **$K（仓根）相对**写，与下面 `${p#"$K/"}` 同一把尺——本尺首版把清单写成
+#   `gate/…`（我沙箱台架把 K 设成了 refactor-gate 目录，两边自洽 ⇒ 假白），正式轮当场红两件才现形。
 B194=$O/tree194.manifest.b191a
-B4WANT=${B194_WANT:-gate/close194.sh records/BOUND-194-71.md}
+B4WANT=${B194_WANT:-tools/refactor-gate/gate/close194.sh tools/refactor-gate/records/BOUND-194-71.md}
 B4LD=不适用
 if [ -s "$B194" ]; then
   B4PATH=$(comm -3 <(LC_ALL=C awk '{print $2}' "$B194" | LC_ALL=C sort) <(LC_ALL=C awk '{print $2}' "$CAND" | LC_ALL=C sort) | grep -c .)
