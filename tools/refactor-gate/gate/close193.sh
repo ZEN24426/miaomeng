@@ -85,6 +85,12 @@
 #      定性为**环境快照键**，并给 dirty 补一条**独立印证**（现采 dirty 必须 == (§2 未提交条数 ≠ 0)）
 #      ——豁免若不带印证就是白名单。close192.sh:400 同形，批 189 侥幸同值而已 ⇒ 立 **坑 661**，
 #      下批 step194/close194 若沿用该式必须同时改。
+#   A17 首次**实跑**才暴露（干跑三轮都止于 §9 之前，而 §13 文本哨兵是最后一条腿）：本件 §9 的表行抽取
+#      与 die 文案里留了字面反引号——一处是单引号安全态被"纯文本 grep 分不清引号嵌套"顺带钉住，
+#      另一处在 die 的双引号串里（真洞：只在报红时执行，红因会被命令替换吞掉）。处置：全件不留
+#      一个字面反引号（注释行另有 §13 的 # 起首豁免），BT=printf 定在起表段、四处改走 ${BT} 或「」。
+#      **坑 619 第四次复发登记**，新口径是执行序而非文案规约：文本类哨兵（反引号 / 裸美元符 / 未闭合引号）
+#      不许排在链尾等实跑，写完链件第一件事是把这几把尺抠出来单独干跑（只读文件、不跑被测件，成本近乎零）。
 #
 # 纪律（全程有效）：sha12 = sha256sum | cut -c1-12，**不是 sha1sum**（坑 655）；判定行计数一律
 #   现取插值（坑 648①）；从自己印的行里再抽数 = 整行锚定捕获组 + 单值断言 + 判定行单行断言
@@ -132,6 +138,9 @@ die(){ say "CLOSE193: FAIL $*"; exit 1; }
 DONE=0
 trap 'rc=$?; [ "$DONE" = 1 ] || printf "CLOSE193: FAIL (异常退出 rc=$rc @%s，判定行由 trap 兜底，坑 561/580)\n" "$(date +%T)" | tee -a "$LOG"' EXIT
 T0=$(date +%s)   # 起表时刻：§11 工件 mtime 判据的基准（沿用批方向，见 A10）
+# 反引号一律经此变量取值：字面反引号写进双引号串会被 bash 当命令替换（坑 619），
+# 而 §13 的文本哨兵是纯文本 grep、分不清单引号安全态 ⇒ 全件不留一个字面反引号才不假红。
+BT=$(printf '\140')
 # 红线①自证（A13）：起表先取在线 harbor-core 指纹（只读），收盘复验——照 art193.sh:84-87/291-293
 ONLINE=/home/zen/MihomoHarbor/build-linux/harbor-core
 ON0=$(printf '%s|%s' "$(sha256sum "$ONLINE" 2>/dev/null | cut -c1-16)" "$(stat -c %Y "$ONLINE" 2>/dev/null)")
@@ -721,17 +730,17 @@ done
 #   出处 = 文档"口径更正（坑 655 当场复发）"段明示第一列 sha256-12 为准）
 ntbl=0; ntblbad=0
 while IFS= read -r row; do
-  rel=$(sed -E 's/^\| `([^`]+)`.*/\1/' <<<"$row")
-  anch=$(grep -oE '`[0-9a-f]{12}`' <<<"$row" | head -1 | tr -d '`')
+  rel=$(sed -E "s/^\| ${BT}([^${BT}]+)${BT}.*/\1/" <<<"$row")
+  anch=$(grep -oE "${BT}[0-9a-f]{12}${BT}" <<<"$row" | head -1 | tr -d "${BT}")
   [ -n "$rel" ] && [ ${#anch} = 12 ] || { say "  FATAL 表行抽取失败 [$row]（坑 646）"; ntblbad=$((ntblbad + 1)); continue; }
   tgt=$K/tools/refactor-gate/$rel
   [ -s "$tgt" ] || { say "  FATAL 表内件 $rel 在盘缺失（坑 536）"; ntblbad=$((ntblbad + 1)); ntbl=$((ntbl + 1)); continue; }
   cur=$(sha12_of "$tgt")
   [ "$cur" = "$anch" ] || { say "  FATAL $rel 盘上 $cur ≠ 文档锚 $anch（尺名：sha256|cut -c1-12，坑 655）⇒ 文档表与交付件分叉"; ntblbad=$((ntblbad + 1)); }
   ntbl=$((ntbl + 1))
-done < <(grep -E '^\| `(stage|gate)/' "$RECDOC")
+done < <(grep -E "^\| ${BT}(stage|gate)/" "$RECDOC")
 [ "$ntblbad" = 0 ] || die "记录件表↔盘上对拍失败 $ntblbad/$ntbl 行（尺名：上面循环实测计数）"
-[ "$ntbl" = 4 ] || die "记录件表行实测 $ntbl（尺名：grep -E 行首 `stage/|gate/` 行数）≠ 4（bench193/mb193/mb193judge/teeth193，出处 step193.sh:263-266 PAIRS 前四对）⇒ 表加了行，先对工单再改本尺"
+[ "$ntbl" = 4 ] || die "记录件表行实测 $ntbl（尺名：grep -E 行首「反引号 stage/|gate/」行数）≠ 4（bench193/mb193/mb193judge/teeth193，出处 step193.sh:263-266 PAIRS 前四对）⇒ 表加了行，先对工单再改本尺"
 # TODO-T1：三轮实印引用腿（close192.sh:376-381 原口径）。现盘 READSIDE 没有 round 行 ⇒ 默认严格时
 #   本腿当批红。两种选择的后果写在头部 TODO-T1；主审定稿前本件不改文档也不放宽默认。
 if [ "$REQ_ROUNDS" = 1 ]; then
