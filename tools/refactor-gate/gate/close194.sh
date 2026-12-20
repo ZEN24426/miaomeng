@@ -908,11 +908,12 @@ MAN4_NBAD=$(printf '%s\n' "$MAN4_ADD" | awk '{print $2}' | grep -vc "^$K/tools/r
 # ---- 删盘重建归因（坑 668 修法 ⇒ 本批作废过一版首代盘，留档 $O/tree194.manifest.b191a）----
 #   「删掉重建」这把动作最容易藏第二笔账：重建时若顺手多登/漏登一件，新盘条数照旧、起点盘的漂离照旧，
 #   只有拿**作废盘**当对照侧才看得见 ⇒ 路径集差必须 0；整行差必须恰等于 2×漂动件数（同件一进一出）；
-#   每件漂动还要点名落在**本批修法触碰过的件**清单上，清单外一件即红。
-#   口径：清单一律按 **$K（仓根）相对**写，与下面 `${p#"$K/"}` 同一把尺——本尺首版把清单写成
-#   `gate/…`（我沙箱台架把 K 设成了 refactor-gate 目录，两边自洽 ⇒ 假白），正式轮当场红两件才现形。
+#   每件漂动还要点名落在**本批 §10 现取改动集 $CHG4**（= §1 改动集剔掉候选盘自身）里（对照侧必须是活改动集而不是手写清单：本尺首版用
+#   手工 `B194_WANT` 三件，正式轮我追加完工单 §10.1 再跑 ⇒ 红一件，那条 FATAL 说的"第三件"其实是我
+#   自己没同步清单。清单会随每次补文档过期，`$CHG4` 不会）。
+#   口径：一律按 **$K（仓根）相对**，与下面 `${p#"$K/"}` 同一把尺——沙箱台架把 `$K` 设成 refactor-gate
+#   目录时两边自洽却与正式轮不同源（坑 668 末段已记这条方法学账）。
 B194=$O/tree194.manifest.b191a
-B4WANT=${B194_WANT:-tools/refactor-gate/gate/close194.sh tools/refactor-gate/gate/art194.sh tools/refactor-gate/records/BOUND-194-71.md}
 B4LD=不适用
 if [ -s "$B194" ]; then
   B4PATH=$(comm -3 <(LC_ALL=C awk '{print $2}' "$B194" | LC_ALL=C sort) <(LC_ALL=C awk '{print $2}' "$CAND" | LC_ALL=C sort) | grep -c .)
@@ -926,8 +927,8 @@ if [ -s "$B194" ]; then
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     rel=${p#"$K/"}
-    if ! printf '%s\n' "$B4WANT" | tr ' ' '\n' | grep -qxF -- "$rel"; then
-      say "  FATAL 漂动件 $rel 不在坑 668 修法清单[$B4WANT]内（尺名：逐件 grep -qxF 点名）⇒ 删盘重建动了说不清的第三件（坑 652）"; B4UNG=$((B4UNG + 1))
+    if ! printf '%s\n' "$CHG4" | grep -qxF -- "$rel"; then
+      say "  FATAL 漂动件 $rel 不在 §10 现取改动集（$NADD4 件，= §1 改动集剔掉候选盘自身）内（尺名：逐件 grep -qxF 点名）⇒ 删盘重建动了本批改动集以外的件，本批定性不成立（坑 652）"; B4UNG=$((B4UNG + 1))
     fi
   done <<<"$B4WHO"
   [ "$B4UNG" = 0 ] || die "删盘重建归因红 $B4UNG 件（尺名：上面循环实测计数）⇒ 本批作废盘的对照不成立，先对账再收盘"
@@ -941,7 +942,7 @@ if [ -s "$B194" ]; then
       [ "$o" != "$n" ] || die "同路径 $p 两版 sha12 同为 $o 却进了整行差集 ⇒ comm 与取值两把尺打架（坑 660）"
       B4DETAIL="$B4DETAIL ${p#"$K/"}:$o→$n"
     done <<<"$B4WHO"
-    say "  删盘重建归因 OK：作废盘 $B194（首代 $(grep -c . "$B194") 条）→ 新候选盘 $(grep -c . "$CAND") 条｜路径集差 0｜整行差 $B4LD 行 = 2×$B4NWHO 件$B4DETAIL（逐件点名在坑 668 修法清单内）"
+    say "  删盘重建归因 OK：作废盘 $B194（首代 $(grep -c . "$B194") 条）→ 新候选盘 $(grep -c . "$CAND") 条｜路径集差 0｜整行差 $B4LD 行 = 2×$B4NWHO 件$B4DETAIL（逐件点名在 §10 改动集 ${NADD4} 件内）"
   fi
 else
   say "  删盘重建归因：$B194 不在盘（尺名：[ -s ] 现取）⇒ 本批无作废盘，该腿不适用"
@@ -1189,7 +1190,7 @@ SEG=(
   "三面 ${SHA185}/${SHA189}/${SHA190} 一字不换 + 面树 ${VF} 件/面件 ${VA}/锚 ${VNANCH} 条、起点后漂动 ${VD} 件、指纹 cmp=SAME、批 190 侧交叉 cmp=${XPRE}（坑 652：本批是首代固化）"
   "全量三轮 pass=${PASSGOT} fail=0 唯一（${np} 种；对照基数 ${FULL_BASE}+净增 ${S_PLUS}==期望 ${EXPECT_FULL}）+ 冒烟 ${SPASS}/轮×${nsmoke} 轮 + teeth190a 三口径 ${narm}/${nred}/${nokf}"
   "记录件 ${RECDOC} 固化串 ${nf} 条双侧命中（文档有 + 本批日志逐字有）+ 表行 ${ntbl} 条 sha256-12 与盘上对拍全中 + TBD-194 占位 ${ntbd} + 旧锚 ${OLDANCHOR_TUNNEL} 冻结未回填"
-  "起点盘 tree192 ${MN} 条漂离实测 ${MDR} 条 + tree194 ${NMAN4} 条 ${MANST} + 作废盘对照整行差 ${B4LD} 行/${B4NWHO:-0} 件（尺名：comm -3 与 sort -u 双尺，逐件点名在坑 668 修法清单内）"
+  "起点盘 tree192 ${MN} 条漂离实测 ${MDR} 条 + tree194 ${NMAN4} 条 ${MANST} + 作废盘对照整行差 ${B4LD} 行/${B4NWHO:-0} 件（尺名：comm -3 与 sort -u 双尺，逐件点名在 §10 改动集 ${NADD4} 件内）"
   "工件 ${NART} 枚==art193 清单行 ${NHEAD4} 且实算==SUMS==批 190 出货锚三向等值、mtime 早于起表（本批不重建、不落 beta1、SHA256SUMS 只读）"
   "台架↔仓内 ${n8} 件走账（待登记 ${nUNREG}、待回灌 ${nSINGLE}、文档单侧 ${ndoc}）+ nc194.sh 单侧点名 ${NSHA4}/${NLINE4} 行==本批现取锚"
   "文本哨兵 在盘 ${VF4} 件、字符类非 ASCII ${VC4} 处、反引号 ${VB4} 处（坑 619/664/665）+ 四条链件 bash -n 全过 + 落点越界闸 ${TATCH4} 件缺 ${MISS4N} 件（坑 666 豁免逐件点名）"
