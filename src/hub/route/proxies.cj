@@ -194,18 +194,24 @@ func renderProxyDelay(proxy: constant.Proxy, w: ResponseWriter, r: Request): Uni
         delay = proxy.URLTest(ctx, url, expectedStatus)
     } catch (e: Exception) {
         testErr = Some(e)
-    } finally {
-        cancel()
     }
-    if (ctx.Err().isSome()) {
+    // #68：ctx.Err() 必须早于 cancel() 求值。Cancel() 走 cancelFull(CanceledError)，errOpt 一经
+    // 置位就不回退（src/common/context/context.cj）⇒ 旧写法把 cancel() 放进 finally，让每一次请求
+    // ——包括测速成功的——都落进 504，端点对任何输入都返回 504。
+    // 上游靠 `defer cancel()`（hub/route/proxies.go:126）使判定先于取消；本端口无 defer，故把
+    // Err() 提成 timedOut 再取消。判定次序与上游逐字一致：504 → 503 → 成功渲染。
+    let timedOut = ctx.Err().isSome()
+    cancel()
+
+    if (timedOut) {
         w.WriteHeader(504)
         renderJSON(w, r, ErrRequestTimeout)
         return
     }
 
-    if (testErr.isSome() || delay == 0) {
+    if (testErr.isSome() || delay == UInt16(0)) {
         w.WriteHeader(503)
-        if (testErr.isSome() && delay != 0) {
+        if (testErr.isSome() && delay != UInt16(0)) {
             renderJSON(w, r, newError(testErr.getOrThrow().message))
         } else {
             renderJSON(w, r, newError("An error occurred in the delay test"))
