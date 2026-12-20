@@ -398,11 +398,20 @@ for anc in '改动集现取 ' '指纹盘 ' '工件 ' '包体账与上一批同�
   ca=$(grep -oF "$anc" <<<"$JLINE" | wc -l)
   [ "$ca" = 1 ] || die "判定行里抽取锚「$anc」实测 $ca 次 ≠ 1（尺名：grep -oF 出现次数 | wc -l，不是 grep -c 行次）⇒ 锚不唯一，逐段抽取会错位（坑 648②/664）"
 done
-RJ=$(sed -nE 's/^ART194: OK 改动集现取 ([0-9]+) 件.*｜Tag 未入树.*｜指纹盘 ([0-9]+) 件.*｜工件 ([0-9]+) 枚.*｜包体账与上一批同（实测 core=([0-9]+) cli=([0-9]+).*｜链件静态自证 ([0-9]+) 命中｜落点越界闸 ([0-9]+) 件缺 ([0-9]+) 件.*$/\1 \2 \3 \4 \5 \6 \7 \8/p' <<<"$JLINE" | tail -1)
-read -r jN jM jA jC jL jS jT jMS <<<"$RJ"
-[ -n "$RJ" ] || die "判定行反抽整行锚定不中（尺名：sed 行首行尾双锚）⇒ 文案形变了，本腿拒绝在没牙的情况下记绿（坑 646/648②）"
+RJ=$(sed -nE 's/^ART194: OK 改动集现取 ([0-9]+) 件.*｜Tag 未入树.*｜指纹盘 ([0-9]+) 件.*｜工件 ([0-9]+) 枚.*｜包体账与上一批同（实测 core=([0-9]+) cli=([0-9]+).*｜链件静态自证 ([0-9]+) 命中（全量 ([0-9]+) 件，与 close194 §13 独立实现三数交叉 ([0-9]+)\/([0-9]+)\/([0-9]+) 同值）｜落点越界闸 ([0-9]+) 件缺 ([0-9]+) 件.*$/\1 \2 \3 \4 \5 \6 \7 \8 \9 \10 \11 \12/p' <<<"$JLINE" | tail -1)
+read -r jN jM jA jC jL jS jAS jCS jCC jCB jT jMS <<<"$RJ"
+[ -n "$RJ" ] || die "判定行反抽整行锚定不中（尺名：sed 行首行尾双锚）⇒ 文案形变了，本腿拒绝在没牙的情况下记绿（坑 646/648②）。本批死过一次：§5 把静态段从「0 命中」扩成「0 命中（全量 … 三数交叉 …）」而抽取模板没跟上 ⇒ 整行锚静默不中"
 { [ "$jN" = "$N" ] && [ "$jM" = "$nman" ] && [ "$jA" = "$NA" ] && [ "$jC" = "$ONC" ] && [ "$jL" = "$ONL" ] && [ "$jS" = 0 ] && [ "$jT" = "$TATCH" ] && [ "$jMS" = "$MISSN" ]; } \
   || die "判定行反抽值与现取值不等：抽[$jN $jM $jA $jC $jL $jS $jT $jMS] / 现[$N $nman $NA $ONC $ONL 0 $TATCH $MISSN]（坑 662）"
+for v in jAS jCS jCC jCB; do chknum "$v" "${!v}"; done
+{ [ "$jAS" = "$A_SEEN" ] && [ "$jCS" = "$C_SEEN" ] && [ "$jCC" = "$A_CLASS" ] && [ "$jCB" = "$A_BT" ]; } \
+  || die "判定行里的静态尺三数抽[$jCS $jCC $jCB]／全量[$jAS] ≠ §5 现取[$C_SEEN $A_CLASS $A_BT]/$A_SEEN（坑 662）"
+# 打印前再读一次 close 侧机读盘（盘上出处 == 判定行里的数，才是"两把尺真的同值"而不是"同刻插值自己跟自己比"，坑 668）
+CR4NOW=$(awk '$1=="STATIC4"{print $2" "$3" "$4}' "$CSF4" | tail -1)
+read -r kSEEN kCLASS kBT <<<"$CR4NOW"
+[ -n "${kSEEN:-}" ] || die "打印前重读 $CSF4 抽不出 STATIC4 三数（尺名：awk 首列整词锚定）⇒ 对照侧在判定这一刻已不可用（坑 536）"
+{ [ "$jCS" = "$kSEEN" ] && [ "$jCC" = "$kCLASS" ] && [ "$jCB" = "$kBT" ]; } \
+  || die "判定行里的 close 侧三数 $jCS/$jCC/$jCB ≠ 现盘 $CSF4 重读 $kSEEN/$kCLASS/$kBT（尺名：awk 重读 vs sed 反抽）⇒ 判定行印完之后对照侧被改过（坑 662/668）"
 say "$JLINE"
 grep -qF "$JLINE" "$LOG" || { echo "FATAL 判定行没落盘（坑 179③：逐行 tee 后仍要现盘复核）LOG=$LOG"; exit 1; }
 say "  （core=${FULL[harbor-core-linux-x86_64]} cli=${FULL[miaomeng-cli-linux-x86_64]}——沿用态即批 190 出货 $NA 枚，出处仍是 $ART193LOG 判定区，别凭记忆填）"

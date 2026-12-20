@@ -912,7 +912,7 @@ MAN4_NBAD=$(printf '%s\n' "$MAN4_ADD" | awk '{print $2}' | grep -vc "^$K/tools/r
 #   口径：清单一律按 **$K（仓根）相对**写，与下面 `${p#"$K/"}` 同一把尺——本尺首版把清单写成
 #   `gate/…`（我沙箱台架把 K 设成了 refactor-gate 目录，两边自洽 ⇒ 假白），正式轮当场红两件才现形。
 B194=$O/tree194.manifest.b191a
-B4WANT=${B194_WANT:-tools/refactor-gate/gate/close194.sh tools/refactor-gate/records/BOUND-194-71.md}
+B4WANT=${B194_WANT:-tools/refactor-gate/gate/close194.sh tools/refactor-gate/gate/art194.sh tools/refactor-gate/records/BOUND-194-71.md}
 B4LD=不适用
 if [ -s "$B194" ]; then
   B4PATH=$(comm -3 <(LC_ALL=C awk '{print $2}' "$B194" | LC_ALL=C sort) <(LC_ALL=C awk '{print $2}' "$CAND" | LC_ALL=C sort) | grep -c .)
