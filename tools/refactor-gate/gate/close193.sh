@@ -323,6 +323,9 @@ NEWONLY=$(comm -13 <(printf '%s\n' "$ALIST") <(printf '%s\n' "$NEWLIST")); rcN=$
 NNEWONLY=$(printf '%s\n' "$NEWONLY" | grep -c .)
 if [ "$NNEWONLY" -gt 0 ]; then printf '%s\n' "$NEWONLY" | sed 's/^/    收盘期净新增: /' | tee -a "$LOG"; fi
 [ "$NQ" = "$((NA + NNEWONLY))" ] || die "改动集三段不自洽：现取 $NQ ≠ step193 轮 $NA + 收盘期净新增 $NNEWONLY（新增 $NNEW 件里 $((NNEW - NNEWONLY)) 件是改老件；尺名：三段 git diff 各自行数 + comm 净额）⇒ 起点漂了或有件被回滚（坑 499/631）"
+# 等式在算完处**冻结成常量串**：JLINE 到文件末尾才插值，跨节同名变量会把判定行改成假话
+#   （坑 662 实测：§11 用 NA 数工件枚数 ⇒ 判定行印成「净额恒等式 2+3==11」，而 §1 的校验当时是 8+3==11 真绿的）
+IDENT="净额恒等式 $NA+$NNEWONLY==$NQ"
 # 差集必须用**进程替换**取两个输入流：`comm -23 <<<a <<<b` 里两个 here-string 都指向 stdin，
 #   只有最后一个生效 ⇒ comm 报 missing operand、输出空 ⇒ 这条"没被撤件"判据静默恒绿（假绿，本批干跑实测）。
 LOST=$(comm -23 <(printf '%s\n' "$ALIST") <(printf '%s\n' "$CHGLIST")); rcC=$?
@@ -790,9 +793,9 @@ for pair in "OLD_CORE:$OLD_CORE" "OLD_CLI:$OLD_CLI"; do
 done
 [ "$(grep -cE '^  (harbor-core|miaomeng-cli)-linux-x86_64 sha256 [0-9a-f]{64}$' "$O/art192.log")" = 2 ] \
   || die "art192.log 的 sha 判定行不是恰两条 ⇒ 判定区被改过或日志截半（坑 648）"
-NA=0
+NART=0
 for pair in "harbor-core-linux-x86_64:$OLD_CORE" "miaomeng-cli-linux-x86_64:$OLD_CLI"; do
-  f=${pair%%:*}; want=${pair##*:}; NA=$((NA + 1))
+  f=${pair%%:*}; want=${pair##*:}; NART=$((NART + 1))
   [ -s "$ART/$f" ] || die "工件 $ART/$f 缺/零字节（坑 536）"
   got=$(awk -v F="$f" '$2==F{print $1}' "$ART/SHA256SUMS")
   real=$(sha256sum "$ART/$f" | cut -d' ' -f1)
@@ -803,7 +806,7 @@ for pair in "harbor-core-linux-x86_64:$OLD_CORE" "miaomeng-cli-linux-x86_64:$OLD
   [ "$mte" -lt "$T0" ] || die "$f mtime=$mt($mte) 不早于本腿起表 T0=$T0 ⇒ 收盘期间工件被重建/替换，「工件不重建」定性破了"
   say "  $f ${got:0:16}… 字节=$(stat -c%s "$ART/$f")（尺名：stat -c%s；三方/四方同串与 §11 表字节锚等值由 art193.sh §2/§3 承担，本腿不抢工件腿职责，坑 649 顺序耦合）mtime=$mt"
 done
-say "  工件起点核：$NA 枚二进（尺名：本腿循环实测计数）实算==SUMS==批 189 出货锚（出处 $O/art192.log 恰 2 行）三向等值，mtime 均早于起表"
+say "  工件起点核：$NART 枚二进（尺名：本腿循环实测计数）实算==SUMS==批 189 出货锚（出处 $O/art192.log 恰 2 行）三向等值，mtime 均早于起表"
 
 # ============================================================================
 say "== 12) 台架 ↔ 仓内逐字节对拍（A11）=="
@@ -862,10 +865,19 @@ say "  在线件指纹复验 OK（$on1，与起表逐字同）"
 
 chown zen:zen "$LOG" "$O/facts.close193.json" "$O/faces.close193.now" "$O/order191.teeth.head.tmp" 2>/dev/null
 DONE=1
-JLINE="CLOSE193: OK 双零改动批（改动集 $NQ 件全落 tools/refactor-gate/；跨腿归因：step193 轮 $S_NCHG 件按 HEAD=$S_HEAD 现算同值 + 收盘期动 $NNEW 件（净新增 $NNEWONLY、界外 $NNEW_OUTER、撤掉 $NLOST）净额恒等式 $NA+$NNEWONLY==$NQ；src/verify 前缀 $N_SRCV、界外 $N_OUT、注入痕 $nMark 三账现取皆 0）+ 盘上==HEAD $NHIT/$NQ + 未提交 $NWT 条 + 三账 $LOCK_GOT/$TLOCK_GOT/$LD_GOT 与 tunnel ${TLINES_GOT}行/$TSHA_GOT 与发布点 $pub_lh/$pub_oc 零动（三向==AGENTS 锚==step193 抽取）+ NC 三腿臂账自洽 + ORDER191 ${ON} 臂==驱动 ${NDRV}、三串逐字命中、牙串 ${ont} 条 sha12=$TE_SHA12==批 189 固化盘 + 基线越界 0 且 $PND 钉死键与现采同值（head/dirty 只回显、dirty 与 §2 未提交 $NWT 条互印）+ 三面 $SHA185/$SHA189/$SHA190 不换 + 面树指纹 SAME（$VF/$VNANCH/$S_VF 三路交叉、漂动 $VD）+ 全量三轮 pass=$PASSGOT 唯一（基数 $FULL_BASE+净增 $S_PLUS）+ 冒烟 $SPASS×$nsmoke + mb193 三串恰1 逐臂 $NARM193 + teeth193 臂 $V3 三路同 + 记录件 $nf 串双侧 + 表行 $ntbl 条对拍中 + 树指纹 $MN 条漂离实测 $MDR + 工件 $NA 枚==批 189 出货锚且 mtime 早于起表 + $n8 件走账（待登记 $nUNREG）+ 无反引号 + 在线件未碰 $(date +%T)"
+JLINE="CLOSE193: OK 双零改动批（改动集 $NQ 件全落 tools/refactor-gate/；跨腿归因：step193 轮 $S_NCHG 件按 HEAD=$S_HEAD 现算同值 + 收盘期动 $NNEW 件（净新增 $NNEWONLY、界外 $NNEW_OUTER、撤掉 $NLOST）$IDENT；src/verify 前缀 $N_SRCV、界外 $N_OUT、注入痕 $nMark 三账现取皆 0）+ 盘上==HEAD $NHIT/$NQ + 未提交 $NWT 条 + 三账 $LOCK_GOT/$TLOCK_GOT/$LD_GOT 与 tunnel ${TLINES_GOT}行/$TSHA_GOT 与发布点 $pub_lh/$pub_oc 零动（三向==AGENTS 锚==step193 抽取）+ NC 三腿臂账自洽 + ORDER191 ${ON} 臂==驱动 ${NDRV}、三串逐字命中、牙串 ${ont} 条 sha12=$TE_SHA12==批 189 固化盘 + 基线越界 0 且 $PND 钉死键与现采同值（head/dirty 只回显、dirty 与 §2 未提交 $NWT 条互印）+ 三面 $SHA185/$SHA189/$SHA190 不换 + 面树指纹 SAME（$VF/$VNANCH/$S_VF 三路交叉、漂动 $VD）+ 全量三轮 pass=$PASSGOT 唯一（基数 $FULL_BASE+净增 $S_PLUS）+ 冒烟 $SPASS×$nsmoke + mb193 三串恰1 逐臂 $NARM193 + teeth193 臂 $V3 三路同 + 记录件 $nf 串双侧 + 表行 $ntbl 条对拍中 + 树指纹 $MN 条漂离实测 $MDR + 工件 $NART 枚==批 189 出货锚且 mtime 早于起表 + $n8 件走账（待登记 $nUNREG）+ 无反引号 + 在线件未碰 $(date +%T)"
 # 判定行必须恰一行（坑 648）
 [ "$(printf '%s\n' "$JLINE" | grep -c '^CLOSE193: OK ')" = 1 ] || die "判定行含换行或不以 CLOSE193: OK 起头 ⇒ 抽取没整行锚定（坑 648），此行不得作收盘锚"
 [ "$(printf '%s' "$JLINE" | wc -l)" = 0 ] || die "判定行含换行（坑 648），此行不得作收盘锚"
+# 判定行**反抽自证**（坑 648② + 坑 662）：把要印的等式串从 JLINE 里整行锚定抽回来，
+#   现算算术并核对左值 == step193 自报件数 ⇒ 变量被后续节覆写时，红在打印之前而不是之后。
+IDS=$(printf '%s\n' "$JLINE" | grep -oE '净额恒等式 [0-9]+\+[0-9]+==[0-9]+')
+[ "$(printf '%s\n' "$IDS" | grep -c .)" = 1 ] || die "JLINE 里的净额恒等式抽出不止一条或零条（实测 [$IDS]，尺名：grep -oE 整串锚定）⇒ 判定行文案漂了（坑 648②）"
+set -- $(printf '%s' "$IDS" | sed -E 's/净额恒等式 ([0-9]+)\+([0-9]+)==([0-9]+)/\1 \2 \3/')
+[ "$#" = 3 ] || die "恒等式三数抽取后参数个数为 $3（原文 [$IDS]）⇒ 抽取错位（坑 646）"
+[ "$(( $1 + $2 ))" = "$3" ] || die "判定行自己的等式不自洽：[$IDS]（尺名：反抽三数后 $1+$2 现算）⇒ 变量在 §1 之后被覆写（坑 662）"
+[ "$1" = "$S_NCHG" ] || die "判定行 step193 轮件数 $1 ≠ §1 现算并自报 $S_NCHG ⇒ JLINE 插值时 NA 已不是 §1 那个数（坑 662）"
+[ "$3" = "$NQ" ] || die "判定行现取改动集 $3 ≠ §1 现取 $NQ ⇒ 同一把尺两个值（坑 646）"
 say "$JLINE"
 grep -q '^CLOSE193: OK ' "$LOG" || { echo "FATAL 判定行没落盘（坑 179③：逐行 tee 后仍要现盘复核）LOG=$LOG"; exit 1; }
 say done
