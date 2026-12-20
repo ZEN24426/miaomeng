@@ -107,8 +107,9 @@ MB193: OK 六臂齐、每连接同值自证通过、上界 119 ns/连接
 ⇒ 走 §3.2 的第二分支：**src 零改动**，§4 的 ①~⑦（补访问器、拆 `:771-788` 锁窗、改 189A/190A 两张面、
 换工件、`step193/close193/art193`、AGENTS 换锚）**本批一律不做**；两张面 sha 仍不换、`lock_total 730`
 与 `tunnel.cj .lock() 25` 不动、工件不重建。尺子与结论入仓见 `records/READSIDE-193-107.md`
-（四件 `stage/bench193.cj` `de539d2d18e4`、`gate/mb193.sh` `233d7fd154c0`、`gate/mb193judge.py` `c29cfc3167ba`、
-`gate/teeth193.sh` `81b33ec5b9cb`；反证腿 `TEETH193: OK 臂数 5`）。
+（四件 sha256-12 为准：`stage/bench193.cj` `da6a4337548e`、`gate/mb193.sh` `3c4e0b9d7896`、
+`gate/mb193judge.py` `0e88f2aa9eef`、`gate/teeth193.sh` `8a15ae9a030b`；本仓 "sha12" 标签历来是
+`sha256sum | cut -c1-12`，初版此处误用 sha1sum，已按坑 655 更正；反证腿 `TEETH193: OK 臂数 6`）。
 
 §5 的两条"待核"随本节作废：`configMux.lock()` 的 20 处总账只用于说明现状，不再有改动要跟它对齐；
 "每连接五次取锁"由尺子按**形状**镜像（五处独立锁窗），其真实次数不再是任何判据的前提。
