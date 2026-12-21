@@ -85,39 +85,72 @@ func getU32(b: Array<Byte>, off: Int64): Int64 {
         (Int64(b[off + 2]) << 8) | Int64(b[off + 3])
 }
 
-class Cursor {
+// #218：本类此前的每个读取都不核剩余长度 ⇒ 畸形包直接把越界异常抛进调用方（握手线程被打挂、
+// 会话半死），而 str() 更是**先按线上 n 分配**再逐字节读——n 全由对端给，最大 2^32-1，
+// 等于让服务端替攻击者分配 4GB。同包 key.cj 的 KeyCursor 从一开始就是"越界即失败"，
+// 两套口径的根因在这。现改成本类内不越界、只置粘滞错误位：读不动时 off 不推进、返回零值，
+// 由调用点在解析收尾处判定（handshake 返 Exception、recvLoop 走 failSession，
+// 与 recvPacket 报错同一条路径）。判定权留在收尾处，是为了不在每个读取点复制一遍错误分支。
+// 形状照抄本仓已有的三把同类尺（component/tls/msgs13.cj 的 bad、geodata 与 echparser 的
+// Option 口径）⇒ 全仓四个字节游标自此同一套语义，"越界即抛"只剩这一处历史遗留。
+// public 是给 verify 面 199A 的落点（与批 195 放出 VerifyHostKey 同因）：内部类在面里不可见
+// ⇒ 边界行为就只能靠真服务端配对才测得到（那是挂账 #216 的前置，本批不预先依赖）。
+public class Cursor {
     let data: Array<Byte>
     var off: Int64 = 0
+    var over: Bool = false
 
-    init(data: Array<Byte>) {
+    public init(data: Array<Byte>) {
         this.data = data
     }
 
-    func u8(): UInt8 {
+    // 需要 n 字节。不足则只记账：不推进 off、不分配，调用方用 overflowed() 收尾判定。
+    func want(n: Int64): Bool {
+        if (n < 0 || off + n > data.size) {
+            over = true
+            return false
+        }
+        return true
+    }
+
+    public func remaining(): Int64 {
+        return data.size - off
+    }
+
+    public func overflowed(): Bool {
+        return over
+    }
+
+    public func u8(): UInt8 {
+        if (!want(1)) { return 0 }
         let v = data[off]
         off += 1
         return v
     }
 
-    func u32(): Int64 {
+    public func u32(): Int64 {
+        // -1 与 KeyCursor 同哨兵：getU32 的合法值域是 0..2^32-1，取不到 -1
+        if (!want(4)) { return -1 }
         let v = getU32(data, off)
         off += 4
         return v
     }
 
-    func str(): Array<Byte> {
+    public func str(): Array<Byte> {
         let n = u32()
+        if (!want(n)) { return Array<Byte>(0, repeat: 0) }
         let out = Array<Byte>(n, repeat: 0)
         for (i in 0..n) { out[i] = data[off + i] }
         off += n
         return out
     }
 
-    func strText(): String {
+    public func strText(): String {
         return String.fromUtf8(str())
     }
 
-    func rest(): Array<Byte> {
+    public func rest(): Array<Byte> {
+        if (over) { return Array<Byte>(0, repeat: 0) }
         let out = Array<Byte>(data.size - off, repeat: 0)
         for (i in 0..out.size) { out[i] = data[off + i] }
         off = data.size
@@ -560,6 +593,10 @@ public class SshClient <: SshSession {
         let serverHost = cur.strText()
         let serverC2S = cur.strText()
         let serverS2C = cur.strText()
+        // #218：四个列表读越界 ⇒ 后面的算法协商全在拿截断串比对，必须在此判掉
+        if (cur.overflowed()) {
+            return Some(Exception("ssh: malformed KEXINIT"))
+        }
         if (!listContains(serverKex, "curve25519-sha256") &&
             !listContains(serverKex, "curve25519-sha256@libssh.org")) {
             return Some(Exception("ssh: server kex not supported: ${serverKex}"))
@@ -599,6 +636,11 @@ public class SshClient <: SshSession {
         let hostKey = rc.str()
         let qs = rc.str()
         let sigBlob = rc.str()
+        // #218：host key / qs / 签名任一段被截断 ⇒ 既不能拿残缺 qs 去算共享密钥（会静默
+        //   走出一条错的会话密钥），更不能把残缺 sigBlob 交给验签（那是 #205 的对偶方向）
+        if (rc.overflowed()) {
+            return Some(Exception("ssh: malformed KEX_ECDH_REPLY"))
+        }
         let sharedOpt = x25519Shared(priv, qs)
         if (sharedOpt.isNone()) { return Some(Exception("ssh: x25519 derive failed")) }
         let shared = sharedOpt.getOrThrow()
@@ -790,18 +832,25 @@ public class SshClient <: SshSession {
         let _ = sendPacket(out.toArray())
     }
 
+    // #218：解析越界的收尾走这一条，语义与 recvPacket 报错完全一致（摘全部通道 + 置 closed +
+    //   唤醒等待者）。改之前越界是抛异常 ⇒ recvLoop 这条线程直接死掉，通道不摘、closed 不置，
+    //   调用方永远等在 waitOpen / Read 上——比"报错"严重得多，这正是挂账 #218 的实际后果。
+    func failSession(): Unit {
+        channelLock.lock()
+        for ((_, ch) in channels) { ch.markClosed() }
+        channelLock.unlock()
+        sessionMon.lock()
+        closed = true
+        sessionMon.notifyAll(sessionCid)
+        sessionMon.unlock()
+    }
+
     func recvLoop(): Unit {
         let chans = channels
         while (true) {
             let (pkt, e) = recvPacket()
             if (e.isSome() || pkt.size == 0) {
-                channelLock.lock()
-                for ((_, ch) in chans) { ch.markClosed() }
-                channelLock.unlock()
-                sessionMon.lock()
-                closed = true
-                sessionMon.notifyAll(sessionCid)
-                sessionMon.unlock()
+                failSession()
                 return
             }
             let msg = pkt[0]
@@ -860,6 +909,13 @@ public class SshClient <: SshSession {
                 channelLock.lock()
                 for ((_, ch) in chans) { ch.markClosed() }
                 channelLock.unlock()
+                return
+            }
+            // #218：判定只放在分支链尾一处，是因为上面的每个读取都已越界安全（want 不推进 off、
+            //   返回哨兵值）⇒ 越界时 sid 读成 -1，getChannel 拿不到通道，残缺值不会落到会话上；
+            //   随后按协议错误终止，与 recvPacket 报错同一条路径。
+            if (c.overflowed()) {
+                failSession()
                 return
             }
         }
