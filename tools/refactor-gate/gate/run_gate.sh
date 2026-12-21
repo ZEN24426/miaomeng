@@ -34,8 +34,14 @@ mkdir -p "$O"
 
 # 开工预检：仓库里只要还有 root 属主文件，nc_static.py 的 apply/restore 就会 PermissionError，
 # 那一条 NC 从未变红、链上却记成 DONE（坑 484：G11 b2 那轮 6/7 就是这么被吞掉的）。
+# 挂账 #211：这把"全仓 root 件计数"的尺此前在三处各抄一遍 find（本件、close192.sh:174、
+#   step198.sh §0）⇒ 口径一漂就三处不同值。计数口径收回 owncount() 一处，子命令 owncount
+#   让链件直接取数（只读、不建目录、不动 out/），owncheck() 保留原来的 FATAL+exit 语义给 nc/ncall。
+owncount(){
+  find "$ROOT" -xdev -user root -not -path '*/.git/*' -not -path '*/target/*' 2>/dev/null | wc -l
+}
 owncheck(){
-  local n; n=$(find "$ROOT" -xdev -user root -not -path '*/.git/*' -not -path '*/target/*' 2>/dev/null | wc -l)
+  local n; n=$(owncount)
   [ "$n" = 0 ] || { echo "FATAL $ROOT 下有 $n 个 root 属主文件 ⇒ NC 会静默失败：先 chown zen:zen（勿动 .git）"; exit 1; }
 }
 
@@ -59,6 +65,7 @@ PY
 }
 
 case "${1:-check}" in
+owncount) echo "OWNCOUNT $(owncount)";;
 facts) facts "${2:-cur}";;
 baseline)
   facts b1 || exit 1

@@ -54,8 +54,10 @@ done
 #   所以这里既核件在、也核它**和现树同批**（facts_guard 不一致即非零退出 ⇒ die）。
 FACTS=${FACTS:-$O/facts.191.ld.json}
 [ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件）"
-run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG" \
-  || die "采集件与现树不同批（坑 631）⇒ 先重采再跑本件"
+# 管道尾的 rc 是 tee 的（本轮实测：FATAL 落在日志第 1 行，腿照样印 NC188: OK）⇒ 取 PIPESTATUS[0]，
+#   与 nc191.sh 同口径（坑 691 同族；上文"不一致即非零退出 ⇒ die"这句在改之前是假话）。
+run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG"
+[ "${PIPESTATUS[0]}" = 0 ] || die "采集件与现树不同批（坑 631，退出码现取而非管道尾 rc）⇒ 先重采，或同行前缀赋值 FACTS= 传现批采集件再跑本件"
 
 # 放行清单：批内正在改的那件产品文件本来就是 dirty 的，不区分就会把"注入污染"和
 # "本批自己的改动"混成一条 FAIL。清单从**本批 src 改动集**现取，不写死批号那件（坑 631

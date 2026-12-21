@@ -30,6 +30,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from facts_guard import collect_facts, require_facts  # noqa: E402
 from lex_strip import strip_cj  # noqa: E402
+import copycheck  # noqa: E402  副本完整性对撞（坑 693/#211）：尺只有 copycheck.py 一处（坑 640）
 
 GATE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(GATE, "out")
@@ -76,6 +77,9 @@ def new_tree(tag):
     if r.returncode != 0:
         raise SystemExit(f"FATAL cp -al 失败（坑 541：zen 能不能读、是否跨盘、属主是不是 root）："
                          f"{r.stderr[-400:]}")
+    # 第二把尺（坑 693/#211）：rc 只覆盖"整体失败"，root 属主 + protected_hardlinks=1 会让**单件**
+    #   静默链不上 ⇒ 副本与真树不同树、整腿臂账作废（批 194 实测真树 482 / 副本 481）。尺在 copycheck.py。
+    copycheck.check(os.path.join(TREE, "src"), os.path.join(tr, "src"))
     tgt = os.path.join(tr, TARGET)
     with open(tgt, encoding="utf-8") as f:
         orig = f.read()

@@ -53,8 +53,11 @@ FACTS=${FACTS:-$O/facts.191.ld.json}
 [ -s "$FACTS" ] || die "缺 $FACTS（当前尺子的采集件，step190 §2 产出）"
 [ -s "$O/baseline.json.pre190" ] || die "缺旧基线 $O/baseline.json.pre190 ⇒ F 臂没有对照物"
 [ -s "$O/facts.189.ld.json" ] || die "缺改前采集件 $O/facts.189.ld.json ⇒ E 臂没有对照物"
-run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG" \
-  || die "采集件与现树不同批（坑 631）⇒ 先重采再跑本件"
+run "cd $G && python3 facts_guard.py $REPO $FACTS" 2>&1 | tee -a "$LOG"
+[ "${PIPESTATUS[0]}" = 0 ] || die "采集件与现树不同批（坑 631，退出码现取而非管道尾 rc；改前这里 `|| die` 挂在 tee 上，FATAL 印完腿照跑）⇒ 先重采，或同行前缀赋值 FACTS= 传现批采集件再跑本件"
+# nc190.py 自己还有一个 FACTS_NEW（默认也是批 191 的件）⇒ 只传壳侧 FACTS 会让 python 拿旧件算 E/F 臂，
+#   两套 facts 各走各的（坑 640 同族）。这里把壳侧的现批件透下去，除非调用方显式给了 FACTS_NEW。
+export FACTS_NEW="${FACTS_NEW:-$FACTS}"
 
 # 放行清单从**本批 src 改动集**现取（口径与 nc188.sh 一致，坑 631 同族：写死批 187 的
 # tunnel.cj，下一批改别的件时这条尺会把合法改动当成注入污染）。ALLOW_DIRTY 可显式覆盖。
