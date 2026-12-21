@@ -12,13 +12,19 @@
   2. 诱饵臂一律带**假绿自证**（限定注入区段比 raw / 剥离两种口径 + `lex_removed_ranges` 增大 +
      相关键与 clean 逐键相同）——否则"诱饵没写进去"和"剥离真生效"长得一模一样（坑 628）；
   3. 注入只动台架 `cp -al` 副本，写前 `os.remove` 断链，**绝不碰在库 src/**（坑 489/620），
-     收尾用 `git status --porcelain src` 自证零改动。
+     收尾用 `git status --porcelain src` 自证零改动；副本还要与真树**逐件对撞**（坑 693：
+     root 用编辑器改过产品树 ⇒ `protected_hardlinks=1` 下 zen 硬链不动那一件，`cp` 会以
+     **rc=1 + stderr "Operation not permitted"** 报错（批 194 实测），而本件的 run() 把返回值
+     丢了 ⇒ 副本静默少件（真树 482 / 副本 481，少的正是 transport.cj 的 25 个 `.lock()` 与
+     12 条下标写站点），于是三条诱饵臂的 `removed` 反常下降、注入臂的期望串没落点，
+     四条臂集体错判却全程无人报错。nc189/190/191 检 rc，本件是四件里唯一漏检的）。
 
 用法：`python3 nc188.py [out 目录] [baseline 件] [work 目录]`——从仓库副本实弹跑就把 work 指到
 台架盘（`cp -al` 要与 src 同盘，`/tmp` 是 tmpfs 会失败）。
 """
 import json
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -106,13 +112,34 @@ def judge(facts_path):
             ("BAD" if p.returncode not in (0, 1) else "GREEN")), fails, notes
 
 
+def _files(root):
+    """副本/真树的相对路径集合（尺名=nfiles，坑 655）。"""
+    return {os.path.relpath(os.path.join(d, f), root)
+            for d, _, fs in os.walk(root) for f in fs}
+
+
 def make_tree(tag, rel, inject):
     """只硬链接 src/（不碰 .git）；写前断链 ⇒ 真树零改动。"""
     tr = os.path.join(WORK, tag)
     if os.path.exists(tr):
         shutil.rmtree(tr)
     os.makedirs(tr)
-    run(["cp", "-al", os.path.join(TREE, "src"), os.path.join(tr, "src")])
+    r = run(["cp", "-al", os.path.join(TREE, "src"), os.path.join(tr, "src")])
+    if r.returncode != 0:
+        raise SystemExit(f"FATAL cp -al 失败（坑 541：zen 能不能读、是否跨盘、属主是不是 root）："
+                         f"{r.stderr[-400:]}")
+    # 第二把尺：cp -al 的 rc 只覆盖"整体失败"，批 194 实测 root 属主 + protected_hardlinks=1
+    #   会让**单件**静默链不上（真树 482 / 副本 481，少的正是 transport.cj 的 25 个 .lock()）
+    #   ⇒ 三条诱饵臂的 removed 反直觉下降、注入臂的期望串没落点，全腿被污染却无人报错（坑 693）。
+    src_files = _files(os.path.join(TREE, "src"))
+    dst_files = _files(os.path.join(tr, "src"))
+    if src_files != dst_files:
+        miss = sorted(src_files - dst_files)
+        own = " ".join("%s(%s)" % (m, pwd.getpwuid(
+            os.stat(os.path.join(TREE, "src", m)).st_uid).pw_name) for m in miss[:5])
+        raise SystemExit(f"FATAL cp -al 静默少件（坑 693）真树 {len(src_files)} 件 / 副本 "
+                         f"{len(dst_files)} 件 ⇒ 缺 {len(miss)} 件 [{own}]："
+                         f"属主非 zen 时 protected_hardlinks 拦硬链，副本与 clean 不同树 ⇒ 臂账作废")
     tgt = os.path.join(tr, rel)
     with open(tgt, encoding="utf-8") as f:
         orig = f.read()
