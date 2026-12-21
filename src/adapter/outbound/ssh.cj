@@ -47,7 +47,10 @@ public class Ssh <: Base {
     private let dialerV: constant.Dialer
     private let sessMux: Mutex = Mutex()
     // #170（红线① / 挂账 #106 同族形状）：会话指针放无锁原子槽，sessMux 只剩"装指针 / 摘指针"这一小段。
-    private let session: AtomicOptionReference<ssht.SshClient> = AtomicOptionReference<ssht.SshClient>()
+    private let session: AtomicOptionReference<ssht.SshSession> = AtomicOptionReference<ssht.SshSession>()
+    // 批 194（挂账 #176 补牙 C 档，工单 stage/SSH-197.md §9b）：None=生产路径，Some 只由测试注入假会话；
+    // 判定逻辑（早退复用 / swapIn 装不上者锁外关 / dropSession 后重建）三格逐字不变。
+    public var sessionFactory: Option<(net.Conn, String, String) -> (Option<ssht.SshSession>, Option<Exception>)> = None
     var key: Option<ssht.Ed25519Key> = None
     var hostKeys: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: Array<Byte>(0, repeat: 0))
     var algList: Array<String> = Array<String>(0, repeat: "")
@@ -62,7 +65,7 @@ public class Ssh <: Base {
     // 原先它横跨 DialContext + SSH 握手，于是"首个连接在建会话"会把随后所有连接全挂在两次网络
     // 往返上——和 tunnel.cj 的 matchRules 是同一个问题，只是这里在出站适配器里。
     // 代价是冷启动并发首建可能各自拨一条：装不上去的那条自己关掉，绝不留悬垂会话。
-    private func ensureSession(ctx: context.Context): (Option<ssht.SshClient>, Option<Exception>) {
+    private func ensureSession(ctx: context.Context): (Option<ssht.SshSession>, Option<Exception>) {
         if (let Some(s) <- session.load()) {
             if (!s.IsClosed()) {
                 return (Some(s), None)
@@ -79,15 +82,18 @@ public class Ssh <: Base {
             keyPub = Some(k.pubBlob)
             keySeed = Some(k.seed)
         }
-        let (sOpt, e) = ssht.SshClient.Connect(c, option.UserName, option.Password,
-            keyPubBlob: keyPub, keySeed: keySeed, hostKeys: this.hostKeys,
-            hostKeyAlgs: this.algList)
+        let (sOpt, e) = match (sessionFactory) {
+            case Some(f) => f(c, option.UserName, option.Password)
+            case None => ssht.SshClient.Connect(c, option.UserName, option.Password,
+                keyPubBlob: keyPub, keySeed: keySeed, hostKeys: this.hostKeys,
+                hostKeyAlgs: this.algList)
+        }
         if (e.isSome()) {
             return (None, e)
         }
         let fresh = sOpt.getOrThrow()
-        var winner: Option<ssht.SshClient> = sOpt
-        var loser: Option<ssht.SshClient> = None<ssht.SshClient>
+        var winner: Option<ssht.SshSession> = sOpt
+        var loser: Option<ssht.SshSession> = None<ssht.SshSession>
         sessMux.lock()
         try {
             var swapIn = true
@@ -112,11 +118,11 @@ public class Ssh <: Base {
     }
 
     private func dropSession(): Unit {
-        var old: Option<ssht.SshClient> = None<ssht.SshClient>
+        var old: Option<ssht.SshSession> = None<ssht.SshSession>
         sessMux.lock()
         try {
             old = session.load()
-            session.store(None<ssht.SshClient>)
+            session.store(None<ssht.SshSession>)
         } finally {
             sessMux.unlock()
         }

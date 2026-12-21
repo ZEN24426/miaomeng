@@ -323,7 +323,20 @@ public class SshChannel <: net.Conn {
     }
 }
 
-public class SshClient {
+// 挂账 #176 补牙 seam（批 194，工单 stage/SSH-197.md §9b）：会话生命周期三格只吃这三个操作，
+// 抽成引用基类后 `ssh.cj` 的会话槽可被面侧注入假会话（`AtomicOptionReference` 的 T <: Object
+// 约束拒收 interface——`provider.cj:69-72` 的 StrategyNode 装箱就是同一堵墙的既有绕法）。
+// 本类只声明，不含实现：生产路径始终是下面的 SshClient。
+// 通道返回 `Option<net.Conn>` 而非 `Option<SshChannel>`：`SshChannel.init` 是包内可见，
+// 面侧假会话造不出后者 ⇒ 成功路径整格没有落点（坑 638）；`outbound/ssh.cj` 的 `dialOnce` 是全仓唯一调用者，
+// 而它下一步就交给 `NewConn(c: net.Conn, ...)`，放宽不丢任何信息。
+public abstract class SshSession {
+    public func IsClosed(): Bool
+    public func Close(): Unit
+    public func OpenDirectTcpip(host: String, port: Int64): (Option<net.Conn>, Option<Exception>)
+}
+
+public class SshClient <: SshSession {
     let conn: net.Conn
     let user: String
     let password: String
@@ -472,7 +485,7 @@ public class SshClient {
         keyPubBlob!: Option<Array<Byte>> = None<Array<Byte>>,
         keySeed!: Option<Array<Byte>> = None<Array<Byte>>,
         hostKeys!: Array<Array<Byte>> = Array<Array<Byte>>(0, repeat: Array<Byte>(0, repeat: 0)),
-        hostKeyAlgs!: Array<String> = Array<String>(0, repeat: "")): (Option<SshClient>, Option<Exception>) {
+        hostKeyAlgs!: Array<String> = Array<String>(0, repeat: "")): (Option<SshSession>, Option<Exception>) {
         let c = SshClient(conn, user, password, keyPubBlob: keyPubBlob, keySeed: keySeed,
             hostKeys: hostKeys, hostKeyAlgs: hostKeyAlgs)
         let e = c.handshake()
@@ -705,7 +718,7 @@ public class SshClient {
 
     // ==== 会话与通道 ====
 
-    public func OpenDirectTcpip(host: String, port: Int64): (Option<SshChannel>, Option<Exception>) {
+    public override func OpenDirectTcpip(host: String, port: Int64): (Option<net.Conn>, Option<Exception>) {
         channelLock.lock()
         let sid = nextSid
         nextSid += 2
@@ -855,12 +868,12 @@ public class SshClient {
         }
     }
 
-    public func IsClosed(): Bool {
+    public override func IsClosed(): Bool {
         sessionMon.lock()
         try { return closed } finally { sessionMon.unlock() }
     }
 
-    public func Close(): Unit {
+    public override func Close(): Unit {
         sessionMon.lock()
         closed = true
         sessionMon.notifyAll(sessionCid)
