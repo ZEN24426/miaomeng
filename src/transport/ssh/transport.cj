@@ -4,7 +4,8 @@ package mihomo.transport.ssh
 //   kex curve25519-sha256 / curve25519-sha256@libssh.org
 //   cipher aes128-gcm@openssh.com / aes256-gcm@openssh.com
 //   auth password；channel direct-tcpip。
-// 主机密钥默认不校验（与 mihomo 默认 InsecureIgnoreHostKey 一致）。
+// 主机密钥签名**无条件**校验（挂账 #205，对齐 x/crypto/ssh 的 verifySignature 先于 HostKey
+// 回调）；`HostKey` 配置是叠在验签之后的密钥 pin，不是替代品。
 
 import std.collection.{ArrayList, HashMap}
 import std.sync.{ConditionID, MultiConditionMonitor, Mutex}
@@ -597,7 +598,20 @@ public class SshClient <: SshSession {
         let _ = rc.u8()
         let hostKey = rc.str()
         let qs = rc.str()
-        let _sig = rc.str()
+        let sigBlob = rc.str()
+        let sharedOpt = x25519Shared(priv, qs)
+        if (sharedOpt.isNone()) { return Some(Exception("ssh: x25519 derive failed")) }
+        let shared = sharedOpt.getOrThrow()
+        let kMp = sshMpint(shared)
+        let h = sha256Parts([
+            sshString(vc.toArray()), sshString(vs.toArray()), sshString(icBytes), sshString(iS),
+            sshString(hostKey), sshString(pub), sshString(qs), kMp
+        ])
+        // #205：H 一算出来就先验签名，且**无条件**——x/crypto/ssh 的 verifySignature 排在
+        // HostKey 回调之前，配不配 InsecureIgnoreHostKey 都验；此前这里把签名解析完就丢，
+        // 于是 hostKeys 只比"服务端是否恰好返回同一张密钥"，换密钥的 MITM 畅通无阻。
+        let verifyErr = VerifyHostKey(hostKey, sigBlob, h)
+        if (verifyErr.isSome()) { return verifyErr }
         if (hostKeys.size > 0) {
             var matched = false
             for (hk in hostKeys) {
@@ -610,14 +624,6 @@ public class SshClient <: SshSession {
                 return Some(Exception("ssh: host key mismatch"))
             }
         }
-        let sharedOpt = x25519Shared(priv, qs)
-        if (sharedOpt.isNone()) { return Some(Exception("ssh: x25519 derive failed")) }
-        let shared = sharedOpt.getOrThrow()
-        let kMp = sshMpint(shared)
-        let h = sha256Parts([
-            sshString(vc.toArray()), sshString(vs.toArray()), sshString(icBytes), sshString(iS),
-            sshString(hostKey), sshString(pub), sshString(qs), kMp
-        ])
         let sessionId = h
         this.sessionId = sessionId
         let keyLen: Int64 = if (cipherName == "aes256-gcm@openssh.com") { 32 } else { 16 }
