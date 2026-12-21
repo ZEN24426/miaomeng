@@ -3,7 +3,7 @@
   "branch": "mutsumi",
   "dirty": true,
   "files": 481,
-  "lines": 128109,
+  "lines": 128353,
   "packages": 142,
   "unmapped_packages": [],
   "pkg_edges": 789,
@@ -3601,7 +3601,7 @@
     [
       "mihomo.transport.ssh",
       "mihomo.common.crypto",
-      2
+      3
     ],
     [
       "mihomo.transport.ssh",
@@ -4778,7 +4778,7 @@
       ]
     },
     "mutsumi-proto->mutsumi-base": {
-      "pkg_edges": 176,
+      "pkg_edges": 177,
       "pairs": [
         "mihomo.transport.anytls->mihomo.common.atomic",
         "mihomo.transport.anytls->mihomo.common.crypto",
@@ -7303,18 +7303,18 @@
     "src/transport/ssh/kex.cj:14:out[1] = UInt8((n >> 16) & 0xff)",
     "src/transport/ssh/kex.cj:15:out[2] = UInt8((n >> 8) & 0xff)",
     "src/transport/ssh/kex.cj:16:out[3] = UInt8(n & 0xff)",
-    "src/transport/ssh/transport.cj:394:plain[0] = UInt8(pad)",
-    "src/transport/ssh/transport.cj:399:prefix[0] = UInt8((len >> 24) & 0xff)",
-    "src/transport/ssh/transport.cj:400:prefix[1] = UInt8((len >> 16) & 0xff)",
-    "src/transport/ssh/transport.cj:401:prefix[2] = UInt8((len >> 8) & 0xff)",
-    "src/transport/ssh/transport.cj:402:prefix[3] = UInt8(len & 0xff)",
-    "src/transport/ssh/transport.cj:419:out[0] = UInt8((blen >> 24) & 0xff)",
-    "src/transport/ssh/transport.cj:420:out[1] = UInt8((blen >> 16) & 0xff)",
-    "src/transport/ssh/transport.cj:421:out[2] = UInt8((blen >> 8) & 0xff)",
-    "src/transport/ssh/transport.cj:422:out[3] = UInt8(blen & 0xff)",
-    "src/transport/ssh/transport.cj:423:out[4] = UInt8(pad)",
-    "src/transport/ssh/transport.cj:476:iv[i] = UInt8((UInt32(iv[i]) + 1) & 0xff)",
-    "src/transport/ssh/transport.cj:898:arr[off + i] = UInt8((x >> 33) & 0xff)",
+    "src/transport/ssh/transport.cj:395:plain[0] = UInt8(pad)",
+    "src/transport/ssh/transport.cj:400:prefix[0] = UInt8((len >> 24) & 0xff)",
+    "src/transport/ssh/transport.cj:401:prefix[1] = UInt8((len >> 16) & 0xff)",
+    "src/transport/ssh/transport.cj:402:prefix[2] = UInt8((len >> 8) & 0xff)",
+    "src/transport/ssh/transport.cj:403:prefix[3] = UInt8(len & 0xff)",
+    "src/transport/ssh/transport.cj:420:out[0] = UInt8((blen >> 24) & 0xff)",
+    "src/transport/ssh/transport.cj:421:out[1] = UInt8((blen >> 16) & 0xff)",
+    "src/transport/ssh/transport.cj:422:out[2] = UInt8((blen >> 8) & 0xff)",
+    "src/transport/ssh/transport.cj:423:out[3] = UInt8(blen & 0xff)",
+    "src/transport/ssh/transport.cj:424:out[4] = UInt8(pad)",
+    "src/transport/ssh/transport.cj:477:iv[i] = UInt8((UInt32(iv[i]) + 1) & 0xff)",
+    "src/transport/ssh/transport.cj:904:arr[off + i] = UInt8((x >> 33) & 0xff)",
     "src/transport/trusttunnel/trusttunnel.cj:315:out[off + 12 + i] = b[i]",
     "src/transport/trusttunnel/trusttunnel.cj:320:out[off + i] = b[i]",
     "src/transport/trusttunnel/trusttunnel.cj:343:v4[i] = b[off + 12 + i]",
