@@ -620,13 +620,15 @@ func hello(w: ResponseWriter, req: Request): Unit {
 
 func traffic(w: ResponseWriter, req: Request): Unit {
     var wsConn: Option<net.Conn> = None
+    var wsW: Option<WsWriter> = None
     var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsW = Some(WsWriter(wsConn.getOrThrow()))
+        wsStop = wsWatchDisconnect(req, wsW.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -649,7 +651,7 @@ func traffic(w: ResponseWriter, req: Request): Unit {
             w.Flush()
             None<Exception>
         } else {
-            wsWriteServerText(wsConn.getOrThrow(), data.toArray())
+            wsW.getOrThrow().Text(data.toArray())
         }
         if (err.isSome()) {
             break
@@ -663,13 +665,15 @@ func traffic(w: ResponseWriter, req: Request): Unit {
 
 func memoryHandler(w: ResponseWriter, req: Request): Unit {
     var wsConn: Option<net.Conn> = None
+    var wsW: Option<WsWriter> = None
     var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsW = Some(WsWriter(wsConn.getOrThrow()))
+        wsStop = wsWatchDisconnect(req, wsW.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -696,7 +700,7 @@ func memoryHandler(w: ResponseWriter, req: Request): Unit {
             w.Flush()
             None<Exception>
         } else {
-            wsWriteServerText(wsConn.getOrThrow(), data.toArray())
+            wsW.getOrThrow().Text(data.toArray())
         }
         if (err.isSome()) {
             break
@@ -726,13 +730,15 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
         return
     }
     var wsConn: Option<net.Conn> = None
+    var wsW: Option<WsWriter> = None
     var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsW = Some(WsWriter(wsConn.getOrThrow()))
+        wsStop = wsWatchDisconnect(req, wsW.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -778,7 +784,7 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
                 w.Flush()
                 None<Exception>
             } else {
-                wsWriteServerText(wsConn.getOrThrow(), data.toArray())
+                wsW.getOrThrow().Text(data.toArray())
             }
             if (err.isSome()) {
                 break

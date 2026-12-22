@@ -13,6 +13,7 @@ package mortis_ctl.hub.route
 import std.collection.HashMap
 import std.convert.*
 import std.sync.AtomicBool
+import std.sync.Mutex
 import std.time.DateTime
 
 import mutsumi_schema.common.json
@@ -220,6 +221,39 @@ func wsIsTimeout(e: Exception): Bool {
     return e is net.NetTimeoutException || e.message.contains("i/o timeout")
 }
 
+// WsWriter：同一条连接上服务端帧的**串行出口**。读腿回 Pong/Close 与主推流腿发数据帧
+// 是两条纤程写同一个 net.Conn，不串行化两帧会在字节流上交叉 ⇒ 帧损坏。
+class WsWriter {
+    private let mux: Mutex = Mutex()
+    private let conn: net.Conn
+
+    public init(conn: net.Conn) {
+        this.conn = conn
+    }
+
+    public func Conn(): net.Conn {
+        return conn
+    }
+
+    public func Message(op: UInt8, p: Array<Byte>): Option<Exception> {
+        mux.lock()
+        try {
+            return wsWriteServerMessage(conn, op, p)
+        } finally {
+            mux.unlock()
+        }
+    }
+
+    public func Text(p: Array<Byte>): Option<Exception> {
+        mux.lock()
+        try {
+            return wsWriteServerText(conn, p)
+        } finally {
+            mux.unlock()
+        }
+    }
+}
+
 // WsClientFrames：客户端帧的**最小**解析器（不做客户端消息栈）。
 // 只认三件事：Ping(0x9) 回 Pong(0xA)、Close(0x8) 回 Close 并让读腿退出、其余帧整帧丢弃。
 // 数据帧只数长度不存内容 ⇒ 内存有界（帧头 ≤14 字节 + 控制帧载荷 ≤125 字节）。
@@ -249,7 +283,7 @@ class WsClientFrames {
     }
 
     // Feed 喂入 n 字节；返回 false 表示读腿应当结束（已收到并回应 Close 帧）。
-    public func Feed(data: Array<Byte>, n: Int64, c: net.Conn): Bool {
+    public func Feed(data: Array<Byte>, n: Int64, c: WsWriter): Bool {
         var i: Int64 = 0
         while (i < n) {
             if (!this.step(data[i], c)) {
@@ -260,7 +294,7 @@ class WsClientFrames {
         return true
     }
 
-    private func step(b: Byte, c: net.Conn): Bool {
+    private func step(b: Byte, c: WsWriter): Bool {
         if (phase == 0) {
             b0 = Int64(b)
             opcode = b0 & 0x0F
@@ -321,7 +355,7 @@ class WsClientFrames {
         return this.finish(c)
     }
 
-    private func beginPayload(c: net.Conn): Bool {
+    private func beginPayload(c: WsWriter): Bool {
         payloadGot = 0
         maskGot = 0
         // 控制帧载荷 ≤125 且要原样回声（Ping→Pong / Close→Close），故留；其余帧只数长度。
@@ -353,12 +387,12 @@ class WsClientFrames {
         return out
     }
 
-    private func finish(c: net.Conn): Bool {
+    private func finish(c: WsWriter): Bool {
         var keepGoing = true
         if (opcode == 0x9) {
-            let _ = wsWriteServerMessage(c, 0xA, this.unmasked())
+            let _ = c.Message(0xA, this.unmasked())
         } else if (opcode == 0x8) {
-            let _ = wsWriteServerMessage(c, 0x8, this.unmasked())
+            let _ = c.Message(0x8, this.unmasked())
             keepGoing = false
         }
         this.reset()
@@ -370,7 +404,8 @@ class WsClientFrames {
 // 读侧感知；起一条读腿，读到 EOF/错误/Close 帧即置本请求的取消位。
 // 返回**停止标记**：handler 收尾必须先 store(true) 再 Close()——阻塞读不被 Close 唤醒，
 // 只靠这条标记才能让读腿在 wsTickMs 内必然退出（否则每次服务端主动收流漏一条协程）。
-func wsWatchDisconnect(r: Request, c: net.Conn): AtomicBool {
+func wsWatchDisconnect(r: Request, w: WsWriter): AtomicBool {
+    let c = w.Conn()
     let stop = AtomicBool(false)
     spawn {
         let p = Array<Byte>(512, repeat: 0)
@@ -384,7 +419,7 @@ func wsWatchDisconnect(r: Request, c: net.Conn): AtomicBool {
             }
             let (n, err) = c.Read(p, 0, 512)
             if (n > 0) {
-                alive = frames.Feed(p, n, c)
+                alive = frames.Feed(p, n, w)
             } else if (err.isSome()) {
                 if (!wsIsTimeout(err.getOrThrow())) {
                     alive = false

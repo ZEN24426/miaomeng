@@ -13,7 +13,6 @@ import std.collection.HashMap
 import std.sync.AtomicBool
 
 import mutsumi_schema.common.json
-import mutsumi_base.common.net
 import mutsumi_contract.constant
 import mutsumi_log.log
 import mutsumi_core.tunnel.statistic
@@ -129,10 +128,10 @@ func trackerClose(c: statistic.Tracker): Unit {
     }
 }
 
-// sendSnapshotOnce：向 ws 连接发送一帧统计快照。
-func sendSnapshotOnce(c: net.Conn): Option<Exception> {
+// sendSnapshotOnce：向 ws 连接发送一帧统计快照（走 WsWriter，与读腿的回写串行）。
+func sendSnapshotOnce(w: WsWriter): Option<Exception> {
     let snapshot = statistic.DefaultManager.MakeSnapshot()
-    return wsWriteServerText(c, json.Marshal(snapshotToMap(snapshot)).toArray())
+    return w.Text(json.Marshal(snapshotToMap(snapshot)).toArray())
 }
 
 func getConnections(w: ResponseWriter, r: Request): Unit {
@@ -167,9 +166,10 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
         return
     }
     let c = conn.getOrThrow()
-    let wsStop = wsWatchDisconnect(r, c)
+    let wsW = WsWriter(c)
+    let wsStop = wsWatchDisconnect(r, wsW)
 
-    if (sendSnapshotOnce(c).isSome()) {
+    if (sendSnapshotOnce(wsW).isSome()) {
         wsStop.store(true)
         c.Close()
         return
@@ -182,7 +182,7 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
             break
         }
         sleep(Duration.millisecond * interval)
-        if (sendSnapshotOnce(c).isSome()) {
+        if (sendSnapshotOnce(wsW).isSome()) {
             break
         }
     }
