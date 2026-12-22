@@ -200,3 +200,20 @@ func wsWriteServerText(w: net.Conn, p: Array<Byte>): Option<Exception> {
 func wsWriteServerBinary(w: net.Conn, p: Array<Byte>): Option<Exception> {
     return wsWriteServerMessage(w, 0x2, p)
 }
+
+// wsWatchDisconnect：WS 分支的取消源。wsUpgrade 接管后本层只写不读，对端 FIN/RST 只能由
+// 读侧感知；起一条只读丢弃腿，读到 EOF/错误即置本请求的取消位。
+// 服务端不消费客户端帧（四条推流腿只发不收），故丢弃是安全的，也不会与写侧抢字节；
+// 腿收尾时 wsConn.Close() 会让本腿的 Read 返回并自行退出。
+func wsWatchDisconnect(r: Request, c: net.Conn): Unit {
+    spawn {
+        let p = Array<Byte>(512, repeat: 0)
+        while (true) {
+            let (n, err) = c.Read(p, 0, 512)
+            if (err.isSome() || n <= 0) {
+                break
+            }
+        }
+        r.CancelRequest()
+    }
+}

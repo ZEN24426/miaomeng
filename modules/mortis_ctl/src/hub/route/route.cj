@@ -624,6 +624,7 @@ func traffic(w: ResponseWriter, req: Request): Unit {
         if (wsConn.isNone()) {
             return
         }
+        wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -664,6 +665,7 @@ func memoryHandler(w: ResponseWriter, req: Request): Unit {
         if (wsConn.isNone()) {
             return
         }
+        wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -724,6 +726,7 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
         if (wsConn.isNone()) {
             return
         }
+        wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -732,14 +735,11 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
     }
     let sub = log.Subscribe()
     // 断连时必须唤醒可能正阻塞在 sub.Take() 的腿——Take 无超时形，光在循环里查取消位醒不来。
-    // 唤醒只在启了探针的分支挂：WS 分支没有取消源，挂了就是白多一条永久等待的纤程。
-    // TODO(拆包后统一修)：WS 分支的 FIN 只能由 ws 读侧感知，本层只写不读 ⇒ 静默期断连仍
-    //   滞留一个订阅者（#117 的 WS 侧残项），需要 ws 读-心跳腿，不在本批。
-    if (wsConn.isNone()) {
-        spawn {
-            if (req.WaitCancelled()) {
-                sub.Interrupt()
-            }
+    // WS 分支的取消源是 wsWatchDisconnect（非 WS 分支是断连探针），两支都置同一个取消位，故唤醒腿
+    // 不再分支挂：收掉 #117 的 WS 侧残项（静默期断连不再滞留订阅者）。
+    spawn {
+        if (req.WaitCancelled()) {
+            sub.Interrupt()
         }
     }
     let levelValue = log.LogLevelValue(level)
