@@ -13,6 +13,9 @@ package mutsumi_core.tunnel
 //     属主校验 + 同线程重入，跨线程 unlock 抛 IllegalSynchronizationStateException 且不放锁，
 //     tools/refactor-gate/stage/mux180.cj 实证）→ PeekHandoff 单向交接原语；
 //   - retry 泛型化：ft 返回 (Option<T>, Option<Exception>)（Cangjie 无零值）；
+//   - 读侧快照的**代际** [-]：ResolveMetadata 在入口 load 一次快照并下传，故 Rematch 重扫看
+//     同一代规则表；上游 Go 逐轮读 live 表 ⇒ 拨号途中落地的 PUT /configs 会被本轮看到，
+//     此处只对下一条连接生效（verify/src/t_matchlock189.cj §3 按新语义钉）；
 //   - proxies["DIRECT"]/["GLOBAL"] 未注册时返回错误（Go 依赖 hub 预置，
 //     空值将空指针；MiaoMeng 显式报错防 None 解包）。
 
