@@ -40,10 +40,24 @@ say "落点 SB=$SB O=$O"
 
 # 沙箱副本必须与产品树同形（不同形 ⇒ 测的不是入树的那份）
 cmp -s "$TR" "$WANT" || die "沙箱 transport.cj 与产品树不同形 $(sha12 "$TR") vs $(sha12 "$WANT")"
-cp -p "$TR" "$PRE/transport.cj"
-cp -p "$FA" "$PRE/t_sshwire200.cj"
 TR0=$(sha12 "$TR"); FA0=$(sha12 "$FA")
-say "起点 sha12 transport=$(TR0) 行数=$(wc -l < "$TR") face=$(FA0) 行数=$(wc -l < "$FA")"
+# 起点锚硬闸：沙箱若不是**入树形**，扫测测的就不是要出货的那份。换批复核须同行前缀赋值
+#   SWEEP_TR_ANCHOR / SWEEP_FA_ANCHOR 显式覆盖，不许静默放行（否则锚失效比没有锚更坏）。
+[ "$TR0" = "${SWEEP_TR_ANCHOR:-72e38d75d0df}" ] || die "沙箱 transport.cj sha12=$TR0 != 入树锚 ${SWEEP_TR_ANCHOR:-72e38d75d0df}"
+[ "$FA0" = "${SWEEP_FA_ANCHOR:-f070c70eca56}" ] || die "沙箱面副本 sha12=$FA0 != 入树锚 ${SWEEP_FA_ANCHOR:-f070c70eca56}"
+# pre 盘保护（坑 528 的正面是"不覆盖"）：已有 pre 盘时不重写——重写可能把上一轮没还原干净的
+#   注入态抄成"基线"，此后每臂的"还原 cmp 全等"都在还原一个缺陷态＝假绿自证。
+if [ -f "$PRE/transport.cj" ] && [ "${REPRE:-0}" != 1 ]; then
+  for pair in "$TR|transport.cj" "$FA|t_sshwire200.cj"; do
+    cmp -s "${pair%%|*}" "$PRE/${pair##*|}" \
+      || die "pre 盘与沙箱起点不同形：$PRE/${pair##*|}=$(sha12 "$PRE/${pair##*|}") vs ${pair%%|*} ⇒ 确要重建 pre 请同行前缀赋值 REPRE=1"
+  done
+  say "pre 盘沿用在盘件（未覆盖，尺名=cmp 全等）"
+else
+  cp -p "$TR" "$PRE/transport.cj"; cp -p "$FA" "$PRE/t_sshwire200.cj"
+  say "pre 盘新建（REPRE=${REPRE:-0}）"
+fi
+say "起点 sha12 transport=$TR0 行数=$(wc -l < "$TR") face=$FA0 行数=$(wc -l < "$FA")（尺名=sha256sum 前 12 / wc -l）"
 
 # 三态口径（批 196 收盘后新认，坑 733 的正面对策）：
 #   RED  有 RESULT 行 ⇒ 红集合 = FAIL 行名单；
@@ -93,6 +107,12 @@ PY
 arm(){
   local nm=$1 tgt=$2 old=$3 new=$4 wh=${5:-1}
   local f=$TR; [ "$tgt" = "FA" ] && f=$FA
+  # 续跑闸：外层 Bash 工具对后台命令有 10 分钟上限（本腿实测被截杀一次，见记录件 §四 末），
+  #   故每臂落 $O/<臂>.done；重启时已完成臂跳过，不再重烧 3 分钟构建。
+  if [ -f "$O/$nm.done" ] && [ "${FORCE:-0}" != 1 ]; then
+    say "--- $nm 跳过（$O/$nm.done 在盘；强制重跑请同行前缀赋值 FORCE=1）"
+    return 0
+  fi
   say "--- $nm （改 $(basename "$f")，期望命中 $wh）"
   local r
   r=$(mut "$f" "$old" "$new" "$wh") || die "$nm：注入失败 $r"
@@ -108,6 +128,8 @@ arm(){
   [ "$(sha12 "$TR")" = "$TR0" ] || die "$nm：transport 还原后 sha 漂"
   [ "$(sha12 "$FA")" = "$FA0" ] || die "$nm：face 还原后 sha 漂"
   say "$nm 还原 cmp 全等"
+  # 上一版的续跑闸是**死代码**：只有跳过侧、没有落标侧，$O/*.done 从未生成 ⇒ 重启仍重烧全部臂。
+  : > "$O/$nm.done"
 }
 
 # T1 验签结果被丢弃（#205 缺陷复刻）
@@ -127,6 +149,9 @@ arm T7 TR '            if (pkt[0] == msgUserAuthFailure) {' '            if (pkt
 # T8 面侧缺陷复刻：服务端明文分支把 pad_len 留在 payload 头部（本轮真因）
 arm T8 FA '            out[i] = body[1 + i]' '            out[i] = body[i]' 1
 # T9 注释诱饵：语义一字未动，必须零红（只加一行注释，不走 arm 的注入通道）
+if [ -f "$O/T9.done" ] && [ "${FORCE:-0}" != 1 ]; then
+  say "--- T9 跳过（$O/T9.done 在盘）"
+else
 python3 - "$TR" <<'PY' || die "T9 注释诱饵注入失败"
 import sys
 p=sys.argv[1]
@@ -140,9 +165,11 @@ say "T9 注入后 sha12=$(sha12 "$TR") 行数=$(wc -l < "$TR")"
 runz "cd $SB/build/verify && cjpm build" > "$O/build.T9.log" 2>&1
 grep -c 'cjpm build success' "$O/build.T9.log" | grep -qx 1 || die "T9：构建未见 success 恰 1 次"
 R9=$(base_run "$O/run.T9.log" T9)
-say "T9 红 $(wc -l < "$O/T9.red") 条 名单=$R9"
+say "T9 态=$(cat "$O/T9.state") 红 $(wc -l < "$O/T9.red") 条 名单=$R9"
 cp -p "$PRE/transport.cj" "$TR"; cp -p "$PRE/t_sshwire200.cj" "$FA"
 [ "$(sha12 "$TR")" = "$TR0" ] || die "T9：还原后 sha 漂"
+: > "$O/T9.done"
+fi
 
 # 收尾：还原态复跑一次必须回到全绿（证明改形没有残留）
 say "--- 还原复跑"
@@ -150,4 +177,21 @@ runz "cd $SB/build/verify && cjpm build" > "$O/build.restore.log" 2>&1
 grep -c 'cjpm build success' "$O/build.restore.log" | grep -qx 1 || die "还原构建未见 success 恰 1 次"
 RR=$(base_run "$O/run.restore.log" restore)
 say "还原复跑 pass=$(grep -oP '^pass=\K[0-9]+' "$O/run.restore.log") 红 $(wc -l < "$O/restore.red") 条 名单=$RR"
-say "SWEEP200: OK 臂数 $(ls "$O"/*.red | grep -vc 'base\|restore')（红条数逐臂现取，名单见 $O/*.red 与上方各臂行）"
+[ "$(wc -l < "$O/restore.red")" = 0 ] || die "还原复跑不绿 ⇒ 有注入残留或沙箱与入树形不同（本腿读数全部作废）"
+: > "$O/restore.done"
+
+# 臂账闭合闸（判定行不许在臂不齐时输出）：九臂 + base + restore 必须各有 .red 与 .state。
+#   上一版用 `ls *.red | grep -vc 'base\|restore'` 数臂：续跑跳过时臂没落 .red 也会**少计**，
+#   而"少计"在旧口径下仍是一条 OK 判定行（坑 648① 的写死枚数换成了另一种假绿）。
+MISS=""
+for a in base T1 T2 T3 T4 T5 T6 T7 T8 T9 restore; do
+  [ -f "$O/$a.red" ] && [ -f "$O/$a.state" ] || MISS="$MISS $a"
+done
+[ -z "$MISS" ] || die "臂账缺件:$MISS ⇒ 有臂没跑出 RESULT 或没落盘，判定行不输出"
+NARM=0
+for a in T1 T2 T3 T4 T5 T6 T7 T8 T9; do [ -f "$O/$a.red" ] && NARM=$((NARM + 1)); done
+NDEAD=0
+for a in T1 T2 T3 T4 T5 T6 T7 T8 T9; do grep -q '^DEAD' "$O/$a.state" && NDEAD=$((NDEAD + 1)); done
+say "臂账：注入臂 $NARM 个（尺名=\$O/T*.red 实测计数）态分布 RED=$(grep -l '^RED ' "$O"/T*.state 2>/dev/null | wc -l) PASS=$(grep -l '^PASS ' "$O"/T*.state 2>/dev/null | wc -l) DEAD=$NDEAD"
+[ "$NARM" = 9 ] || die "注入臂实测 $NARM != 9 ⇒ 臂账不闭合"
+say "SWEEP200: OK 臂数 $NARM（红条数与态逐臂现取，见上方各臂行与 $O/*.red/*.state）"
