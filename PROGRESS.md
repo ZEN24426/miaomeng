@@ -1,7 +1,7 @@
 # PROGRESS — 基于当前仓库实际文件的进度盘点
 
-- 盘点时刻：2026-12-22（同日按业主决策改版）；分支 `mutsumi`，HEAD `4d39970`
-- 全仓规模（实测，M1+M2 入树后）：`find src -name '*.cj' | wc -l` = **481 件 / 128,583 行**；`grep -rn '\[-\]' src` = **266 条**移植差异声明（M1/M2 未增删）
+- 盘点时刻：2026-12-22（同日按业主决策改版；同日 M3 物理拆包入树后刷新）；分支 `mutsumi`，HEAD `4c8fbc6`
+- 全仓规模（实测，M3 拆包后）：`find modules -name '*.cj' | wc -l` = **492 件 / 128,603 行**（拆包前 `src` 是 481 件 / 128,583 行；净 +11 件 = 9 个模块根占位 + 3 个目录链占位 − 删掉的 `src/mihomo.cj`，行数 +20 全是占位声明）；`src/` 目录已不存在；`grep -rn '\[-\]' modules` = **266 条**移植差异声明（M3 只改包名前缀，未增删）
 
 ## 零、验收锚点（2026-12-22 业主决策，覆盖此前所有流程口径）
 
@@ -16,19 +16,37 @@
   留到微内核主干全部编通后统一处理。
 - 一模块一节奏：改完 → 一次 `cjpm build` → 只修编译/类型错误 → `git commit` → 更新本文件 → 进下一模块。
 
-## 一、编译状态（2026-12-22 实测基线）
+## 一、编译状态（2026-12-22 M3 拆包后实测基线）
 
 | 工程 | 结果 |
 |---|---|
-| `miaomeng`（内核主工程） | **通过** — rc=0、`cjpm build success` 恰 1 次、**error 0**、warning 13（全为 unused variable/参数，如 `src/ntp/ntp/service.cj:100` 的 `tunnel`） |
-| `mihomo-cli` | **通过** — rc=0、success=1 |
-| `harbor-core-cj` | **通过** — rc=0、success=1 |
-| `verify`（回归面） | **通过** — rc=0、success=1；**只编不跑** |
+| `miaomeng`（内核 = 9 模块 workspace） | **通过** — rc=0、`cjpm build success` 恰 1 次、**error 0**、warning 13（全为 unused variable/参数，如 `modules/mutsumi_core/src/ntp/ntp/service.cj` 的 `tunnel`）；产出 153 枚 `.a` |
+| `mihomo-cli` | **通过** — rc=0、success=1、error 0；warning 取日志末条 `13 warnings generated`（是依赖模块的计数，非本工程自有源码）；`target/release/bin/main` 25,984,096 B |
+| `harbor-core-cj` | **通过** — rc=0、success=1、error 0；warning 末条 `2 warnings generated`；`target/release/bin/main` 25,817,792 B |
+| `verify`（回归面） | **通过** — rc=0、success=1、error 0；warning 末条 `389 warnings generated`（回归面自身）；**只编不跑** |
 
-（以上四工程编译于 2026-12-22 基线提交 `4d39970`+门禁存档 commit `a31c4db`；自此只编当前改动的工程。
-M1（`6100ed6`）与 M2（本次）各编 `miaomeng` 一次，均 rc=0 / error 0 / `cjpm build success` 恰 1 次。）
+（四工程均在拆包树上从零 `rm -rf target cjpm.lock` 重编。运行期旁证：`mihomo-cli/target/release/bin/main --help`
+能走到 `mortis_ctl.hub.entry.parseFlags(entry.cj:133)` 才抛 `Unknown option` ⇒ 跨 9 模块的符号解析与链接成立，
+且异常栈里的包名已是新名。）
 
 ⇒ **基线没有任何模块处于 [编译报错]。**
+
+## 一之二、cjpm 1.0.6 `[workspace]` 实测五条硬规则（M3 定案依据，探针 `/tmp/wsm`、`/tmp/ws2`）
+
+1. **`members` 不支持 glob**：`members = ["modules/*"]` → `Error: the path 'modules/*' of members field does not exist`。
+   ⇒ 计划 §目标架构 的写法不成立，必须显式列出每条成员路径（本树列 9 条）。
+2. **`name` 必须是标识符**：`mihomo.common`（点）与 `mutsumi-base`（连字符）都报
+   `Error: the 'name' field ... is wrong, the example is 'cjDemo'`；带点的 `[dependencies]` 键另报
+   `one of 'git' or 'path' fields must exist`。⇒ 计划里的 `mutsumi-base` / `mortis-ctl` 落树名为 `mutsumi_base` / `mortis_ctl`。
+3. **包路径被强制为「模块名 + 相对 src 的目录」**：`modules/x/src/pa/a.cj` 写 `package foo.pa` →
+   `Error: the package name in .../src/pa is wrong, the right name should be 'x.pa'`。
+   ⇒ **物理拆包必然连带全量改名**，"只搬目录、保留 `mihomo.*`"这条路在 1.0.6 上不存在。
+4. **目录自身必须含 `.cj` 才会扫描其子目录**，且**逐级生效**：src 根无件 →
+   `Warning: there is no '.cj' file in directory .../src, and its subdirectories will not be scanned` +
+   `Error: can not find the following dependencies`。⇒ 本树补 9 个模块根占位 + 3 个中间目录占位
+   （`mutsumi_contract/src/common`、`mutsumi_inbound/src/adapter`、`mutsumi_schema/src/common`）。
+5. **非成员的外部工程可以 `path` 依赖某个成员并链接出可执行件**（探针实跑输出正常）⇒ 三个兄弟工程不必并入 workspace，
+   只把 `mihomo = { path = "../miaomeng" }` 换成 9 条模块 path 即可。
 
 ## 二、主线模块（本阶段唯一允许改动的部分）
 
@@ -36,12 +54,38 @@ M1（`6100ed6`）与 M2（本次）各编 `miaomeng` 一次，均 rc=0 / error 0
 
 | 序 | 模块 | 现状 | 状态 | 说明 |
 |---|---|---|---|---|
-| **M1** | `src/hub/route` 推流取消位（#110） | 16 条`[-]` | **[过编译/已完成]** | commit `6100ed6`（4 件 / +119 −1）。`Request` 立取消位（`Ctx`/`AttachCancel`/`CancelRequest`/`IsCancelled`/`WaitCancelled`）+ `EnableDisconnectProbe` 只读探针；`handleConn` 每请求 `WithCancel`+`BindReader`，`WriteError` 分支先置取消位再关连接，keep-alive 加 `IsCancelled` 退出；`/traffic`+`/memory` 每拍查取消；`/logs` 新增 `Subscription.Interrupt()` + `WaitCancelled` 唤醒腿。**留 TODO 两处**：① WS 分支与 `connections` 的接管连接不能共用探针（会与 ws 帧读取抢字节）⇒ 静默期断连仍等下一次写失败；② HTTP pipelining 下探针会抢下一个请求体。一次 build 通过，告警 8↔8 与基线逐条同数 |
-| **M2** | `src/tunnel` RuntimeSnapshot **读侧**（Step3-②） | 1,393 行 / 1 件 | **[过编译/已完成]** | `configMux.lock()` **20 → 6 处**（commit `bdda5f3`），余下 6 处全是写侧（`UpdateRules`/`UpdateProxies`/`UpdateListeners`/`UpdateSniffer`/`SetMode`/`SetSniffing`，各配一次 `snapNowLocked` + 出锁 `publishSnapshot`，共 6 站点）——写侧必须继续持锁，它保证的是"换表 + 拍快照"这一代拼装不撕裂。14 处读侧全改 `currentSnapshot()`（现取调用点 10 处）：选路链在 `ResolveMetadata` 入口 **load 一次**、`snap` 沿 `matchRules → scanOnce → scanRules → directOrError` 下传（Rematch 重扫不再逐轮取锁），注册表访问器 `Rules`/`ProxiesFn`/`ProvidersFn`/`RuleProvidersFn`/`Listeners`/`currentMode`/`currentDispatcher`/`sniffingActive`/`IsSniffing` 也走快照。快照新增读侧出口 `dispatcher()`/`subRuleList()`/`proxiesMap()`/`providersMap()`/`ruleProvidersMap()`/`listenersMap()`/`rulesArray()`；容器面交**键值拷贝**（依据：`state.*` 映射的就地写现账 0 处，写侧一律整体换表）⇒ 顺带斩断 §三 记的"取到数组就地改⇒污染全局"。删 `getRulesLocked`/`scanRulesLocked` 改名 `scanRules`。`state.` 读写审计：6 处写全在锁内、锁外零读。一次 build 通过（rc=0、error 0），`tunnel.cj` 只剩两条既有 deprecated 告警（`connection.cj` 同族），零新告警。**已知面漂（不修，M6 收口）**：`verify/src/t_snapshot190.cj:248` 钉的是"锁内 getter 与调用方共享同一 Array"，读侧改快照后这条旧形不再成立 |
-| **M3** | **R1 物理拆包** `modules/*` | — | **[未开始]** | `ls -d modules` = 不存在；`cjpm.toml:1` 仍是 `[package]`。目标形态见计划 §目标架构（11 模块 + `[workspace] members=["modules/*"]`）。⚠ Step3-⓪ 的归属改判与接缝边 1/2/3/4 已入树，但**目录形态一字未动** |
-| **M4** | **C4 `mortis-ctl`** 独立控制面（含 netfilter/iptables 配置面） | — | **[未开始]** | 盘上无 `mortis-ctl` 任何文件；`hub/executor/executor.cj:552,562` 的 tproxy iptables 属此模块 |
-| M5 | `src/hub/entry` + `executor`（#111） | 1,192 行 / 2 件 / 26 条`[-]` | **[条件前置]** | **仅当**它硬阻塞控制面接口拆分时才做（`PUT /configs` 异步化顺序 #111），否则后置 |
+| **M1** | `mortis_ctl/src/hub/route` 推流取消位（#110） | 16 条`[-]` | **[过编译/已完成]** | commit `6100ed6`（4 件 / +119 −1）。`Request` 立取消位（`Ctx`/`AttachCancel`/`CancelRequest`/`IsCancelled`/`WaitCancelled`）+ `EnableDisconnectProbe` 只读探针；`handleConn` 每请求 `WithCancel`+`BindReader`，`WriteError` 分支先置取消位再关连接，keep-alive 加 `IsCancelled` 退出；`/traffic`+`/memory` 每拍查取消；`/logs` 新增 `Subscription.Interrupt()` + `WaitCancelled` 唤醒腿。**留 TODO 两处**：① WS 分支与 `connections` 的接管连接不能共用探针（会与 ws 帧读取抢字节）⇒ 静默期断连仍等下一次写失败；② HTTP pipelining 下探针会抢下一个请求体。一次 build 通过，告警 8↔8 与基线逐条同数 |
+| **M2** | `mutsumi_core/src/tunnel` RuntimeSnapshot **读侧**（Step3-②） | 1,393 行 / 1 件 | **[过编译/已完成]** | `configMux.lock()` **20 → 6 处**（commit `bdda5f3`），余下 6 处全是写侧（`UpdateRules`/`UpdateProxies`/`UpdateListeners`/`UpdateSniffer`/`SetMode`/`SetSniffing`，各配一次 `snapNowLocked` + 出锁 `publishSnapshot`，共 6 站点）——写侧必须继续持锁，它保证的是"换表 + 拍快照"这一代拼装不撕裂。14 处读侧全改 `currentSnapshot()`（现取调用点 10 处）：选路链在 `ResolveMetadata` 入口 **load 一次**、`snap` 沿 `matchRules → scanOnce → scanRules → directOrError` 下传（Rematch 重扫不再逐轮取锁），注册表访问器 `Rules`/`ProxiesFn`/`ProvidersFn`/`RuleProvidersFn`/`Listeners`/`currentMode`/`currentDispatcher`/`sniffingActive`/`IsSniffing` 也走快照。快照新增读侧出口 `dispatcher()`/`subRuleList()`/`proxiesMap()`/`providersMap()`/`ruleProvidersMap()`/`listenersMap()`/`rulesArray()`；容器面交**键值拷贝**（依据：`state.*` 映射的就地写现账 0 处，写侧一律整体换表）⇒ 顺带斩断 §三 记的"取到数组就地改⇒污染全局"。删 `getRulesLocked`/`scanRulesLocked` 改名 `scanRules`。`state.` 读写审计：6 处写全在锁内、锁外零读。一次 build 通过（rc=0、error 0），`tunnel.cj` 只剩两条既有 deprecated 告警（`connection.cj` 同族），零新告警。**已知面漂（不修，M6 收口）**：`verify/src/t_snapshot190.cj:248` 钉的是"锁内 getter 与调用方共享同一 Array"，读侧改快照后这条旧形不再成立 |
+| **M3** | **R1 物理拆包** `modules/*` | 9 模块 / 492 件 / 128,603 行 | **[过编译/已完成]** | commit `4c8fbc6`。落树划分（零代码改动、模块级无环，括号为包数/件数）：`mutsumi_base`(31/94) `mutsumi_log`(1/4) `mutsumi_schema`(4/11) `mutsumi_contract`(6/22) `mutsumi_core`(48/156) `mutsumi_proto`(21/63) `mutsumi_outbound`(4/38) `mutsumi_inbound`(22/76) `mortis_ctl`(5/28)（件数含占位件）。层序：base < log/contract < schema < core < proto < outbound < inbound < ctl。⚠ 与原计划的偏离与理由见 §一之二（glob / 命名 / 强制改名 / 目录占位）与下方"偏离说明"。**兄弟工程同批改写**：`mihomo-cli` 1 件、`harbor-core-cj` 1 件、`verify` 136 件（640 条 import + 4 处反射 FQN 字面量），三者依赖由 `mihomo = { path = "../miaomeng" }` 换成 9 条模块 path；未改写的 `mihomo.` 只剩 `verify/src/t_fakeip.cj` 的域名字面量 `"mihomo.test"`×4 与 `t_reality150c.cj:971` 的用例名前缀（不是包引用）。改写器：`/tmp/recut/apply.py`（内核）+ `/tmp/recut/sibling.py`（兄弟），尺子同源 `/tmp/recut/split-plan.json`；兄弟工程不在版本控制下，改写前已 `tar` 备份到 `/tmp/recut/siblings.bak.tar` |
+| **M4** | **C4 `mortis-ctl`** 独立控制面（含 netfilter/iptables 配置面） | 28 件 / 9,390 行已在 `modules/mortis_ctl/` | **[仅骨架/含TODO]** | **拆包侧已落位**：`mortis_ctl` 作为 workspace 成员编通（5 包：`config`/`hub`/`hub.entry`/`hub.executor`/`hub.route`）。**未做的部分**：控制面自身的 netfilter/iptables 配置面独立化（`modules/mortis_ctl/src/hub/executor/executor.cj:552` 的 `updateIPTables`（现取 :557 只打 `[IPTABLES] ... not ported yet` 警告）仍与内核同进程调用）与 `#111` `PUT /configs` 异步化顺序 |
+| M5 | `mortis_ctl/src/hub/entry` + `hub/executor`（#111） | 1,192 行 / 2 件 / 26 条`[-]` | **[条件前置]** | **仅当**它硬阻塞控制面接口拆分时才做（`PUT /configs` 异步化顺序 #111），否则后置 |
 | M6 | 关键契约测试与 Bug 统一修尾 | — | **[第 4 步]** | 主干编通后统一做 |
+
+### M3 偏离说明：为什么是 9 模块而不是计划的 11 个
+
+计划 §目标架构 要 11 个模块（含独立的 `mutsumi-resolve` / `mutsumi-geo`）。按包级 import 图（142 包 / 793 边，
+任务 #108 已证是 DAG）实算模块级划分：**保持 `resolve`/`geo` 独立时模块级出现非平凡 SCC**，而业主决策要求
+"本阶段严禁修改非主线内容"⇒ 只能用**零代码改动**的划分。用 `/tmp/recut/eval.py` 逐个候选判定（下表 8 行；候选集里的 `C6` 键值与 `C0` 同为空映射，判定时同值故不重复列）：
+
+| 候选 | 模块级非平凡 SCC |
+|---|---|
+| 现图（计划 11 模块） | 1 个环 / 7 节点 |
+| transport 合入 core | 1 个环 / 6 节点 |
+| resolve 合入 core | 1 个环 / 6 节点 |
+| geo 合入 core | 1 个环 / 6 节点 |
+| resolve+geo 合入 core | 1 个环 / 5 节点 |
+| profile 入 core | 1 个环 / 3 节点 |
+| **resolve+geo+profile 入 core（C7）** | **0（无环）** |
+| C7 + transport 入 core（C8） | 0，但只剩 8 模块 |
+
+取 **C7**，另加七项包归属改判来断开剩下的边（下表逐条注明它断的是哪条）：
+`common.callback → contract`（断 base→contract 环）、`common.convert → schema`（断 base→schema 环）、
+`adapter.inbound → inbound`、`listener.config → inbound`（撤销计划"listener/config 上移 ctl"）、
+`component.resource → core`（撤销计划"resource 上移 ctl"）、`adapter 工厂 → outbound`（撤销计划"adapter → ctl"）、
+`common.dnsmsg → base`（并入后 resolve 只剩 1 包，不单独立模块）。
+⇒ 代价：`mutsumi-resolve` / `mutsumi-geo` 两个模块**本批不独立**。要让它们分离，需反向 4 条包边
+（`component.dialer → component.resolver`、`component.tls → ntp`、`tunnel → component.resolver`、
+`component.geodata → component.resource`）——那是代码改动，挂到 M6 之后再议。
 
 ## 三、已挂起项（本阶段严禁修改）
 
@@ -63,8 +107,10 @@ M1（`6100ed6`）与 M2（本次）各编 `miaomeng` 一次，均 rc=0 / error 0
 
 1. **M1 #110**：✅ 完成（`6100ed6`）。两处 WS/pipelining 残项留 TODO，见 §二 M1 行。
 2. **M2 D1 读侧**：✅ 完成（`bdda5f3`）。`configMux.lock()` 20 → 6（余 6 处皆写侧），读侧 14 处全走快照。
-3. **M3 R1 物理拆包** → **M4 C4 `mortis-ctl`**：按 11 模块目录形态搬移 + `[workspace]`；`C2 #111` 仅在硬阻塞接口拆分时插队。
+3. **M3 R1 物理拆包** → **M4 C4 `mortis-ctl`**：✅ M3 完成（`4c8fbc6`，落 9 模块而非 11，理由见 §二 M3 偏离说明）；
+   M4 的模块目录已随之落位并编通，**剩下的只是控制面自身的 iptables/`#111` 拆分**，`C2 #111` 仅在硬阻塞接口拆分时插队。
 4. **M6**：主干编通后统一修 Bug + 补关键契约测试（含 §二 M2 行的面漂一条）。
+   **主干现已编通**（四工程 rc=0 / error 0）⇒ M6 的前置条件成立，可开工。
 
 ## 五、遗留不确定项（不再作为事实引用）
 
