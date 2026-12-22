@@ -8,7 +8,7 @@ package mihomo.tunnel
 //     匹配读重入语义；仓内探针 tools/refactor-gate/stage/mux180.cj 复验，#107 定案）；
 //   - Go 包级 var 收敛到 tunnelState 实例 + configMux 保护；
 //   - Go match() → matchRules()（match 是 Cangjie 关键字，pitfall #35）；
-//     无标签 continue 的多层规则扫描重构为 ScanOutcome 枚举 + scanRulesLocked；
+//     无标签 continue 的多层规则扫描重构为 ScanOutcome 枚举 + scanRules（Step3-② 后不带锁）；
 //   - Go peekMutex「主线程 lock、嗅探线程 unlock」不可直译（std.sync.Mutex
 //     属主校验 + 同线程重入，跨线程 unlock 抛 IllegalSynchronizationStateException 且不放锁，
 //     tools/refactor-gate/stage/mux180.cj 实证）→ PeekHandoff 单向交接原语；
@@ -182,6 +182,85 @@ public class RuntimeSnapshot {
         }
     }
 
+    // dispatcher：这一代的嗅探器实例。交出的共享对象本身不受 configMux 保护（与旧路径同），
+    // 快照只保证"取到哪一代"，不复制嗅探器。
+    public func dispatcher(): Option<sniffer.Dispatcher> {
+        return snapDispatcher
+    }
+
+    // subRuleList：命中的子规则表本体。扫描循环靠它把"查子表"降成一次哈希查找，
+    // 否则每个规则元素都要走 subRuleAt 的查表 + 越界判定，比省下的锁还贵。
+    public func subRuleList(name: String): Option<Array<constant.Rule>> {
+        return snapSubRules.get(name)
+    }
+
+    // ---- 注册表容器面（ctl / 面板 / reload 的冷路径；热路径一律走 lookupProxy、ruleAt）----
+    //
+    // 交出的是**键值拷贝**而不是 state 里那张 live map。安全性依据：写侧只整体换表、从不就地改
+    // 这些映射（现账：state.providers / state.ruleProviders / state.listeners / state.subRules 的
+    // 就地写为 0 处，全部走 Update*）⇒ 对只读调用方看"这一代"与看"取锁后的 live map"等价，
+    // 而拷贝顺带让调用方再也改不到配置态（对照 features.md PROBE K：Array 赋值共享元素存储）。
+    // 四张表各写一遍而不抽泛型助手：HashMap 的键约束是 Hashable，抽助手要把约束写进签名，
+    // 而这里没有可复用的第二处调用者。
+    public func proxiesMap(): HashMap<String, constant.Proxy> {
+        let out = HashMap<String, constant.Proxy>()
+        for (k in snapProxies.keys()) {
+            match (snapProxies.get(k)) {
+                case Some(v) =>
+                    out.add(k, v)
+                case None =>
+                    ()
+            }
+        }
+        return out
+    }
+
+    public func providersMap(): HashMap<String, P.ProxyProvider> {
+        let out = HashMap<String, P.ProxyProvider>()
+        for (k in snapProviders.keys()) {
+            match (snapProviders.get(k)) {
+                case Some(v) =>
+                    out.add(k, v)
+                case None =>
+                    ()
+            }
+        }
+        return out
+    }
+
+    public func ruleProvidersMap(): HashMap<String, P.RuleProvider> {
+        let out = HashMap<String, P.RuleProvider>()
+        for (k in snapRuleProviders.keys()) {
+            match (snapRuleProviders.get(k)) {
+                case Some(v) =>
+                    out.add(k, v)
+                case None =>
+                    ()
+            }
+        }
+        return out
+    }
+
+    public func listenersMap(): HashMap<String, constant.InboundListener> {
+        let out = HashMap<String, constant.InboundListener>()
+        for (k in snapListeners.keys()) {
+            match (snapListeners.get(k)) {
+                case Some(v) =>
+                    out.add(k, v)
+                case None =>
+                    ()
+            }
+        }
+        return out
+    }
+
+    // rulesArray：规则表拷贝。快照侧已是 ArrayList（与调用方传入的 Array 解耦），这里再出一份
+    // Array 只为保住旧 Rules() 的返回型；面板逐条渲染本就是 O(规则数)，拷贝与遍历同阶。
+    public func rulesArray(): Array<constant.Rule> {
+        let n = snapRules.size
+        return Array<constant.Rule>(n, { i => snapRules[i] })
+    }
+
     // 冷路径枚举面（ctl 侧对拍/面板用；每次付一份键拷贝，热路径不许调）。
     public func proxyNames(): ArrayList<String> {
         let out = ArrayList<String>()
@@ -227,8 +306,12 @@ public class RuntimeSnapshot {
 private let CURRENT = AtomicReference<RuntimeSnapshot>(RuntimeSnapshot.empty())
 
 // currentSnapshot：读侧唯一入口。硬规则——每"操作"（一条 TCP 连接选路 / 一个 UDP 会话）最多 load
-// 一次，快照作参数沿调用链下传，被调函数内不许再取（今天 Rules()/ProxiesFn()/ProvidersFn()/
-// RuleProvidersFn()/currentMode() 各取一次 configMux，正是这个温床）。
+// 一次，快照作参数沿调用链下传，被调函数内不许再取。
+// Step3-② 已接入：选路链（ResolveMetadata → matchRules → scanOnce → scanRules → directOrError）
+// 只在入口 load 一次；注册表访问器（Rules/ProxiesFn/ProvidersFn/RuleProvidersFn/Listeners/
+// currentMode/currentDispatcher/sniffingActive/IsSniffing）也改走快照，configMux 现只剩六处写侧
+// （UpdateRules/UpdateProxies/UpdateListeners/UpdateSniffer/SetMode/SetSniffing）——写侧必须继续
+// 持锁，它保证的是"换表 + 拍快照"这一代拼装不撕裂。
 public func currentSnapshot(): RuntimeSnapshot {
     return CURRENT.load()
 }
@@ -336,27 +419,18 @@ public func SetSniffing(b: Bool): Unit {
 }
 
 public func IsSniffing(): Bool {
-    configMux.lock()
-    let v = state.sniffingEnable
-    configMux.unlock()
-    return v
+    return currentSnapshot().sniffing()
 }
 
 // ---- 注册表 ----
 
 // Rules return all rules
 public func Rules(): Array<constant.Rule> {
-    configMux.lock()
-    let r = state.rules
-    configMux.unlock()
-    return r
+    return currentSnapshot().rulesArray()
 }
 
 public func Listeners(): HashMap<String, constant.InboundListener> {
-    configMux.lock()
-    let l = state.listeners
-    configMux.unlock()
-    return l
+    return currentSnapshot().listenersMap()
 }
 
 // UpdateRules handle update rules
@@ -372,10 +446,7 @@ public func UpdateRules(newRules: Array<constant.Rule>, newSubRule: HashMap<Stri
 }
 
 func ProxiesFn(): HashMap<String, constant.Proxy> {
-    configMux.lock()
-    let p = state.proxies
-    configMux.unlock()
-    return p
+    return currentSnapshot().proxiesMap()
 }
 
 // Proxies return all proxies
@@ -384,10 +455,7 @@ public func Proxies(): HashMap<String, constant.Proxy> {
 }
 
 func ProvidersFn(): HashMap<String, P.ProxyProvider> {
-    configMux.lock()
-    let p = state.providers
-    configMux.unlock()
-    return p
+    return currentSnapshot().providersMap()
 }
 
 // Providers return all compatible providers
@@ -396,10 +464,7 @@ public func Providers(): HashMap<String, P.ProxyProvider> {
 }
 
 func RuleProvidersFn(): HashMap<String, P.RuleProvider> {
-    configMux.lock()
-    let rp = state.ruleProviders
-    configMux.unlock()
-    return rp
+    return currentSnapshot().ruleProvidersMap()
 }
 
 // RuleProviders return all loaded rule providers
@@ -437,10 +502,7 @@ public func UpdateSniffer(dispatcher: sniffer.Dispatcher): Unit {
 // ---- Mode / FindProcessMode ----
 
 func currentMode(): constant.TunnelMode {
-    configMux.lock()
-    let m = state.mode
-    configMux.unlock()
-    return m
+    return currentSnapshot().mode()
 }
 
 // Mode return current mode
@@ -477,18 +539,13 @@ func isHandle(t: constant.Type): Bool {
 }
 
 func currentDispatcher(): Option<sniffer.Dispatcher> {
-    configMux.lock()
-    let d = state.snifferDispatcher
-    configMux.unlock()
-    return d
+    return currentSnapshot().dispatcher()
 }
 
 func sniffingActive(): Bool {
-    configMux.lock()
-    let active = state.sniffingEnable && state.snifferDispatcher.isSome() &&
-        (state.snifferDispatcher.getOrThrow()).Enable()
-    configMux.unlock()
-    return active
+    // 与旧表达式同判据：开关位 + 有 dispatcher + 该 dispatcher 自己开着。
+    let snap = currentSnapshot()
+    return snap.sniffing() && snap.dispatcherEnabled()
 }
 
 // ---- Metadata 预处理 ----
@@ -578,11 +635,16 @@ func baseName(p: String): String {
 
 // ResolveMetadata：SpecialProxy 直查 / Direct / Global / 规则匹配
 // （对照 Go resolveMetadata；公开供 verify 测试）。
+//
+// Step3-② 读侧：整个操作只在入口取**一次** currentSnapshot()，其后的查表、判模式、
+// 规则扫描全部吃这一代快照（snap 沿调用链下传，被调函数内不再 load）。改前这里是
+// 五次取 configMux（SpecialProxy 查表 + checkPassRuleFn + currentMode + DIRECT/GLOBAL
+// 查表 + matchRules 里 scanOnce 每轮一次），Rematch 重扫还会把取锁次数乘上轮数。
+// 一致性收益顺带：一次选路不会跨代（旧路径中途 reload 会让 mode 与 proxies 来自不同代）。
 public func ResolveMetadata(metadata: constant.Metadata): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
+    let snap = currentSnapshot()
     if (metadata.SpecialProxy != "") {
-        configMux.lock()
-        let pOpt = state.proxies.get(metadata.SpecialProxy)
-        configMux.unlock()
+        let pOpt = snap.lookupProxy(metadata.SpecialProxy)
         match (pOpt) {
             case Some(proxy) =>
                 return (Some(proxy), None, None)
@@ -650,9 +712,7 @@ public func ResolveMetadata(metadata: constant.Metadata): (Option<constant.Proxy
     }
     let checkPassRuleFn = { adapterName: String =>
         var hit = false
-        configMux.lock()
-        let adapterOpt = state.proxies.get(adapterName)
-        configMux.unlock()
+        let adapterOpt = snap.lookupProxy(adapterName)
         match (adapterOpt) {
             case Some(adapter) =>
                 var aOpt: Option<constant.Proxy> = Some(adapter)
@@ -683,11 +743,9 @@ public func ResolveMetadata(metadata: constant.Metadata): (Option<constant.Proxy
 
     let helper = constant.RuleMatchHelper(Some(resolveIPFn), helperFindProcess, Some(checkPassRuleFn))
 
-    match (currentMode()) {
+    match (snap.mode()) {
         case constant.TunnelMode.Direct =>
-            configMux.lock()
-            let pOpt = state.proxies.get("DIRECT")
-            configMux.unlock()
+            let pOpt = snap.lookupProxy("DIRECT")
             match (pOpt) {
                 case Some(p) =>
                     return (Some(p), None, None)
@@ -695,9 +753,7 @@ public func ResolveMetadata(metadata: constant.Metadata): (Option<constant.Proxy
                     return (None, None, Some(Exception("proxy DIRECT not found")))
             }
         case constant.TunnelMode.Global =>
-            configMux.lock()
-            let pOpt = state.proxies.get("GLOBAL")
-            configMux.unlock()
+            let pOpt = snap.lookupProxy("GLOBAL")
             match (pOpt) {
                 case Some(p) =>
                     return (Some(p), None, None)
@@ -705,7 +761,7 @@ public func ResolveMetadata(metadata: constant.Metadata): (Option<constant.Proxy
                     return (None, None, Some(Exception("proxy GLOBAL not found")))
             }
         case _ =>
-            return matchRules(metadata, helper)
+            return matchRules(snap, metadata, helper)
     }
     return (None, None, None) // 不可达
 }
@@ -721,17 +777,17 @@ enum ScanOutcome {
 // matchRules：规则匹配主循环——Rematch 代理更新 metadata 后重扫，链上
 // 同名环检测（对照 Go match；match 是关键字故改名，公开供 verify 测试）。
 //
-// #106（红线①「数据面不得持锁跨网络」）：configMux 只保护「读规则表 + 取代理
-// 指针」这一段（scanOnce 内），Rematch 代理的 DialContext/Close 一律在锁外做。
+// #106（红线①「数据面不得持锁跨网络」）：Rematch 代理的 DialContext/Close 一律在扫描段之外做。
 // 改前整个 while 循环连同拨号一起持锁，一台握手慢的 rematch 代理会把
 // PUT /configs（UpdateRules/UpdateProxies）与所有并发连接的规则匹配全排在
 // configMux 上——与 ssh.cj 的 #170 同族形状，母件 records/SSHLD-189-170.md。
-// 带出锁的是 Proxy/Rule 的**对象引用**：reload 是整体替换 map 内容而非原地改
-// 这些对象，出了锁它们依旧可读。
-public func matchRules(metadata: constant.Metadata, helper: constant.RuleMatchHelper): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
+// Step3-② 读侧接入后更强：扫描段本身也不再取锁，规则表/代理表都来自调用方下传的
+// 这一代快照（每操作只在 ResolveMetadata 入口 load 一次），所以 Rematch 重扫的轮数
+// 不再乘上取锁次数；带出快照的是 Proxy/Rule 的对象引用，reload 只整体换表不改这些对象。
+public func matchRules(snap: RuntimeSnapshot, metadata: constant.Metadata, helper: constant.RuleMatchHelper): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
     let rematchChain = ArrayList<String>() // 本轮调用的本地态，不跨线程，无须入锁
     while (true) {
-        let step = scanOnce(metadata, helper, rematchChain)
+        let step = scanOnce(snap, metadata, helper, rematchChain)
         match (step) {
             case MatchStep.Done(ret) =>
                 return ret
@@ -766,33 +822,28 @@ enum MatchStep {
     Done((Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>)) | MetaUpdate(constant.Proxy, constant.Rule)
 }
 
-// scanOnce：单轮扫描 + 环检测，全程只在这一小段持 configMux。
-func scanOnce(metadata: constant.Metadata, helper: constant.RuleMatchHelper, rematchChain: ArrayList<String>): MatchStep {
-    configMux.lock()
-    try {
-        return match (scanRulesLocked(metadata, helper)) {
-            case ScanOutcome.Miss =>
-                MatchStep.Done(directOrError())
-            case ScanOutcome.Hit(proxy, rule) =>
-                MatchStep.Done((Some(proxy), Some(rule), None))
-            case ScanOutcome.Rematch(rematchProxy, rematchRule) =>
-                if (rematchChain.contains(rematchProxy.Name())) {
-                    Warnln("[Rule] rematch cycle detected on ${rematchProxy.Name()}")
-                    MatchStep.Done((Some(rematchProxy), Some(rematchRule), None))
-                } else {
-                    rematchChain.add(rematchProxy.Name())
-                    MatchStep.MetaUpdate(rematchProxy, rematchRule)
-                }
-        }
-    } finally {
-        configMux.unlock()
+// scanOnce：单轮扫描 + 环检测。读侧无锁（Step3-②）：所有查表都走下传的 snap。
+func scanOnce(snap: RuntimeSnapshot, metadata: constant.Metadata, helper: constant.RuleMatchHelper, rematchChain: ArrayList<String>): MatchStep {
+    return match (scanRules(snap, metadata, helper)) {
+        case ScanOutcome.Miss =>
+            MatchStep.Done(directOrError(snap))
+        case ScanOutcome.Hit(proxy, rule) =>
+            MatchStep.Done((Some(proxy), Some(rule), None))
+        case ScanOutcome.Rematch(rematchProxy, rematchRule) =>
+            if (rematchChain.contains(rematchProxy.Name())) {
+                Warnln("[Rule] rematch cycle detected on ${rematchProxy.Name()}")
+                MatchStep.Done((Some(rematchProxy), Some(rematchRule), None))
+            } else {
+                rematchChain.add(rematchProxy.Name())
+                MatchStep.MetaUpdate(rematchProxy, rematchRule)
+            }
     }
 }
 
 // directOrError：规则全部 miss 时的 DIRECT 兜底（Go 依赖 hub 预置 DIRECT，
 // 缺失时返回错误防 None 解包）。
-func directOrError(): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
-    let pOpt = state.proxies.get("DIRECT")
+func directOrError(snap: RuntimeSnapshot): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exception>) {
+    let pOpt = snap.lookupProxy("DIRECT")
     match (pOpt) {
         case Some(p) =>
             return (Some(p), None, None)
@@ -801,16 +852,32 @@ func directOrError(): (Option<constant.Proxy>, Option<constant.Rule>, Option<Exc
     }
 }
 
-// scanRulesLocked：单轮规则扫描（须持 configMux；对照 Go match 的 GetRules
-// 标签循环体）。Pass → 下一规则（Go continue GetRules）；Rematch 元素 →
-// 上抛 Rematch；UDP 且原始 adapter 不支持 → 下一规则。
-func scanRulesLocked(metadata: constant.Metadata, helper: constant.RuleMatchHelper): ScanOutcome {
-    for (rule in getRulesLocked(metadata)) {
+// scanRules：单轮规则扫描（对照 Go match 的 GetRules 标签循环体）。Pass → 下一规则
+// （Go continue GetRules）；Rematch 元素 → 上抛 Rematch；UDP 且原始 adapter 不支持 →
+// 下一规则。规则表来源与旧 getRulesLocked 同判据：SpecialRules 命中子表即用子表，
+// 否则用默认表；两张表都是快照里的只读载体，取值走索引以免逐元素查哈希。
+func scanRules(snap: RuntimeSnapshot, metadata: constant.Metadata, helper: constant.RuleMatchHelper): ScanOutcome {
+    let sub = snap.subRuleList(metadata.SpecialRules)
+    match (sub) {
+        case Some(_) =>
+            Debugln("[Rule] use ${metadata.SpecialRules} rules")
+        case None =>
+            Debugln("[Rule] use default rules")
+    }
+    let total = match (sub) {
+        case Some(v) => v.size
+        case None => snap.ruleCount()
+    }
+    for (i in 0..total) {
+        let rule = match (sub) {
+            case Some(v) => v[i]
+            case None => snap.ruleAt(i).getOrThrow()
+        }
         let (matched, ada) = rule.Match(metadata, helper)
         if (!matched) {
             continue
         }
-        let adapterOpt = state.proxies.get(ada)
+        let adapterOpt = snap.lookupProxy(ada)
         if (adapterOpt.isNone()) {
             continue
         }
@@ -847,17 +914,6 @@ func scanRulesLocked(metadata: constant.Metadata, helper: constant.RuleMatchHelp
         return ScanOutcome.Hit(adapter, rule)
     }
     return ScanOutcome.Miss
-}
-
-func getRulesLocked(metadata: constant.Metadata): Array<constant.Rule> {
-    match (state.subRules.get(metadata.SpecialRules)) {
-        case Some(sr) =>
-            Debugln("[Rule] use ${metadata.SpecialRules} rules")
-            return sr
-        case None =>
-            Debugln("[Rule] use default rules")
-            return state.rules
-    }
 }
 
 // ---- retry ----
