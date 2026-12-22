@@ -1,7 +1,7 @@
 # PROGRESS — 基于当前仓库实际文件的进度盘点
 
-- 盘点时刻：2026-12-22（同日按业主决策改版；同日 M3 物理拆包入树 + M4 iptables 面移植后刷新）；分支 `mutsumi`，HEAD `3f08bcf`
-- 全仓规模（实测）：`find modules -name '*.cj' | wc -l` = **493 件 / 128,908 行**（M3 拆包落树时 492 件 / 128,603 行；M4 新增 `mortis_ctl/src/hub/executor/iptables.cj` 一件 / 255 行，`executor.cj` 随之净增）；`src/` 目录已不存在；`grep -rn '\[-\]' modules` = **265 条**移植差异声明（原 266：`updateIPTables` 的「未移植」桩改成真实调用链后净 −1）
+- 盘点时刻：2026-12-22（同日按业主决策改版；同日 M3 物理拆包入树 + M4 iptables 面移植 + M6 首格收面漂后刷新）；分支 `mutsumi`，HEAD `69409d9`
+- 全仓规模（实测）：`find modules -name '*.cj' | wc -l` = **493 件 / 128,911 行**（M3 拆包落树时 492 件 / 128,603 行；M4 新增 `mortis_ctl/src/hub/executor/iptables.cj` 一件 / 255 行；M6 首格给 `tunnel.cj` 头注补一条代际 `[-]` 说明 +3 行）；`src/` 目录已不存在；`grep -rn '\[-\]' modules` = **266 条**移植差异声明（M4 后一度降到 265，M6 把"读侧快照代际"登记为新差异项又回到 266）
 
 ## 零、验收锚点（2026-12-22 业主决策，覆盖此前所有流程口径）
 
@@ -71,11 +71,11 @@
 | 序 | 模块 | 现状 | 状态 | 说明 |
 |---|---|---|---|---|
 | **M1** | `mortis_ctl/src/hub/route` 推流取消位（#110） | 16 条`[-]` | **[过编译/已完成]** | commit `6100ed6`（4 件 / +119 −1）。`Request` 立取消位（`Ctx`/`AttachCancel`/`CancelRequest`/`IsCancelled`/`WaitCancelled`）+ `EnableDisconnectProbe` 只读探针；`handleConn` 每请求 `WithCancel`+`BindReader`，`WriteError` 分支先置取消位再关连接，keep-alive 加 `IsCancelled` 退出；`/traffic`+`/memory` 每拍查取消；`/logs` 新增 `Subscription.Interrupt()` + `WaitCancelled` 唤醒腿。**留 TODO 两处**：① WS 分支与 `connections` 的接管连接不能共用探针（会与 ws 帧读取抢字节）⇒ 静默期断连仍等下一次写失败；② HTTP pipelining 下探针会抢下一个请求体。一次 build 通过，告警 8↔8 与基线逐条同数 |
-| **M2** | `mutsumi_core/src/tunnel` RuntimeSnapshot **读侧**（Step3-②） | 1,393 行 / 1 件 | **[过编译/已完成]** | `configMux.lock()` **20 → 6 处**（commit `bdda5f3`），余下 6 处全是写侧（`UpdateRules`/`UpdateProxies`/`UpdateListeners`/`UpdateSniffer`/`SetMode`/`SetSniffing`，各配一次 `snapNowLocked` + 出锁 `publishSnapshot`，共 6 站点）——写侧必须继续持锁，它保证的是"换表 + 拍快照"这一代拼装不撕裂。14 处读侧全改 `currentSnapshot()`（现取调用点 10 处）：选路链在 `ResolveMetadata` 入口 **load 一次**、`snap` 沿 `matchRules → scanOnce → scanRules → directOrError` 下传（Rematch 重扫不再逐轮取锁），注册表访问器 `Rules`/`ProxiesFn`/`ProvidersFn`/`RuleProvidersFn`/`Listeners`/`currentMode`/`currentDispatcher`/`sniffingActive`/`IsSniffing` 也走快照。快照新增读侧出口 `dispatcher()`/`subRuleList()`/`proxiesMap()`/`providersMap()`/`ruleProvidersMap()`/`listenersMap()`/`rulesArray()`；容器面交**键值拷贝**（依据：`state.*` 映射的就地写现账 0 处，写侧一律整体换表）⇒ 顺带斩断 §三 记的"取到数组就地改⇒污染全局"。删 `getRulesLocked`/`scanRulesLocked` 改名 `scanRules`。`state.` 读写审计：6 处写全在锁内、锁外零读。一次 build 通过（rc=0、error 0），`tunnel.cj` 只剩两条既有 deprecated 告警（`connection.cj` 同族），零新告警。**已知面漂（不修，M6 收口）**：`verify/src/t_snapshot190.cj:248` 钉的是"锁内 getter 与调用方共享同一 Array"，读侧改快照后这条旧形不再成立 |
+| **M2** | `mutsumi_core/src/tunnel` RuntimeSnapshot **读侧**（Step3-②） | 1,396 行 / 1 件 | **[过编译/已完成]** | `configMux.lock()` **20 → 6 处**（commit `bdda5f3`），余下 6 处全是写侧（`UpdateRules`/`UpdateProxies`/`UpdateListeners`/`UpdateSniffer`/`SetMode`/`SetSniffing`，各配一次 `snapNowLocked` + 出锁 `publishSnapshot`，共 6 站点）——写侧必须继续持锁，它保证的是"换表 + 拍快照"这一代拼装不撕裂。14 处读侧全改 `currentSnapshot()`（现取调用点 10 处）：选路链在 `ResolveMetadata` 入口 **load 一次**、`snap` 沿 `matchRules → scanOnce → scanRules → directOrError` 下传（Rematch 重扫不再逐轮取锁），注册表访问器 `Rules`/`ProxiesFn`/`ProvidersFn`/`RuleProvidersFn`/`Listeners`/`currentMode`/`currentDispatcher`/`sniffingActive`/`IsSniffing` 也走快照。快照新增读侧出口 `dispatcher()`/`subRuleList()`/`proxiesMap()`/`providersMap()`/`ruleProvidersMap()`/`listenersMap()`/`rulesArray()`；容器面交**键值拷贝**（依据：`state.*` 映射的就地写现账 0 处，写侧一律整体换表）⇒ 顺带斩断 §三 记的"取到数组就地改⇒污染全局"。删 `getRulesLocked`/`scanRulesLocked` 改名 `scanRules`。`state.` 读写审计：6 处写全在锁内、锁外零读。一次 build 通过（rc=0、error 0），`tunnel.cj` 只剩两条既有 deprecated 告警（`connection.cj` 同族），零新告警。**面漂已于 M6 首格收口（2026-12-22）**：`tunnel.cj` 现 **1,396 行**，`configMux.lock()` 现取仍是 **6 处**。三处旧形按新语义改写并复验 —— `t_snapshot190.cj` 的「锁内 getter 共享调用方 Array」改钉「getter 读快照拷贝」、`t_snapshot190.cj` 的「扫描窗口内探针拿不到锁」翻向为「拿得到」（并把初值 `true` 改 `false` 防恒真）、`t_matchlock189.cj` §3 的「拨号途中重载本轮可见」改钉「本轮看同一代、下一条连接可见」（新增 3 条下一代表证，面 26→29）。复跑 `VERIFY_ONLY=190A` **35/0 ×2**、`VERIFY_ONLY=189A` **29/0 ×2** |
 | **M3** | **R1 物理拆包** `modules/*` | 9 模块 / 492 件 / 128,603 行 | **[过编译/已完成]** | commit `4c8fbc6`。落树划分（零代码改动、模块级无环，括号为包数/件数）：`mutsumi_base`(31/94) `mutsumi_log`(1/4) `mutsumi_schema`(4/11) `mutsumi_contract`(6/22) `mutsumi_core`(48/156) `mutsumi_proto`(21/63) `mutsumi_outbound`(4/38) `mutsumi_inbound`(22/76) `mortis_ctl`(5/28)（件数含占位件）。层序：base < log/contract < schema < core < proto < outbound < inbound < ctl。⚠ 与原计划的偏离与理由见 §一之二（glob / 命名 / 强制改名 / 目录占位）与下方"偏离说明"。**兄弟工程同批改写**：`mihomo-cli` 1 件、`harbor-core-cj` 1 件、`verify` 136 件（640 条 import + 4 处反射 FQN 字面量），三者依赖由 `mihomo = { path = "../miaomeng" }` 换成 9 条模块 path；未改写的 `mihomo.` 只剩 `verify/src/t_fakeip.cj` 的域名字面量 `"mihomo.test"`×4 与 `t_reality150c.cj:971` 的用例名前缀（不是包引用）。改写器：`/tmp/recut/apply.py`（内核）+ `/tmp/recut/sibling.py`（兄弟），尺子同源 `/tmp/recut/split-plan.json`；兄弟工程不在版本控制下，改写前已 `tar` 备份到 `/tmp/recut/siblings.bak.tar` |
 | **M4** | **C4 `mortis-ctl`** 独立控制面（含 netfilter/iptables 配置面） | 29 件 / 9,695 行已在 `modules/mortis_ctl/` | **[过编译/已完成]** | **拆包侧已落位**：`mortis_ctl` 作为 workspace 成员编通（5 包：`config`/`hub`/`hub.entry`/`hub.executor`/`hub.route`）。**iptables 面已移植**（commit `3f08bcf`）：新增 `mortis_ctl/src/hub/executor/iptables.cj`（255 行）按上游 `listener/tproxy/tproxy_iptables.go` 逐条同序落 `setTProxyIPTables` / `cleanupTProxyIPTables`（ip rule+route、sysctl 与 4 条 FORWARD、`mihomo_divert`/`mihomo_prerouting`/`mihomo_output`/`mihomo_dns_output` 四条链、nat PREROUTING REDIRECT 与 POSTROUTING MASQUERADE、15 条保留网段 RETURN）；`executor.cj:560` 的 `updateIPTables` 由「未移植」桩改为真实调用链（先清理 → `Enable`/`Tun.Enable`/`tproxy-port>0`/`DNS.Enable`/`ParseAddrPort(DNS.Listen)` 前置判定 → `DefaultRoutingMark` 0→2158 → 装规则），`Shutdown()` 补摘规则。两处有意偏离写进文件头：① 命令逐参数传 `execvp` 不过 shell（配置串不先进 shell）；② `-m mark --mark` 用十进制而非 `%#x`。**第三处偏离是行为改动**：上游失败 `os.Exit(2)`，此处只记 `Errorln` 继续跑——因 `updateIPTables` 在 reload 路径（`executor.cj:127`）也被调用，一次 iptables 失败不该带走整个进程。**未做的部分**：`#111` `PUT /configs` 异步化顺序（挂 M5，仅在硬阻塞时才插队） |
 | M5 | `mortis_ctl/src/hub/entry` + `hub/executor`（#111） | 1,192 行 / 2 件 / 26 条`[-]` | **[条件前置]** | **仅当**它硬阻塞控制面接口拆分时才做（`PUT /configs` 异步化顺序 #111），否则后置 |
-| M6 | 关键契约测试与 Bug 统一修尾 | — | **[第 4 步]** | 主干编通后统一做 |
+| M6 | 关键契约测试与 Bug 统一修尾 | 首格已收 | **[仅骨架/含TODO]** | 主干编通后统一做。**首格（2026-12-22）＝收 M2 造成的三处面漂**：`t_snapshot190.cj` 两条（getter 拷贝语义 / 扫描窗口不持锁）+ `t_matchlock189.cj` §3（重载代际可见性，改钉"本轮同一代、下一条可见"并加 3 条下代表证 ⇒ 面 26→29 条），`tunnel.cj` 头注同步登记代际 `[-]`（⇒ 全仓 `[-]` 回 266）。复验 `VERIFY_ONLY=190A` **35/0 ×2**、`189A` **29/0 ×2**；**全量 verify 连 3 轮 `pass=15803 fail=0`／`RESULT: PASS`**（日志 `/tmp/full-m6-{1,2,3}.log`，三轮逐字同数）。**这个 15803 不与 `AGENTS.md` 的「批 196 起 15777」比大小**——中间批次的面增减无凭据（§五 已记批 197 锚不可用），此处只作本树现盘读数 |
 
 ### M3 偏离说明：为什么是 9 模块而不是计划的 11 个
 
@@ -107,7 +107,7 @@
 
 以下全部标为 **[已挂起/微内核拆包后再议]**，不动代码、不追缺口、不再计入进度分母：
 
-- **265 条 `[-]` 行为对齐**中除 M1/M2/M4 落点以外的全部条目。
+- **266 条 `[-]` 行为对齐**中除 M1/M2/M4 落点以外的全部条目。
 - 原路线的 ② D5（**#69** 入站 EOF 半侧 fd、**#22** HTTP 入站响应头结构化重写）、
   ③ 对齐小项（**#35** PASS id 全零 UUID、**#26** `/memory` inuse 对齐、**#28** geodata `IsNotExist`/ASCII `EqualsFold`、**#30** `TESTDATA_DIR` 烤死路径）、
   ④ D4（**#58** 客户端对端流控视图、**#62** `sendPending` O(n²)、**#54/#57** 多流公平与 FIN 门控）、
@@ -126,8 +126,8 @@
 3. **M3 R1 物理拆包** → **M4 C4 `mortis-ctl`**：✅ M3 完成（`4c8fbc6`，落 9 模块而非 11，理由见 §二 M3 偏离说明）；
    ✅ M4 的 iptables/netfilter 面完成（`3f08bcf`）。**剩下只有 `#111` `PUT /configs` 异步化**，
    挂 M5 且仅在硬阻塞控制面接口拆分时插队。
-4. **M6**：主干编通后统一修 Bug + 补关键契约测试（含 §二 M2 行的面漂一条）。
-   **主干现已编通**（四工程 rc=0 / error 0）⇒ M6 的前置条件成立，可开工。
+4. **M6**：主干编通后统一修 Bug + 补关键契约测试。✅ 首格已收（M2 的三处面漂按新语义改写并复跑绿）；
+   **主干已编通**（四工程 rc=0 / error 0）⇒ 后续项按挂账清单逐条推进。
 
 ## 五、遗留不确定项（不再作为事实引用）
 
