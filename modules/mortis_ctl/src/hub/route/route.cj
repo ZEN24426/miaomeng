@@ -13,6 +13,7 @@ package mortis_ctl.hub.route
 
 import std.collection.ArrayList
 import std.sync.Mutex
+import std.sync.AtomicBool
 import std.collection.HashMap
 
 import mutsumi_inbound.adapter.inbound
@@ -619,12 +620,13 @@ func hello(w: ResponseWriter, req: Request): Unit {
 
 func traffic(w: ResponseWriter, req: Request): Unit {
     var wsConn: Option<net.Conn> = None
+    var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -654,18 +656,20 @@ func traffic(w: ResponseWriter, req: Request): Unit {
         }
     }
     if (wsConn.isSome()) {
+        wsStop.store(true) // 先置停止标记再关：阻塞读不被 Close 唤醒，读腿靠标记在 250ms 内退出
         wsConn.getOrThrow().Close()
     }
 }
 
 func memoryHandler(w: ResponseWriter, req: Request): Unit {
     var wsConn: Option<net.Conn> = None
+    var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -699,6 +703,7 @@ func memoryHandler(w: ResponseWriter, req: Request): Unit {
         }
     }
     if (wsConn.isSome()) {
+        wsStop.store(true) // 先置停止标记再关：阻塞读不被 Close 唤醒，读腿靠标记在 250ms 内退出
         wsConn.getOrThrow().Close()
     }
 }
@@ -721,12 +726,13 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
         return
     }
     var wsConn: Option<net.Conn> = None
+    var wsStop: AtomicBool = AtomicBool(false)
     if (req.Header.Get("Upgrade") == "websocket") {
         wsConn = wsUpgrade(req, w)
         if (wsConn.isNone()) {
             return
         }
-        wsWatchDisconnect(req, wsConn.getOrThrow())
+        wsStop = wsWatchDisconnect(req, wsConn.getOrThrow())
     }
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
@@ -781,6 +787,7 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
     } finally {
         log.UnSubscribe(sub)
         if (wsConn.isSome()) {
+            wsStop.store(true)
             wsConn.getOrThrow().Close()
         }
     }

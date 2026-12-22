@@ -10,6 +10,7 @@ package mortis_ctl.hub.route
 import std.collection.ArrayList
 import std.convert.*/* tryParse 等扩展 */
 import std.collection.HashMap
+import std.sync.AtomicBool
 
 import mutsumi_schema.common.json
 import mutsumi_base.common.net
@@ -141,13 +142,8 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
         return
     }
 
-    let conn = wsUpgrade(r, w)
-    if (conn.isNone()) {
-        return
-    }
-    let c = conn.getOrThrow()
-    wsWatchDisconnect(r, c)
-
+    // interval 校验必须在 wsUpgrade 之前：101 之后响应已交给裸连接，再写 400 既写不出去，
+    // 也会把接管来的连接与读腿一起漏在手里。
     let intervalStr = r.Query().Get("interval")
     var interval: Int64 = 1000
     if (intervalStr != "") {
@@ -158,9 +154,24 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
             return
         }
         interval = t.getOrThrow()
+        // 非正间隔会让 sleep 抛异常：那时连接已被 Hijack，异常会漏掉 fd 与读腿。
+        if (interval <= 0) {
+            w.WriteHeader(400)
+            renderJSON(w, r, ErrBadRequest)
+            return
+        }
     }
 
+    let conn = wsUpgrade(r, w)
+    if (conn.isNone()) {
+        return
+    }
+    let c = conn.getOrThrow()
+    let wsStop = wsWatchDisconnect(r, c)
+
     if (sendSnapshotOnce(c).isSome()) {
+        wsStop.store(true)
+        c.Close()
         return
     }
 
@@ -175,6 +186,7 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
             break
         }
     }
+    wsStop.store(true)
     c.Close()
 }
 

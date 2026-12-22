@@ -12,6 +12,8 @@ package mortis_ctl.hub.route
 
 import std.collection.HashMap
 import std.convert.*
+import std.sync.AtomicBool
+import std.time.DateTime
 
 import mutsumi_schema.common.json
 import mutsumi_base.common.net
@@ -201,19 +203,202 @@ func wsWriteServerBinary(w: net.Conn, p: Array<Byte>): Option<Exception> {
     return wsWriteServerMessage(w, 0x2, p)
 }
 
+// ===== WS 读腿（批次 A）=====
+
+// wsTickMs：读腿轮询粒度。cjnative 的阻塞 read 不会被同进程 Close/SetDeadline 唤醒
+// （实测记录见 mutsumi_proto/src/transport/shadowtls/server.cj:44-47 与 :578-581），
+// 故本腿照仓内 StlsTickReader 的模式切成「短截止轮询 + 停止标记」：handler 收尾先置停止
+// 标记再 Close()，读腿在一个 tick 内自查退出，不留协程。
+let wsTickMs: Int64 = 250
+
+func nowMsRoute(): Int64 {
+    return DateTime.now().toUnixTimeStamp().toMilliseconds()
+}
+
+// wsIsTimeout：读超时不是断连（对端可能只是没话讲），必须与 EOF/其它错误区分。
+func wsIsTimeout(e: Exception): Bool {
+    return e is net.NetTimeoutException || e.message.contains("i/o timeout")
+}
+
+// WsClientFrames：客户端帧的**最小**解析器（不做客户端消息栈）。
+// 只认三件事：Ping(0x9) 回 Pong(0xA)、Close(0x8) 回 Close 并让读腿退出、其余帧整帧丢弃。
+// 数据帧只数长度不存内容 ⇒ 内存有界（帧头 ≤14 字节 + 控制帧载荷 ≤125 字节）。
+class WsClientFrames {
+    private var phase: Int64 = 0 // 0 首字节 / 1 次字节 / 2 扩展长度 / 3 掩码 / 4 载荷
+    private var b0: Int64 = 0
+    private var b1: Int64 = 0
+    private var ext: Array<Byte> = Array<Byte>(8, repeat: 0)
+    private var extNeed: Int64 = 0
+    private var extGot: Int64 = 0
+    private var mask: Array<Byte> = Array<Byte>(4, repeat: 0)
+    private var maskGot: Int64 = 0
+    private var payload: Array<Byte> = Array<Byte>(125, repeat: 0)
+    private var payloadLen: Int64 = 0
+    private var payloadGot: Int64 = 0
+    private var opcode: Int64 = 0
+    private var keep: Bool = false
+
+    private func reset(): Unit {
+        phase = 0
+        extNeed = 0
+        extGot = 0
+        maskGot = 0
+        payloadLen = 0
+        payloadGot = 0
+        keep = false
+    }
+
+    // Feed 喂入 n 字节；返回 false 表示读腿应当结束（已收到并回应 Close 帧）。
+    public func Feed(data: Array<Byte>, n: Int64, c: net.Conn): Bool {
+        var i: Int64 = 0
+        while (i < n) {
+            if (!this.step(data[i], c)) {
+                return false
+            }
+            i += 1
+        }
+        return true
+    }
+
+    private func step(b: Byte, c: net.Conn): Bool {
+        if (phase == 0) {
+            b0 = Int64(b)
+            opcode = b0 & 0x0F
+            phase = 1
+            return true
+        }
+        if (phase == 1) {
+            b1 = Int64(b)
+            let len7 = b1 & 0x7F
+            extGot = 0
+            if (len7 == 126) {
+                extNeed = 2
+                phase = 2
+                return true
+            }
+            if (len7 == 127) {
+                extNeed = 8
+                phase = 2
+                return true
+            }
+            payloadLen = len7
+            return this.beginPayload(c)
+        }
+        if (phase == 2) {
+            ext[extGot] = b
+            extGot += 1
+            if (extGot < extNeed) {
+                return true
+            }
+            var v: Int64 = 0
+            var i: Int64 = 0
+            while (i < extNeed) {
+                v = (v << 8) | Int64(ext[i])
+                i += 1
+            }
+            payloadLen = v
+            return this.beginPayload(c)
+        }
+        if (phase == 3) {
+            mask[maskGot] = b
+            maskGot += 1
+            if (maskGot < 4) {
+                return true
+            }
+            phase = 4
+            if (payloadLen == 0) {
+                return this.finish(c)
+            }
+            return true
+        }
+        if (keep && payloadGot < 125) {
+            payload[payloadGot] = b
+        }
+        payloadGot += 1
+        if (payloadGot < payloadLen) {
+            return true
+        }
+        return this.finish(c)
+    }
+
+    private func beginPayload(c: net.Conn): Bool {
+        payloadGot = 0
+        maskGot = 0
+        // 控制帧载荷 ≤125 且要原样回声（Ping→Pong / Close→Close），故留；其余帧只数长度。
+        keep = (opcode == 0x8 || opcode == 0x9) && payloadLen <= 125
+        if ((b1 & 0x80) != 0) {
+            phase = 3
+            return true
+        }
+        phase = 4
+        if (payloadLen == 0) {
+            return this.finish(c)
+        }
+        return true
+    }
+
+    // unmasked：客户端帧按 RFC6455 必须带掩码，回声前先解掩码。
+    private func unmasked(): Array<Byte> {
+        let n = if (payloadGot < 125) { payloadGot } else { 125 }
+        var out = Array<Byte>(n, repeat: 0)
+        var i: Int64 = 0
+        while (i < n) {
+            if ((b1 & 0x80) != 0) {
+                out[i] = payload[i] ^ mask[i % 4]
+            } else {
+                out[i] = payload[i]
+            }
+            i += 1
+        }
+        return out
+    }
+
+    private func finish(c: net.Conn): Bool {
+        var keepGoing = true
+        if (opcode == 0x9) {
+            let _ = wsWriteServerMessage(c, 0xA, this.unmasked())
+        } else if (opcode == 0x8) {
+            let _ = wsWriteServerMessage(c, 0x8, this.unmasked())
+            keepGoing = false
+        }
+        this.reset()
+        return keepGoing
+    }
+}
+
 // wsWatchDisconnect：WS 分支的取消源。wsUpgrade 接管后本层只写不读，对端 FIN/RST 只能由
-// 读侧感知；起一条只读丢弃腿，读到 EOF/错误即置本请求的取消位。
-// 服务端不消费客户端帧（四条推流腿只发不收），故丢弃是安全的，也不会与写侧抢字节；
-// 腿收尾时 wsConn.Close() 会让本腿的 Read 返回并自行退出。
-func wsWatchDisconnect(r: Request, c: net.Conn): Unit {
+// 读侧感知；起一条读腿，读到 EOF/错误/Close 帧即置本请求的取消位。
+// 返回**停止标记**：handler 收尾必须先 store(true) 再 Close()——阻塞读不被 Close 唤醒，
+// 只靠这条标记才能让读腿在 wsTickMs 内必然退出（否则每次服务端主动收流漏一条协程）。
+func wsWatchDisconnect(r: Request, c: net.Conn): AtomicBool {
+    let stop = AtomicBool(false)
     spawn {
         let p = Array<Byte>(512, repeat: 0)
-        while (true) {
-            let (n, err) = c.Read(p, 0, 512)
-            if (err.isSome() || n <= 0) {
-                break
+        let frames = WsClientFrames()
+        var alive: Bool = true
+        while (alive && !stop.load()) {
+            try {
+                c.SetReadDeadline(nowMsRoute() + wsTickMs)
+            } catch (_: Exception) {
+                ()
             }
+            let (n, err) = c.Read(p, 0, 512)
+            if (n > 0) {
+                alive = frames.Feed(p, n, c)
+            } else if (err.isSome()) {
+                if (!wsIsTimeout(err.getOrThrow())) {
+                    alive = false
+                }
+            } else {
+                alive = false
+            }
+        }
+        try {
+            c.SetReadDeadline(0) // 不把 250ms 读截止留给后面的读
+        } catch (_: Exception) {
+            ()
         }
         r.CancelRequest()
     }
+    return stop
 }

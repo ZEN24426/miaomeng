@@ -14,12 +14,16 @@ package mortis_ctl.hub.route
 import std.collection.ArrayList
 import std.collection.HashMap
 import std.convert.*
+import std.sync.AtomicBool
 
 import mutsumi_base.common.context
 import mutsumi_base.common.io
 import mutsumi_base.common.net
 import mutsumi_base.common.url
 import mutsumi_log.log
+
+// probeTickMs：断连探针的读轮询粒度（毫秒），与 common.cj 的 wsTickMs 同口径。
+let probeTickMs: Int64 = 250
 
 // ===== Request =====
 
@@ -47,7 +51,11 @@ public class Request {
     private var cancelState: Option<context.CancelContext> = None
     // probeReader：handleConn 绑定的请求读取器（net.BufferedReader）。
     private var probeReader: Option<io.Reader> = None
+    // probeConn：同一条连接的底层 net.Conn，探针靠它设/清短读截止（无它则起不了探针）。
+    private var probeConn: Option<net.Conn> = None
     private var probeStarted: Bool = false
+    private var probeStop: AtomicBool = AtomicBool(false)
+    private var probeDone: AtomicBool = AtomicBool(true)
 
     public init() {
     }
@@ -62,6 +70,11 @@ public class Request {
     // BindReader：绑定读取器，供 EnableDisconnectProbe 使用。
     public func BindReader(r: io.Reader): Unit {
         probeReader = Some(r)
+    }
+
+    // BindConn：绑定底层连接，供 EnableDisconnectProbe 设/清读截止。
+    public func BindConn(c: net.Conn): Unit {
+        probeConn = Some(c)
     }
 
     // CancelRequest：中断本请求，幂等（对照 Go cancel()）。
@@ -90,29 +103,66 @@ public class Request {
     // 只能在"响应已 commit、handler 独占连接"的推流分支调用：此刻 parseRequest 已把
     // 请求体读净，读取器上剩下的字节只可能是对端下一句话或 FIN。
     // 幂等：重复调用只起一条探针。
+    // 读腿按 StlsTickReader 的模式切成"短读截止轮询 + 停止标记"：cjnative 的阻塞读
+    // 不会被同进程 Close/SetDeadline 唤醒，只靠标记 + 一个 tick 的自查才能保证退出。
     // TODO(拆包后统一修)：HTTP pipelining 下探针会与下一个请求体抢字节。面板客户端
     //   （metacubexd / Clash 系）不用 pipelining，且探针只在长驻推流腿上启用，故先按
-    //   最小实现放行；腿退出后 handleConn 见 IsCancelled 即断开，不再回到 parseRequest。
+    //   最小实现放行；StopProbe 会等探针真正退出后才把读取器交回 parseRequest。
     public func EnableDisconnectProbe(): Unit {
         if (probeStarted) {
             return
         }
         match (probeReader) {
             case Some(r) =>
-                probeStarted = true
-                spawn {
-                    let p = Array<Byte>(64, repeat: 0)
-                    var alive: Bool = true
-                    while (alive && !this.IsCancelled()) {
-                        let (n, err) = r.Read(p, 0, 64)
-                        if (err.isSome() || n <= 0) {
-                            alive = false
+                match (probeConn) {
+                    case Some(c) =>
+                        probeStarted = true
+                        probeStop.store(false)
+                        probeDone.store(false)
+                        spawn {
+                            let p = Array<Byte>(64, repeat: 0)
+                            var alive: Bool = true
+                            while (alive && !probeStop.load() && !this.IsCancelled()) {
+                                try {
+                                    c.SetReadDeadline(nowMsRoute() + probeTickMs)
+                                } catch (_: Exception) {
+                                    ()
+                                }
+                                let (n, err) = r.Read(p, 0, 64)
+                                if (n > 0) {
+                                    continue
+                                }
+                                match (err) {
+                                    case Some(e) =>
+                                        // 读超时不是断连（对端可能只是没话讲）。
+                                        if (!wsIsTimeout(e)) {
+                                            alive = false
+                                        }
+                                    case None => alive = false
+                                }
+                            }
+                            try {
+                                c.SetReadDeadline(0) // 不把 250ms 读截止留给下一个请求
+                            } catch (_: Exception) {
+                                ()
+                            }
+                            probeDone.store(true)
+                            this.CancelRequest()
                         }
-                    }
-                    this.CancelRequest()
+                    case None => ()
                 }
-            case None =>
-                ()
+            case None => ()
+        }
+    }
+
+    // StopProbe：置停止标记并等探针真正退出（一个 tick 内必退）。必须等退出后才能把
+    // 同一个读取器交回 parseRequest，否则两条读者会抢字节。
+    public func StopProbe(): Unit {
+        probeStop.store(true)
+        var waited: Int64 = 0
+        while (!probeDone.load() && waited < probeTickMs * 4) {
+            sleep(Duration.millisecond * 10)
+            waited += 10
         }
     }
 
@@ -623,6 +673,7 @@ public class Server {
             }
             let req = reqOpt.getOrThrow()
             req.BindReader(br)
+            req.BindConn(conn)
             let (cc, _) = context.WithCancel(context.Background())
             req.AttachCancel(cc)
             let w = ResponseWriter(conn)
@@ -630,12 +681,14 @@ public class Server {
                 handler(w, req)
                 w.finish()
             } catch (_: WriteError) {
-                // 客户端断开：先置取消位（推流腿若在别的纤程上等 Ctx，能立刻醒），再关连接
+                // 客户端断开：先停探针并置取消位（推流腿若在别的纤程上等 Ctx，能立刻醒），再关连接
+                req.StopProbe()
                 req.CancelRequest()
                 conn.Close()
                 return
             } catch (e: Exception) {
                 // handler panic 兜底（对应 Go net/http recover）：500
+                req.StopProbe()
                 log.Errorln("http: handler error: ${e.message}")
                 try {
                     if (!w.StatusCommitted()) {
@@ -648,6 +701,8 @@ public class Server {
                     ()
                 }
             }
+            // 探针若还在跑，必须等它退出后再把读取器交回 parseRequest（两条读者会抢字节）。
+            req.StopProbe()
             if (w.Hijacked()) {
                 return // ws 接管，所有权移交升级方
             }
