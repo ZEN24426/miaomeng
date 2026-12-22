@@ -74,9 +74,13 @@ class Hy2QuicHandler <: quic.QuicServerHandler {
         let udpHandler = { sid: UInt32, pid: UInt16, addr: String, data: Array<Byte>,
             reply: (Array<Byte>) -> Unit =>
             if (udpEnabled) {
-                let _ = sid
                 let _ = pid
-                let pkt = HyUdpPacket(data, reply, hysteria2.Hy2ServerAddrV(peer))
+                // NAT 键必须按 hy2 会话分开：同一条 QUIC 连接上的所有会话共享同一个对端地址，
+                // 只拿对端地址当键会把并发会话并成一条出站连接，回包全写回最后处理的那个会话
+                // （对齐 Go listener/sing/sing.go 的 N.NewCustomAddr(Type, handlerId:key, src)）。
+                let snat = net.NewCustomAddr(constant.Type.HYSTERIA2.toString(), "${peer}:${sid}",
+                    hysteria2.Hy2ServerAddrV(peer))
+                let pkt = HyUdpPacket(data, reply, snat)
                 let md = buildMetadata(addr, peer, "", additions)
                 md.NetWork = constant.NetWork.UDP
                 tunnel.HandleUDPPacket(pkt, md)

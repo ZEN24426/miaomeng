@@ -145,6 +145,7 @@ class Hy2PacketConn <: net.PacketConn {
     }
 
     public func Close(): Unit {
+        inner.Close()
     }
 }
 

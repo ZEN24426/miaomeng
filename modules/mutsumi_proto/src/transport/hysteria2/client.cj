@@ -3,7 +3,7 @@ package mutsumi_proto.transport.hysteria2
 // Hysteria2 客户端：QUIC 握手 + HTTP/3 认证 + TCP 流/UDP datagram。
 // 当前限制：无 BBR/带宽探测、无端口跳变、无 UDP 分片重组、无 gecko。
 
-import std.collection.ArrayList
+import std.collection.{ArrayList, HashMap}
 import std.convert.*
 import std.sync.Mutex
 import std.time.DateTime
@@ -126,16 +126,47 @@ public class Hysteria2TCPConn {
     }
 }
 
+// Hy2UdpInbox：单个 UDP 会话的收件箱。同一条 QUIC 连接的 datagram 队列被所有会话共用，
+// 必须按 sessionId 分发到各自这里——谁都不许抽干整条队列，否则先到的 Receive 会把
+// 别的会话的回包一并销毁（并发串话/丢包的根因之一）。
+class Hy2UdpInbox {
+    private let lock: Mutex = Mutex()
+    private let items: ArrayList<UDPMessage> = ArrayList<UDPMessage>()
+
+    func Push(msg: UDPMessage): Unit {
+        lock.lock()
+        try {
+            items.add(msg)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    func Pop(): Option<UDPMessage> {
+        lock.lock()
+        try {
+            if (items.size == 0) {
+                return None
+            }
+            return Some(items.remove(at: 0))
+        } finally {
+            lock.unlock()
+        }
+    }
+}
+
 public class Hysteria2UDPConn {
     private let client: Hysteria2Client
     public let sessionId: UInt32
+    private let inbox: Hy2UdpInbox
     private var packetId: UInt16 = 0
     private let reassembler: UDPReassembler = UDPReassembler()
     private let maxFragmentPayload: Int64 = 1000
 
-    init(client: Hysteria2Client, sessionId: UInt32) {
+    init(client: Hysteria2Client, sessionId: UInt32, inbox: Hy2UdpInbox) {
         this.client = client
         this.sessionId = sessionId
+        this.inbox = inbox
     }
 
     public func SendTo(address: String, payload: Array<Byte>): Bool {
@@ -162,17 +193,25 @@ public class Hysteria2UDPConn {
     // Receive 返回 (address, payload)；无数据返回 None。
     public func Receive(): Option<(String, Array<Byte>)> {
         client.Poll()
+        client.pumpUDP()
         let now = DateTime.now().toUnixTimeStamp().toMilliseconds()
-        for (raw in client.Quic().TakeDatagrams()) {
-            if (let Some(msg) <- ParseUDPMessage(raw)) {
-                if (msg.sessionId == sessionId) {
-                    if (let Some(full) <- reassembler.Accept(msg, now)) {
-                        return Some(full)
-                    }
-                }
+        var guard: Int64 = 0
+        while (guard < 64) {
+            guard += 1
+            let msgOpt = inbox.Pop()
+            if (msgOpt.isNone()) {
+                return None
+            }
+            if (let Some(full) <- reassembler.Accept(msgOpt.getOrThrow(), now)) {
+                return Some(full)
             }
         }
         return None
+    }
+
+    // Close：注销会话收件箱，之后的迟到回包直接丢弃。
+    public func Close(): Unit {
+        client.dropUDP(sessionId)
     }
 }
 
@@ -190,6 +229,10 @@ public class Hysteria2Client {
     private var portIndex: Int64 = 0
     private var lastHopMs: Int64 = 0
     private var serverIp: String = ""
+    // UDP 会话注册表：sessionId → 收件箱。锁序恒为 connMux → udpMux（pumpUDP 先取 quic 快照再分发）。
+    private let udpMux: Mutex = Mutex()
+    private let udpInboxes: HashMap<UInt32, Hy2UdpInbox> = HashMap<UInt32, Hy2UdpInbox>()
+    private var nextSessionId: UInt32 = 1
 
     public init(options: Hysteria2Options) {
         this.options = options
@@ -370,10 +413,50 @@ public class Hysteria2Client {
 
     public func OpenUDP(): Option<Hysteria2UDPConn> {
         if (let Some(_) <- getQuic()) {
-            let seed = UInt32(DateTime.now().toUnixTimeStamp().toMilliseconds() & 0xffffffff)
-            return Some(Hysteria2UDPConn(this, seed ^ UInt32(0x9e3779b9)))
+            // sessionId 必须是本客户端内单调唯一的分诊键：旧写法由 now_ms 派生，
+            // 同毫秒并发的两个会话拿到同一个号，回包互相认领（并发串话的根因之一）。
+            udpMux.lock()
+            try {
+                var id = nextSessionId
+                while (udpInboxes.contains(id)) {
+                    id += 1
+                }
+                nextSessionId = id + 1
+                let inbox = Hy2UdpInbox()
+                udpInboxes.add(id, inbox)
+                return Some(Hysteria2UDPConn(this, id, inbox))
+            } finally {
+                udpMux.unlock()
+            }
         }
         return None
+    }
+
+    // pumpUDP：把共用的 datagram 队列按 sessionId 分发到各会话收件箱。
+    // 任何一条会话调用都只会把别人的包**归位**而不是销毁，故谁先到都不丢包。
+    public func pumpUDP(): Unit {
+        let qOpt = getQuic()
+        if (qOpt.isNone()) {
+            return
+        }
+        let raws = qOpt.getOrThrow().TakeDatagrams()
+        for (raw in raws) {
+            if (let Some(msg) <- ParseUDPMessage(raw)) {
+                udpMux.lock()
+                let box = udpInboxes.get(msg.sessionId)
+                udpMux.unlock()
+                if (let Some(b) <- box) {
+                    b.Push(msg)
+                }
+            }
+        }
+    }
+
+    // dropUDP：注销会话收件箱。
+    func dropUDP(sessionId: UInt32): Unit {
+        udpMux.lock()
+        udpInboxes.remove(sessionId)
+        udpMux.unlock()
     }
 
     public func Close(): Unit {
@@ -383,6 +466,9 @@ public class Hysteria2Client {
         quic = None
         auth = None
         connMux.unlock()
+        udpMux.lock()
+        udpInboxes.clear()
+        udpMux.unlock()
         if (let Some(q) <- qOpt) {
             q.Close()
         }
