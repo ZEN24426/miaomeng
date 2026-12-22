@@ -5,20 +5,20 @@ package mortis_ctl.hub.executor
 // ApplyConfig 22 步调度、update* 族、GetGeneral、loadProvider、
 // patchSelectGroup、temporaryUpdateGeneral、Shutdown、joinHostPort。
 // 差异（[-] 桩/缺口）：
-//   1. updateIPTables：tproxy/iptables 已移植（见同包 iptables.cj），失败不退出进程。
-//   2. QUIC_GO_DISABLE_GSO/ECN 环境变量：std.env 无写入口，跳过
+//   1. QUIC_GO_DISABLE_GSO/ECN 环境变量：std.env 无写入口，跳过
 //      （QUIC Go 运行时专属，MiaoMeng 无 QUIC 拨号路径）。
-//   3. runtime.GC：Cangjie 无手动 GC 入口，跳过。
-//   4. loadProvider：MiaoMeng Provider.Initial 无错误返回而是 throw，故由本函数
+//   2. runtime.GC：Cangjie 无手动 GC 入口，跳过。
+//   3. loadProvider：MiaoMeng Provider.Initial 无错误返回而是 throw，故由本函数
 //      catch 后按 Proxy/Rule 记 Errorln（与上游 err switch 等价，见函数内注释）；
 //      并发经 utils.WaitGroup（上游 WaitGroup + 缓冲 chan，unlimit 构建并发无上限）。
-//   5. temporaryUpdateGeneral：上游 go:linkname hack 指向 config 包私有函数，
+//   4. temporaryUpdateGeneral：上游 go:linkname hack 指向 config 包私有函数，
 //      MiaoMeng 由 executor 直接实现（GetGeneral 快照 + 回滚闭包）。
-//   6. GetGeneral 的 ShadowSocksConfig/VmessConfig：上游读自 ports 结构，
+//   5. GetGeneral 的 ShadowSocksConfig/VmessConfig：上游读自 ports 结构，
 //      MiaoMeng Ports 未承载，改由 listener 桩区 lastSsConfig/lastVmessConfig
 //      回读（GetSsConfig/GetVmessConfig）。
 
 import std.collection.{ArrayList, HashMap}
+import std.env
 import std.fs
 import std.sync.Mutex
 
@@ -549,14 +549,13 @@ func patchSelectGroup(proxies: HashMap<String, constant.Proxy>): Unit {
     }
 }
 
-// iptablesFailed 上游是 log.Errorf + os.Exit(2)，此处只记错误（见 updateIPTables 头注）。
+// iptablesFailed 上游是 log.Errorf + os.Exit(2)，此处同形：记错误后以退出码 2 终止进程。
 func iptablesFailed(msg: String): Unit {
     log.Errorln("[IPTABLES] setting iptables failed: ${msg}")
+    env.exit(2)
 }
 
 // updateIPTables 装 tproxy 的 netfilter 面（上游 CleanupTProxyIPTables + SetTProxyIPTables）。
-// 上游在失败时 os.Exit(2)；此处 [-] 只记 Errorln 继续跑——本函数在 reload 路径上也被调用
-// （:127），一次 iptables 失败不该把整个代理进程带走。
 func updateIPTables(cfg: config.Config): Unit {
     cleanupTProxyIPTables()
 
