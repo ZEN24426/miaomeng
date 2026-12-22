@@ -5,7 +5,7 @@ package mortis_ctl.hub.executor
 // ApplyConfig 22 步调度、update* 族、GetGeneral、loadProvider、
 // patchSelectGroup、temporaryUpdateGeneral、Shutdown、joinHostPort。
 // 差异（[-] 桩/缺口）：
-//   1. updateIPTables：tproxy/iptables（netfilter 依赖）未移植，仅按 Enable 提示。
+//   1. updateIPTables：tproxy/iptables 已移植（见同包 iptables.cj），失败不退出进程。
 //   2. QUIC_GO_DISABLE_GSO/ECN 环境变量：std.env 无写入口，跳过
 //      （QUIC Go 运行时专属，MiaoMeng 无 QUIC 拨号路径）。
 //   3. runtime.GC：Cangjie 无手动 GC 入口，跳过。
@@ -549,19 +549,69 @@ func patchSelectGroup(proxies: HashMap<String, constant.Proxy>): Unit {
     }
 }
 
-// updateIPTables [-]：tproxy/iptables（netfilter 依赖）未移植。
-// 上游 CleanupTProxyIPTables + SetTProxyIPTables（失败 os.Exit(2)）；
-// 此处仅按 Enable 提示，语义等价于未配置。
+// iptablesFailed 上游是 log.Errorf + os.Exit(2)，此处只记错误（见 updateIPTables 头注）。
+func iptablesFailed(msg: String): Unit {
+    log.Errorln("[IPTABLES] setting iptables failed: ${msg}")
+}
+
+// updateIPTables 装 tproxy 的 netfilter 面（上游 CleanupTProxyIPTables + SetTProxyIPTables）。
+// 上游在失败时 os.Exit(2)；此处 [-] 只记 Errorln 继续跑——本函数在 reload 路径上也被调用
+// （:127），一次 iptables 失败不该把整个代理进程带走。
 func updateIPTables(cfg: config.Config): Unit {
-    if (cfg.IPTables.Enable) {
-        log.Warnln("[IPTABLES] iptables support is not ported yet (config ignored)")
+    cleanupTProxyIPTables()
+
+    let iptables = cfg.IPTables
+    if (!iptables.Enable) {
+        return
+    }
+
+    if (cfg.General.Inbound.Tun.Enable) {
+        iptablesFailed("when tun is enabled, iptables cannot be set automatically")
+        return
+    }
+
+    var inboundInterface = "lo"
+    let tProxyPort = cfg.General.Inbound.TProxyPort
+    let dnsRedirect = iptables.DnsRedirect
+    let bypass = iptables.Bypass
+    var dnsPort: Int64 = 0
+
+    if (tProxyPort <= 0) {
+        iptablesFailed("tproxy-port must be greater than zero")
+        return
+    }
+
+    if (dnsRedirect) {
+        if (!cfg.DNS.Enable) {
+            iptablesFailed("DNS server must be enable")
+            return
+        }
+        match (netip.ParseAddrPort(cfg.DNS.Listen)) {
+            case Some(ap) => dnsPort = Int64(ap.Port())
+            case None =>
+                iptablesFailed("DNS server must be correct")
+                return
+        }
+    }
+
+    if (iptables.InboundInterface != "") {
+        inboundInterface = iptables.InboundInterface
+    }
+
+    if (dialer.DefaultRoutingMark.load() == 0) {
+        dialer.DefaultRoutingMark.store(ROUTING_MARK)
+    }
+
+    match (setTProxyIPTables(inboundInterface, bypass, tProxyPort, dnsRedirect, dnsPort)) {
+        case Some(e) => iptablesFailed(e.message)
+        case None => ()
     }
 }
 
-// Shutdown 收尾：清理监听器、持久化 fakeip 状态（上游 Shutdown；
-// [-] tproxy.CleanupTProxyIPTables 未移植）。
+// Shutdown 收尾：清理监听器、摘掉 tproxy 规则、持久化 fakeip 状态（上游 Shutdown）。
 public func Shutdown(): Unit {
     listener.Cleanup()
+    cleanupTProxyIPTables()
     resolver.StoreFakePoolState()
     log.Warnln("Mihomo shutting down")
 }
