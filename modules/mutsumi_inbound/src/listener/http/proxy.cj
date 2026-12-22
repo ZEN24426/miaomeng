@@ -11,6 +11,7 @@ package mutsumi_inbound.listener.http
 
 import std.collection.ArrayList
 import std.convert.*
+import std.sync.Mutex
 
 import mutsumi_inbound.adapter.inbound
 import mutsumi_base.common.io
@@ -377,8 +378,10 @@ func readResponseHead(src: io.Reader, client: io.Writer): (Option<ResponseHead>,
 }
 
 // handlePlainHTTP：keep-alive 循环处理明文请求（每个请求独立上游连接）。
-func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
+func handlePlainHTTP(conn: net.BufferedConn, firstReq: Request, tunnel: constant.Tunnel,
     additions: Array<inbound.Addition>): Unit {
+    // 读侧互斥：看门狗的 Peek 与下一次 ReadRequest 不得并发动同一个缓冲读（对齐上游 peekMutex）。
+    let peekLock = Mutex()
     var request = firstReq
     while (true) {
         if (request.Host == "") {
@@ -450,6 +453,28 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
             return
         }
 
+        // 客户端 EOF 看门狗（对齐上游 startBackgroundRead：Peek(1) 出错即 cancel）：
+        // 等上游响应期间主腿只读管道、没人读客户端连接，客户端整条 close 后管道不 EOF，
+        // relay 两腿都收不到结束信号 ⇒ 入站/出站 fd 与面板条目全挂（#69）。
+        // 只关管道不关 socket：主腿读管道被唤醒后自己按既有错误路径收尾，避免双 close。
+        spawn {
+            peekLock.lock()
+            try {
+                let (_, pe) = conn.Peek(1)
+                if (pe.isSome()) {
+                    left.Close()
+                }
+            } catch (_: Exception) {
+                try {
+                    left.Close()
+                } catch (_: Exception) {
+                    let _ = 1
+                }
+            } finally {
+                peekLock.unlock()
+            }
+        }
+
         // 响应头 + body
         let (rhOpt, rhe) = readResponseHead(lbr, conn)
         if (rhe.isSome()) {
@@ -501,8 +526,17 @@ func handlePlainHTTP(conn: net.Conn, firstReq: Request, tunnel: constant.Tunnel,
             conn.Close()
             return
         }
-        // 读取下一个请求
-        let (nextOpt, nre) = ReadRequest(conn)
+        // 读取下一个请求（与看门狗的 Peek 互斥：看门狗持锁直到客户端发来数据或断开）
+        peekLock.lock()
+        var nextOpt: Option<Request> = None
+        var nre: Option<Exception> = None
+        try {
+            let (o, e) = ReadRequest(conn)
+            nextOpt = o
+            nre = e
+        } finally {
+            peekLock.unlock()
+        }
         if (nre.isSome() || nextOpt.isNone()) {
             conn.Close()
             return
