@@ -15,6 +15,7 @@ import std.collection.ArrayList
 import std.collection.HashMap
 import std.convert.*
 
+import mihomo.common.context
 import mihomo.common.io
 import mihomo.common.net
 import mihomo.common.url
@@ -39,7 +40,80 @@ public class Request {
     // URLParams：路由器填充的路径参数（原文，未转义）
     public let URLParams: HashMap<String, String> = HashMap<String, String>()
 
+    // ===== 取消位（挂账 #110）=====
+    // Ctx：对齐 Go r.Context()。/traffic、/memory、/logs、/connections 四条推流腿靠它
+    // 在客户端 FIN/RST 后退出，而不是等下一次写失败才被动抛 WriteError。
+    public var Ctx: context.Context = context.Background()
+    private var cancelState: Option<context.CancelContext> = None
+    // probeReader：handleConn 绑定的请求读取器（net.BufferedReader）。
+    private var probeReader: Option<io.Reader> = None
+    private var probeStarted: Bool = false
+
     public init() {
+    }
+
+    // AttachCancel：由 handleConn 在分发前调用（每请求一次）。父上下文取 Background，
+    // 故本节点不挂到任何取消树上（见 context.cj:188 的 attach 分支），无需配对摘除。
+    public func AttachCancel(cc: context.CancelContext): Unit {
+        cancelState = Some(cc)
+        Ctx = cc
+    }
+
+    // BindReader：绑定读取器，供 EnableDisconnectProbe 使用。
+    public func BindReader(r: io.Reader): Unit {
+        probeReader = Some(r)
+    }
+
+    // CancelRequest：中断本请求，幂等（对照 Go cancel()）。
+    public func CancelRequest(): Unit {
+        match (cancelState) {
+            case Some(cc) => cc.Cancel()
+            case None => ()
+        }
+    }
+
+    // IsCancelled：推流腿每拍查一次。
+    public func IsCancelled(): Bool {
+        return Ctx.Done()
+    }
+
+    // WaitCancelled：阻塞直到本请求被取消。腿用它 + 一条 spawn 把自己正在阻塞的
+    // 无超时等待（如 observable.Subscription.Take）唤醒。
+    public func WaitCancelled(): Bool {
+        match (cancelState) {
+            case Some(cc) => return cc.WaitDone()
+            case None => return false
+        }
+    }
+
+    // EnableDisconnectProbe：起一条只读探针，把 FIN/RST 变成 CancelRequest()。
+    // 只能在"响应已 commit、handler 独占连接"的推流分支调用：此刻 parseRequest 已把
+    // 请求体读净，读取器上剩下的字节只可能是对端下一句话或 FIN。
+    // 幂等：重复调用只起一条探针。
+    // TODO(拆包后统一修)：HTTP pipelining 下探针会与下一个请求体抢字节。面板客户端
+    //   （metacubexd / Clash 系）不用 pipelining，且探针只在长驻推流腿上启用，故先按
+    //   最小实现放行；腿退出后 handleConn 见 IsCancelled 即断开，不再回到 parseRequest。
+    public func EnableDisconnectProbe(): Unit {
+        if (probeStarted) {
+            return
+        }
+        match (probeReader) {
+            case Some(r) =>
+                probeStarted = true
+                spawn {
+                    let p = Array<Byte>(64, repeat: 0)
+                    var alive: Bool = true
+                    while (alive && !this.IsCancelled()) {
+                        let (n, err) = r.Read(p, 0, 64)
+                        if (err.isSome() || n <= 0) {
+                            alive = false
+                        }
+                    }
+                    this.CancelRequest()
+                }
+            case None =>
+                ()
+        }
     }
 
     // URLParam 返回路径参数原文。
@@ -548,12 +622,16 @@ public class Server {
                 break
             }
             let req = reqOpt.getOrThrow()
+            req.BindReader(br)
+            let (cc, _) = context.WithCancel(context.Background())
+            req.AttachCancel(cc)
             let w = ResponseWriter(conn)
             try {
                 handler(w, req)
                 w.finish()
             } catch (_: WriteError) {
-                // 客户端断开：直接结束连接
+                // 客户端断开：先置取消位（推流腿若在别的纤程上等 Ctx，能立刻醒），再关连接
+                req.CancelRequest()
                 conn.Close()
                 return
             } catch (e: Exception) {
@@ -575,6 +653,11 @@ public class Server {
             }
             if (req.Header.Get("X-MiaoMeng-Conn-Close") == "1" ||
                 w.Header().Get("Connection") == "close") {
+                break
+            }
+            // 推流腿被取消后不再回到 parseRequest：探针可能正阻塞在同一读取器上，
+            // 再开一个读者会与之抢字节（见 EnableDisconnectProbe 的 TODO）。
+            if (req.IsCancelled()) {
                 break
             }
         }

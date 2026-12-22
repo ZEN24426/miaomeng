@@ -153,6 +153,12 @@ public class Subscription<T> {
     public func Poll(): Option<T> {
         return subscriber.Poll()
     }
+
+    // Interrupt：唤醒阻塞在 Take() 的读者（对照 Go close(ch) 的接收侧语义）。
+    // 只置本订阅者自身的 closed，不触碰 Observable 的其它监听者；幂等。
+    public func Interrupt(): Unit {
+        subscriber.Close()
+    }
 }
 
 public class Observable<T> {

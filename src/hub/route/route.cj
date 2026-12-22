@@ -628,9 +628,15 @@ func traffic(w: ResponseWriter, req: Request): Unit {
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(200)
+        req.EnableDisconnectProbe()
     }
     let t = statistic.DefaultManager
     while (true) {
+        // 取消位由断连探针或 WriteError 路径置上；查在 sleep 之前 ⇒ 断连后当拍即退，
+        // 不再多睡一秒、也不再往死连接上刷一帧。
+        if (req.IsCancelled()) {
+            break
+        }
         sleep(Duration.second)
         let (up, down) = t.Now()
         let (upTotal, downTotal) = t.Total()
@@ -662,10 +668,14 @@ func memoryHandler(w: ResponseWriter, req: Request): Unit {
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(200)
+        req.EnableDisconnectProbe()
     }
     let t = statistic.DefaultManager
     var first: Bool = true
     while (true) {
+        if (req.IsCancelled()) {
+            break
+        }
         sleep(Duration.second)
         var inuse = t.Memory()
         // make chat.js begin with zero
@@ -718,8 +728,20 @@ func getLogs(w: ResponseWriter, req: Request): Unit {
     if (wsConn.isNone()) {
         w.Header().Set("Content-Type", "application/json")
         w.WriteHeader(200)
+        req.EnableDisconnectProbe()
     }
     let sub = log.Subscribe()
+    // 断连时必须唤醒可能正阻塞在 sub.Take() 的腿——Take 无超时形，光在循环里查取消位醒不来。
+    // 唤醒只在启了探针的分支挂：WS 分支没有取消源，挂了就是白多一条永久等待的纤程。
+    // TODO(拆包后统一修)：WS 分支的 FIN 只能由 ws 读侧感知，本层只写不读 ⇒ 静默期断连仍
+    //   滞留一个订阅者（#117 的 WS 侧残项），需要 ws 读-心跳腿，不在本批。
+    if (wsConn.isNone()) {
+        spawn {
+            if (req.WaitCancelled()) {
+                sub.Interrupt()
+            }
+        }
+    }
     let levelValue = log.LogLevelValue(level)
     // 收尾必须走 finally：非 WS 分支的 w.WriteString / w.Flush 在连接已断时 throw
     // WriteError（httpserver.cj:260-269），异常从循环中间逸出就会跳过顺序写在后面的

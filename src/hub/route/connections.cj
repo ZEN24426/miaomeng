@@ -164,6 +164,13 @@ func getConnections(w: ResponseWriter, r: Request): Unit {
     }
 
     while (true) {
+        // 取消位检查放在发送之前：sendSnapshotOnce 失败本身也会 break，这条查的是
+        // "别的来源已判定本请求该结束"（如 handleConn 的 WriteError 路径）。
+        // TODO(拆包后统一修)：WS 连接已由 wsUpgrade 接管，探针不能再读同一个底层
+        //   BufferedReader（会与 ws 帧读取抢字节）⇒ 静默期断连仍要等下一次写失败才退。
+        if (r.IsCancelled()) {
+            break
+        }
         sleep(Duration.millisecond * interval)
         if (sendSnapshotOnce(c).isSome()) {
             break
